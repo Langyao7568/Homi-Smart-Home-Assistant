@@ -1,8 +1,34 @@
-# Homi - Smart Home Assistant
+<p align="center">
+  <img src="design/meldung/homi_banner.png" alt="Homi – ein kleines Haus mit Gesicht und Antenne" width="720">
+</p>
 
-> *„Hey Homi!“* – und irgendwo im Wohnzimmer wacht ein kleines Haus mit Gesicht und Antenne auf.
+<h1 align="center">Homi – Smart Home Assistant</h1>
+
+<p align="center">
+  <em>„Hey Homi!“ – und irgendwo im Wohnzimmer wacht ein kleines Haus mit Gesicht und Antenne auf.</em>
+</p>
+
+<p align="center">
+  <img alt="Sprache und KI laufen lokal" src="https://img.shields.io/badge/Sprache%20%26%20KI-lokal-0e9aa7">
+  <img alt="Home Assistant" src="https://img.shields.io/badge/Home%20Assistant-Dashboard%20%26%20Automationen-18bcf2">
+  <img alt="Ollama" src="https://img.shields.io/badge/KI-Ollama-1c3b44">
+  <img alt="Eigenes Aktivierungswort" src="https://img.shields.io/badge/Aktivierungswort-Hey%20Homi-3fbf5f">
+  <img alt="Spricht Deutsch" src="https://img.shields.io/badge/spricht-Deutsch-f2b705">
+</p>
+
+<p align="center">
+  <a href="#so-sieht-homi-aus">Bilder</a> ·
+  <a href="#wie-homi-entstanden-ist">Geschichte</a> ·
+  <a href="#warum-nicht-einfach-alexa">Warum nicht Alexa?</a> ·
+  <a href="#wer-an-homi-arbeitet">Team</a> ·
+  <a href="#technik-in-kürze">Technik</a>
+</p>
 
 Homi ist unser privater Smart-Home-Assistent. Er läuft auf Home Assistant, denkt mit einer eigenen KI auf unserem Rechner, spricht mit seiner eigenen Stimme – und was wir zu ihm sagen, verlässt dafür nicht die Wohnung.
+
+| Hört zu | Denkt | Spricht | Zeigt |
+|:---:|:---:|:---:|:---:|
+| Eigenes Aktivierungswort und Spracherkennung im Heimnetz | Lokales Sprachmodell, ein Wächter prüft jede Antwort | Eigene, warme Stimme auf Deutsch | Dashboard „Orbit“ auf zwei Wand-Tablets, mit Gesicht und Animationen |
 
 ## So sieht Homi aus
 
