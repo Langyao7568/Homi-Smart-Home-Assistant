@@ -1,0 +1,14 @@
+2026-12-09 19:49:13 Start Nachtlauf v5
+2026-12-09 20:04:13 Wache: seit 15 min keine neue Datei (0) - Erzeugung wird neu gestartet
+2026-12-09 20:04:13 Erzeugung beendet mit Code 1, Versuch 1
+2026-12-09 20:19:13 Wache: seit 15 min keine neue Datei (0) - Erzeugung wird neu gestartet
+2026-12-09 20:19:13 Erzeugung beendet mit Code 1, Versuch 2
+2026-12-10 00:14:14 Erzeugung fertig: 4920 Dateien
+2026-12-10 00:14:33 Filter fertig:  positiv 2722, test_positiv 390, negativ 1486, test_hart 112, test_negativ 1
+2026-12-10 00:15:35 Homi-Stimme fertig
+=== 2026-12-10 00:15:37 v5 Fernfeld ===
+=== 2026-12-10 00:18:45 v5 Merkmale ===
+=== 2026-12-10 00:20:52 v5 Training (40000 Schritte) ===
+=== 2026-12-10 01:12:53 v5 Abnahme ===
+=== 2026-12-10 01:15:10 v5 FERTIG (Cutoff 0.99) -> export_v5, ABNAHME_v5.md ===
+2026-12-10 01:15:10 Nachtlauf v5 FERTIG - siehe ABNAHME_v5.md und ../export_v5

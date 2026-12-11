@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Entwurf A Hell und klar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2563eb}a:hover{color:#1d4ed8}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; padding: 32px 40px; background: #f4f5f7; font-family: Inter, system-ui, sans-serif; color: #111827; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 32px; font-weight: 700">Guten Tag</h1>
+<div style="font-size: 16px; color: #4b5563">Sonntag, 6. Dezember · Teilweise bewölkt</div>
+</div>
+<div style="display: flex; gap: 12px">
+<button style="height: 48px; padding: 0 20px; border-radius: 24px; border: 0; background: {{accent}}; color: #fff; font-size: 16px; font-weight: 600">Alles aus</button>
+<button style="height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid #d1d5db; background: #fff; color: #111827; font-size: 16px; font-weight: 600">Gute Nacht</button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; flex-grow: 1">
+<div style="background: #fff; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 20px">Wohnzimmer</h2><span style="font-size: 14px; color: #4b5563">2 Lichter an</span></div>
+<button style="display: flex; justify-content: space-between; align-items: center; height: 64px; padding: 0 18px; border: 0; border-radius: 14px; background: #fef3c7; font-size: 16px; color: #111827"><span style="font-weight: 600">Decke 1</span><span>An · 80 %</span></button>
+<button style="display: flex; justify-content: space-between; align-items: center; height: 64px; padding: 0 18px; border: 0; border-radius: 14px; background: #fef3c7; font-size: 16px; color: #111827"><span style="font-weight: 600">Decke 2</span><span>An · 80 %</span></button>
+<button style="display: flex; justify-content: space-between; align-items: center; height: 64px; padding: 0 18px; border: 0; border-radius: 14px; background: #f3f4f6; font-size: 16px; color: #111827"><span style="font-weight: 600">Fernseher</span><span>An</span></button>
+</div>
+<div style="background: #fff; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 20px">Schlafzimmer</h2><span style="font-size: 14px; color: #4b5563">4 Lampen</span></div>
+<button style="display: flex; justify-content: space-between; align-items: center; height: 64px; padding: 0 18px; border: 0; border-radius: 14px; background: #fef3c7; font-size: 16px; color: #111827"><span style="font-weight: 600">Licht</span><span>An · 60 %</span></button>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button style="height: 48px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; font-size: 14px; color: #111827">Hell</button>
+<button style="height: 48px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; font-size: 14px; color: #111827">Lesen</button>
+<button style="height: 48px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; font-size: 14px; color: #111827">Gedimmt</button>
+<button style="height: 48px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; font-size: 14px; color: #111827">Entspannen</button>
+<button style="height: 48px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; font-size: 14px; color: #111827">Nachtlicht</button>
+<button style="height: 48px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; font-size: 14px; color: #111827">Mehr …</button>
+</div>
+<button style="display: flex; justify-content: space-between; align-items: center; height: 56px; padding: 0 18px; border: 0; border-radius: 14px; background: #f3f4f6; font-size: 16px; color: #111827"><span style="font-weight: 600">Sonos</span><span>Bereit</span></button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="background: #fff; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 20px">Büro</h2><span style="font-size: 14px; color: #4b5563">3 Lampen</span></div>
+<button style="display: flex; justify-content: space-between; align-items: center; height: 64px; padding: 0 18px; border: 0; border-radius: 14px; background: #fef3c7; font-size: 16px; color: #111827"><span style="font-weight: 600">Licht</span><span>An · 100 %</span></button>
+</div>
+<div style="background: #fff; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 20px">Saugen</h2>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 16px"><span><b>Saros</b> · Bad</span><span style="color: #4b5563">In der Station</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 16px"><span><b>Saugi Saugi</b> · Küche</span><span style="color: #4b5563">In der Station</span></div>
+<button style="height: 48px; border: 0; border-radius: 12px; background: {{accent}}; color: #fff; font-size: 16px; font-weight: 600">Jetzt überall saugen</button>
+</div>
+<div style="background: #fff; border-radius: 20px; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; font-size: 16px"><span style="font-weight: 600">Gast-WLAN</span><span style="color: #4b5563">Aus · tippen zum Einschalten</span></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#2563eb","options":["#2563eb","#0f766e","#c2410c"]},"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#2563eb' };
+}
+}
+</script>
+</body>
+</html>

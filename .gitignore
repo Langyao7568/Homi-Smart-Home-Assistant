@@ -1,0 +1,53 @@
+# Lokale Tool-Caches und Laufzeitdaten
+.ha-mcp/*
+!.ha-mcp/codex-ha-mcp.toml
+stimme/dienst/vendor/
+stimme/dienst/.lokaler-test/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+OLLAMA_BELEGT.txt
+
+# Logs (Codex-Läufe, Debug)
+*.log
+/ha-config/automationen_entwurf/mundsync/**/*.out
+/ha-config/automationen_entwurf/mundsync/**/*.err
+/ha-config/automationen_entwurf/mundsync/**/*.jsonl
+/aktivierungswort/v6/starte_v6.out
+/aktivierungswort/v6/STATUS.txt
+
+# Automatische Backups und Zwischenstände
+/ha-config/lokal/
+**/automationen_entwurf/**/lokal/
+ha-config/backup-dashboard-*.json
+*.vor-*.py
+*.bak
+
+# Secrets
+/homi.lokal.json
+.env
+*.env
+*.vor-*
+
+# Große Trainings- und Sprachdaten (lokal erzeugbar)
+stimme/leicht/korpus/
+stimme/leicht/piper-daten/
+stimme/leicht/zwischenstaende/
+
+# Echte Sprachaufnahmen bleiben privat
+aktivierungswort/echt/*
+!aktivierungswort/echt/LIESMICH.md
+
+# Erzeugte Trainingsdaten und große Stimmmodelle (lokal erzeugbar)
+aktivierungswort/v5/daten_v5/
+aktivierungswort/v5/probe_klein/
+stimme/leicht/paket-e441/
+*.onnx
+
+# Issue 64: echte Stimmaufnahme und nachgebildete Stimme bleiben lokal
+aktivierungswort/aufnahmen/*
+!aktivierungswort/aufnahmen/VORLESETEXT.md
+!aktivierungswort/aufnahmen/VORLESETEXT-2.md
+aktivierungswort/v6/daten_v6/
+/export_v6/

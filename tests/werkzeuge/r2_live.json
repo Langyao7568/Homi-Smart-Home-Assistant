@@ -1,0 +1,57 @@
+﻿[
+    {
+        "satz":  " Homi, Saugi, Saros.",
+        "antwort":  "Ich habe nichts verstanden.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  0,
+        "geaendert":  ""
+    },
+    {
+        "satz":  " Thank you.",
+        "antwort":  "Ich habe nichts verstanden.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  0,
+        "geaendert":  ""
+    },
+    {
+        "satz":  " Dyson, Sonos, Dyson, Sonos.",
+        "antwort":  "Ich habe nichts verstanden.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  0,
+        "geaendert":  ""
+    },
+    {
+        "satz":  " Untertitelung des ZDF, 2020",
+        "antwort":  "Ich habe nichts verstanden.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  0,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Saugi, Saros.",
+        "antwort":  "Ich habe nichts verstanden.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  0,
+        "geaendert":  ""
+    }
+]

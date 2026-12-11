@@ -1,0 +1,10 @@
+# Anwesenheit zuhause · Issue #62
+
+**Ergebnis.** Auch ein stundenalter GPS-Stand „zuhause“ bleibt gültig. Bei diesem Stand kann der Entwurf das Weggehen nur mit einem funktionierenden Router-Tracker erkennen.
+
+1. **Zuerst den Router-Tracker des iPhones prüfen.** Der Eintrag bleibt trotz WLAN-Verbindung auf `not_home`. Auch „zuletzt erreichbar“ fehlt. Vermutlich führt der Router das iPhone wegen einer wechselnden WLAN-Adresse unter einem anderen Eintrag. In den WLAN-Einstellungen für das Heimnetz **Private WLAN-Adresse** auf **Fest** (bei Apple **Statisch**) oder **Aus** stellen. Neu verbinden und der Person den aktuell verbundenen Geräteeintrag der Router-Integration zuordnen. WLAN aus- und wieder einschalten. Der Tracker muss jeweils innerhalb weniger Minuten auf `not_home` und zurück auf `home` wechseln. [Apple-Anleitung](https://support.apple.com/de-de/102509)
+2. **Dann die Vorlage einbinden.** In [anwesenheit.yaml](anwesenheit.yaml) die vier Platzhalter ersetzen, die Einträge unter `template:` übernehmen und die Konfiguration prüfen. Anschließend die Sensoren beim Weggehen und Wiederkommen im Logbuch prüfen. Danach die Anwesenheitsautomationen auf die neuen Sensoren umstellen.
+
+Sobald der Router `home` meldet, gilt sofort „zuhause“. Meldet GPS „weg“ oder eine andere Zone, gilt „weg“, sofern der Router gerade kein `home` meldet. Bei GPS „zuhause“ zählt nur ein WLAN-Abgang **nach** der letzten GPS-Meldung, dem mindestens **15 Minuten** durchgehend `not_home` folgen. Ist der GPS-Stand unbekannt oder nicht verfügbar, reichen **15 Minuten** durchgehend `not_home`.
+
+Beim Neustart kann bis zur ersten Prüfung der letzte Sensorstand erscheinen. Der bisherige WLAN-Abgang verfällt. Bei GPS „zuhause“ wartet die Vorlage auf einen neu beobachteten Abgang. Fehlt GPS, beginnt die Wartezeit mit dem neu angelegten Router-Stand. Die Frist und unveränderte GPS-Wiederholungsmeldungen werden im Minutentakt geprüft. [Home-Assistant-Vorlagen](https://www.home-assistant.io/integrations/template/)

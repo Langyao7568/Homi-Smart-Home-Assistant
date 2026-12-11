@@ -1,0 +1,20 @@
+datei,klasse,text,stimme,seed,dauer
+positive/stimme_001_0001.wav,positive,"Hey, Hohmi?",stimme_001,333889688,1.24000
+positive/stimme_001_0002.wav,positive,He Homi!,stimme_001,2055599409,1.16000
+positive/stimme_001_0003.wav,positive,Hey Hohmi!,stimme_001,219494902,1.08000
+negative/stimme_001_0001.wav,negative,Hey Jonny,stimme_001,1308098873,1.06000
+negative/stimme_001_0002.wav,negative,Hey Home,stimme_001,814874363,1.03000
+negative/stimme_001_0003.wav,negative,Ich decke schon mal den Tisch.,stimme_001,1810010706,1.70000
+positive/stimme_002_0001.wav,positive,"Hey, Hohmi?",stimme_002,1819980297,1.14000
+positive/stimme_002_0002.wav,positive,"Hey, Homi?",stimme_002,1296491777,1.01000
+positive/stimme_002_0003.wav,positive,He Homi!,stimme_002,1733294783,1.07000
+negative/stimme_002_0001.wav,negative,Ich nehme lieber die kleinen Äpfel.,stimme_002,1147056643,2.02000
+negative/stimme_002_0002.wav,negative,Hey Tommy,stimme_002,2124985203,1.02000
+negative/stimme_002_0003.wav,negative,Gib mir bitte den Einkaufszettel.,stimme_002,491876988,2.02000
+positive/stimme_003_0001.wav,positive,Hey Hohmi.,stimme_003,2089750182,1.20000
+positive/stimme_003_0002.wav,positive,Hey Hohmi ...,stimme_003,169222132,1.12000
+positive/stimme_003_0003.wav,positive,"Hey, Homi?",stimme_003,1781132953,1.09000
+negative/stimme_003_0001.wav,negative,Kannst du kurz lüften?,stimme_003,350904183,1.52000
+negative/stimme_003_0002.wav,negative,Wir fahren außen herum.,stimme_003,1470197911,1.59000
+negative/stimme_003_0003.wav,negative,Schließ bitte die Schublade.,stimme_003,1728822695,1.74000
+negative/homi_0001.wav,negative,Die Heizung ist schon aus.,homi,574969167,1.95000

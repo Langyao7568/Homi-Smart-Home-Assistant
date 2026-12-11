@@ -1,0 +1,591 @@
+import http.client
+import json
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import waechter as w
+
+ERFOLG = json.dumps({"speech": {}, "response_type": "action_done",
+                     "data": {"success": [{"name": "Bad", "type": "area", "id": "bad"}], "failed": []}})
+FEHLSCHLAG = json.dumps({"speech": {}, "response_type": "action_done",
+                         "data": {"success": [], "failed": [{"name": "Sonos", "type": "entity", "id": "x"}]}})
+NICHT_GEFUNDEN = json.dumps({"response_type": "error", "data": {"code": "no_valid_targets"}})
+
+# Tests laufen tagsüber, egal wann sie gestartet werden.
+w.jetzt_stunde = lambda: 12
+
+
+def aufruf(werkzeug, /, **args):
+    return {"function": {"name": werkzeug, "arguments": args}}
+
+
+def namen(calls):
+    return [w._werkzeug(c)[0] for c in calls]
+
+
+class HalluzinationTest(unittest.TestCase):
+    POSITIV = [
+        " Untertitelung des ZDF, 2020",
+        " Schlafzimmer, Büro, Bad, Küche, Waschraum, Werkstatt an. Dyson, Luftbefeuchter,",
+        " Waschraum, Büro, Bad, Küche, Waschraum, Büro, Bad, Küche, Waschraum, Büro, Bad, Küche,",
+        " Dyson, Luftbefeuchter, Kapitel, Schlafzimmer, Büro, Bad, Küche, Woment, Kwith und Schlafzimmer.",
+        "Vielen Dank fürs Zuschauen!",
+        "  ",
+        # BUG-24: Whisper bei Stille mit neuem Hinweis
+        " Homi, Saugi, Saros.",
+        " Saugi, Saros.",
+        " Dyson, Sonos, Dyson, Sonos.",
+        " Dyson, Sonos.",
+        " Hörer ausschalten.",  # BUG-28
+        " Ja, Homi. Saugi, Saros, Dyson und Sonos.",  # BUG-36: neuer Hinweis
+        " Ja, Saugi, Saros.",
+        " Thank you.",
+    ]
+    NEGATIV = [
+        "Alles ausschalten.",
+        "Nein.",
+        " Ja.",  # BUG-36: Bestätigung muss durchgehen
+        " Ja, bitte.",
+        " Ja, Saugi soll saugen.",
+        "Gar nicht. Wie schalte ich denn die Lichter nur aus?",
+        "Schalte das Licht im Wohnzimmer aus.",
+        "Licht im Bad und in der Küche an.",
+        "Stell einen Timer auf fünf Minuten.",
+        "Wie ist das Wetter morgen?",
+        "Gute Nacht",
+        # BUG-25: echte Aufzählung mit Befehl
+        "Wohnzimmer, Büro, Bad, Küche aus.",
+        "Saugi, fahr in die Küche.",
+        "Homi, wie spät ist es?",
+    ]
+
+    def test_positiv(self):
+        for t in self.POSITIV:
+            with self.subTest(t=t):
+                self.assertTrue(w.ist_halluzination(t))
+
+    def test_negativ(self):
+        for t in self.NEGATIV:
+            with self.subTest(t=t):
+                self.assertFalse(w.ist_halluzination(t))
+
+
+class ZustimmungTest(unittest.TestCase):  # BUG-38
+    def test_erkennung(self):
+        for t in ("Ja.", " Ja, bitte.", "Okay, mach das.", "Gerne!", "Ja klar", "Yeah."):
+            self.assertTrue(w.ist_zustimmung(t), t)
+        for t in ("Ja, Saugi soll saugen.", "Danke.", "Bitte.", "Nein.", "Ja, mach das Licht im Bad an.", ""):
+            self.assertFalse(w.ist_zustimmung(t), t)
+
+    def test_rueckfrage(self):
+        sys_ = {"role": "system", "content": "Prompt"}
+        ja = {"role": "user", "content": "Ja, bitte."}
+        self.assertFalse(w.hat_rueckfrage([sys_, ja]))
+        self.assertTrue(w.hat_rueckfrage([sys_, {"role": "user", "content": "Licht an"},
+                                          {"role": "assistant", "content": "In welchem Raum?"}, ja]))
+        self.assertFalse(w.hat_rueckfrage([sys_, {"role": "user", "content": "Licht an"},
+                                           {"role": "assistant", "content": "Ich habe das Licht eingeschaltet."}, ja]))
+
+
+class WerkzeugTest(unittest.TestCase):
+    def test_vorfall_0335(self):
+        calls = [aufruf("HassTurnOn", area=a) for a in ("Schlafzimmer", "Büro", "Bad", "Küche", "Waschraum", "Werkstatt")]
+        calls += [aufruf("HassTurnOn", name="Dyson"), aufruf("HassTurnOn", name="Luftbefeuchter")]
+        erlaubt, gesperrt = w.pruefe_werkzeuge(calls, nacht=False)
+        self.assertEqual(erlaubt, [])
+        self.assertEqual(len(gesperrt), 8)
+
+    def test_bereich_nur_licht(self):
+        erlaubt, gesperrt = w.pruefe_werkzeuge([aufruf("HassTurnOn", area="Schlafzimmer")], nacht=False)
+        self.assertEqual(gesperrt, [])
+        self.assertEqual(w._werkzeug(erlaubt[0])[1], {"area": "Schlafzimmer", "domain": ["light"]})
+
+    def test_bereich_mit_erlaubtem_typ_bleibt(self):
+        c = aufruf("HassTurnOff", area="Büro", domain=["cover"])
+        erlaubt, _ = w.pruefe_werkzeuge([c], nacht=False)
+        self.assertEqual(w._werkzeug(erlaubt[0])[1]["domain"], ["cover"])
+
+    def test_bereich_switch_wird_licht(self):
+        erlaubt, _ = w.pruefe_werkzeuge([aufruf("HassTurnOff", area="Bad", domain=["switch"])], nacht=False)
+        self.assertEqual(w._werkzeug(erlaubt[0])[1]["domain"], ["light"])
+
+    def test_weiss_wird_farbtemperatur(self):  # BUG-27
+        faelle = {"ffffff": 4000, "#FFFFFF": 4000, "white": 4000, "weiß": 4000, "warmwhite": 2700,
+                  "warmweiß": 2700, "warm white": 2700, "coolwhite": 6500, "kaltweiß": 6500, "daylight": 6500, "Tageslicht": 6500}
+        for farbe, kelvin in faelle.items():
+            with self.subTest(farbe=farbe):
+                erlaubt, gesperrt = w.pruefe_werkzeuge([aufruf("HassLightSet", area="Büro", color=farbe)], nacht=False)
+                self.assertEqual(gesperrt, [])
+                self.assertEqual(w._werkzeug(erlaubt[0])[1], {"area": "Büro", "temperature": kelvin})
+
+    def test_gesagtes_kaltweiss_geht_vor(self):  # BUG-27 Rest
+        c = aufruf("HassLightSet", area="Büro", temperature=4000)
+        erlaubt, _ = w.pruefe_werkzeuge([c], nacht=False, user_text="Mach das Licht im Büro kaltweiß")
+        self.assertEqual(w._werkzeug(erlaubt[0])[1]["temperature"], 6500)
+        erlaubt, _ = w.pruefe_werkzeuge([aufruf("HassLightSet", area="Büro", color="white")], nacht=False,
+                                        user_text="Stell das Bürolicht auf warmweiß")
+        self.assertEqual(w._werkzeug(erlaubt[0])[1]["temperature"], 2700)
+        self.assertEqual(w.pruefe_werkzeuge([c], nacht=False, user_text="Mach das Licht weiß"), ([c], []))
+
+    def test_buerogruppe_farbe_ueber_bereich(self):  # BUG-30
+        for n in ("Büro", "Bürolicht", "Licht im Büro", "büro lampen"):
+            with self.subTest(n=n):
+                erlaubt, _ = w.pruefe_werkzeuge([aufruf("HassLightSet", name=n, color="yellow")], nacht=False)
+                self.assertEqual(w._werkzeug(erlaubt[0])[1], {"color": "yellow", "area": "Büro", "domain": ["light"]})
+        erlaubt, _ = w.pruefe_werkzeuge([aufruf("HassLightSet", name="Büro", color="white")], nacht=False)
+        self.assertEqual(w._werkzeug(erlaubt[0])[1], {"temperature": 4000, "area": "Büro", "domain": ["light"]})
+        for c in (aufruf("HassLightSet", name="Büro Mitte", color="yellow"), aufruf("HassLightSet", name="Büro", brightness=50)):
+            self.assertEqual(w.pruefe_werkzeuge([c], nacht=False), ([c], []))
+
+    def test_deutsche_farben(self):
+        for de, en in (("lila", "purple"), ("Türkis", "turquoise"), ("rosa", "pink"), ("Orange", "orange")):
+            with self.subTest(de=de):
+                erlaubt, _ = w.pruefe_werkzeuge([aufruf("HassLightSet", name="Hue color lamp 1", color=de)], nacht=False)
+                self.assertEqual(w._werkzeug(erlaubt[0])[1]["color"], en)
+        erlaubt, _ = w.pruefe_werkzeuge([aufruf("HassLightSet", name="Büro", color="lila")], nacht=False)
+        self.assertEqual(w._werkzeug(erlaubt[0])[1], {"color": "purple", "area": "Büro", "domain": ["light"]})
+
+    def test_echte_farbe_bleibt(self):
+        c = aufruf("HassLightSet", area="Büro", color="blue")
+        self.assertEqual(w.pruefe_werkzeuge([c], nacht=False), ([c], []))
+
+    def test_druckerabfrage_ohne_filter(self):
+        erlaubt, _ = w.pruefe_werkzeuge([aufruf("homeassistant__GetLiveContext", name="X1C Name der Aufgabe")], nacht=False)
+        self.assertEqual(w._werkzeug(erlaubt[0]), ("GetLiveContext", {"name": "X1C"}))
+        c = aufruf("GetLiveContext", name="X2D")
+        self.assertEqual(w.pruefe_werkzeuge([c], nacht=False), ([c], []))
+        c = aufruf("GetLiveContext", name="Büro")
+        self.assertEqual(w.pruefe_werkzeuge([c], nacht=False), ([c], []))
+
+    def test_geraet_mit_name_unveraendert(self):
+        c = aufruf("HassTurnOn", name="Saugi", area="Küche")
+        erlaubt, gesperrt = w.pruefe_werkzeuge([c], nacht=False)
+        self.assertEqual((erlaubt, gesperrt), ([c], []))
+
+    def test_gesperrte_geraete(self):
+        for n in ("Cami Camera Control", "Saros Dock Staubentleerung", "FRITZ!Box WLAN", "Heizung Bad", "Kamera Werkstatt", "MiniPC Internetzugang", "Xiaomi Smart Camera C701"):
+            with self.subTest(n=n):
+                erlaubt, gesperrt = w.pruefe_werkzeuge([aufruf("HassTurnOff", name=n)], nacht=False)
+                self.assertEqual(erlaubt, [])
+                self.assertEqual(gesperrt[0][1], "gesperrtes Gerät")
+
+    def test_drei_erlaubt_vier_nicht(self):
+        drei = [aufruf("HassTurnOn", name=n) for n in ("Badlicht", "Flur", "Küche Decke")]
+        self.assertEqual(len(w.pruefe_werkzeuge(drei, nacht=False)[0]), 3)
+        vier = drei + [aufruf("HassTurnOn", name="Büro Mitte"), aufruf("HassTurnOff", name="Sonos")]
+        erlaubt, gesperrt = w.pruefe_werkzeuge(vier, nacht=False)
+        self.assertEqual(namen(erlaubt), ["HassTurnOff"])
+        self.assertEqual(len(gesperrt), 4)
+
+    def test_intent_praefix(self):
+        erlaubt, gesperrt = w.pruefe_werkzeuge([aufruf("intent__HassTurnOn", name="Kamera")], nacht=False)
+        self.assertEqual(erlaubt, [])
+
+    def test_argumente_als_text(self):
+        c = {"function": {"name": "HassTurnOn", "arguments": json.dumps({"area": "Bad"})}}
+        erlaubt, _ = w.pruefe_werkzeuge([c], nacht=False)
+        self.assertEqual(w._werkzeug(erlaubt[0])[1]["domain"], ["light"])
+
+    def test_nacht(self):
+        calls = [aufruf("HassTurnOn", name="Schlafzimmer"), aufruf("HassLightSet", name="Bett", brightness=100),
+                 aufruf("HassTurnOn", name="Schlafzimmer Nachtlicht"), aufruf("HassTurnOff", area="Büro"),
+                 aufruf("GetLiveContext"), aufruf("HassStartTimer", minutes=5), aufruf("HassMediaUnpause"),
+                 aufruf("llm__GetDateTime"), aufruf("homi_wettervorhersage"), aufruf("homi_wecker_stellen", zeit="7:30"),
+                 aufruf("homi_erinnerung_stellen", text="Wäsche", minuten=20), aufruf("homi_erinnerungen_abfragen"),
+                 aufruf("homi_erinnerung_loeschen", text="alle"),
+                 aufruf("homi_einschlaf_timer", minuten=20), aufruf("HassListCompleteItem", item="Milch", name="Einkaufsliste")]
+        erlaubt, gesperrt = w.pruefe_werkzeuge(calls, nacht=True)
+        self.assertEqual(namen(erlaubt), ["HassTurnOn", "HassTurnOff", "GetLiveContext", "HassStartTimer", "GetDateTime",
+                                          "homi_wettervorhersage", "homi_wecker_stellen", "homi_erinnerung_stellen",
+                                          "homi_erinnerungen_abfragen", "homi_erinnerung_loeschen",
+                                          "homi_einschlaf_timer", "HassListCompleteItem"])
+        self.assertEqual(w._werkzeug(erlaubt[0])[1]["name"], "Schlafzimmer Nachtlicht")
+        self.assertEqual({g for _, g in gesperrt}, {"Ruhemodus"})
+
+
+class TonMelderTest(unittest.TestCase):
+    def setUp(self):
+        self.aufrufe = []
+        self.ereignis = threading.Event()
+
+        def senden(url):
+            self.aufrufe.append(url)
+            if len(self.aufrufe) >= len(w.TonMelder.VERZOEGERUNGEN):
+                self.ereignis.set()
+        self.senden = senden
+
+    def test_neuer_satz_kein_signal_wiederholung_signal(self):
+        m = w.TonMelder("http://ha/webhook", senden=self.senden)
+        self.assertFalse(m.gesprochen("Es ist jetzt 08:06 Uhr."))
+        self.assertTrue(m.gesprochen(" Es ist jetzt 08:06 Uhr. "))
+        self.assertTrue(self.ereignis.wait(5))
+        self.assertEqual(self.aufrufe, ["http://ha/webhook"] * len(w.TonMelder.VERZOEGERUNGEN))
+
+    def test_feste_saetze_gelten_als_bekannt(self):
+        m = w.TonMelder("http://ha/webhook", senden=self.senden)
+        self.assertTrue(m.gesprochen(w.ANTWORT_HALLUZINATION))
+
+    def test_datei_ueberlebt_neustart(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            datei = Path(d) / "gesprochen.jsonl"
+            w.TonMelder("u", senden=lambda u: None, datei=datei).gesprochen("Hallo Welt.")
+            self.assertTrue(w.TonMelder("u", senden=lambda u: None, datei=datei).gesprochen("Hallo Welt."))
+
+    def test_ohne_url_aus(self):
+        m = w.TonMelder("", senden=self.senden)
+        m.gesprochen("x"); self.assertFalse(m.gesprochen("x"))
+
+
+class SkriptSchalterTest(unittest.TestCase):  # Wecker, 2026-12-09
+    def _zug(self, name, inhalt):
+        return [{"role": "user", "content": "Ich brauche morgen keinen Wecker."},
+                {"role": "assistant", "content": "", "tool_calls": [aufruf("script__" + name, zeit="aus")]},
+                {"role": "tool", "content": json.dumps(inhalt)}]
+
+    def test_wecker_erfolg_deckt_meldung(self):
+        for inhalt in ({"success": True, "result": {"text": "Okay, kein Wecker."}},
+                       {"data": {"success": True, "result": {"text": "Okay"}}, "error": False},
+                       {"data": {"result": {"text": "Okay, kein Wecker."}}, "error": False}):  # echtes HA-Format
+            zug = w.zug_auswerten(self._zug("homi_wecker_stellen", inhalt))
+            self.assertTrue(zug["erfolg"])
+            self.assertEqual(w.ersatz_fuer("Alles klar, ich habe den Wecker deaktiviert.", zug), (None, ""))
+
+    def test_anderes_skript_zaehlt_nicht(self):
+        zug = w.zug_auswerten(self._zug("homi_wettervorhersage", {"data": {"result": {}}, "error": False}))
+        self.assertFalse(zug["erfolg"])
+
+    def test_erinnerung_erfolg_deckt_meldung(self):  # A, 2026-12-09
+        inhalt = {"data": {"result": {"success": True, "erinnerung": "die Wäsche", "um": "18:28"}}, "error": False}
+        zug = w.zug_auswerten(self._zug("homi_erinnerung_stellen", inhalt))
+        self.assertTrue(zug["erfolg"])
+        self.assertEqual(w.ersatz_fuer("Okay, ich habe die Erinnerung für 18:28 Uhr gestellt.", zug), (None, ""))
+
+    def test_wecker_fehler_zaehlt_nicht(self):
+        zug = w.zug_auswerten(self._zug("homi_wecker_stellen", {"error": True, "error_text": "x"}))
+        self.assertFalse(zug["erfolg"])
+
+
+class NachtTest(unittest.TestCase):
+    def tearDown(self):
+        w.jetzt_stunde = lambda: 12
+
+    def test_marke(self):
+        self.assertTrue(w.ist_nacht([{"role": "system", "content": "Du bist Homi.\nRUHEMODUS AN: leise."}]))
+        self.assertFalse(w.ist_nacht([{"role": "system", "content": "Du bist Homi."}]))
+
+    def test_uhrzeit(self):
+        for stunde, nacht in ((23, False), (0, True), (3, True), (5, True), (6, False)):
+            with self.subTest(stunde=stunde):
+                w.jetzt_stunde = lambda s=stunde: s
+                self.assertEqual(w.ist_nacht([]), nacht)
+
+    def test_ohne_rueckfragen(self):
+        self.assertEqual(w.ohne_rueckfragen("Das Nachtlicht ist an. Brauchst du noch etwas?"), "Das Nachtlicht ist an.")
+        self.assertEqual(w.ohne_rueckfragen("Welches Licht meinst du?"), w.ANTWORT_NACHT_UNKLAR)
+        self.assertEqual(w.ohne_rueckfragen("Es ist 3 Uhr."), "Es ist 3 Uhr.")
+
+
+class BehauptungTest(unittest.TestCase):
+    POSITIV = [
+        "Ich habe Sonos im Schlafzimmer ausgeschaltet.",
+        "Licht ausgeschaltet",
+        "Ich habe Saugi zur Station zurückgeschickt.",
+        "Ich habe das Badlicht auf Weiß gestellt.",
+        "Die Helligkeit im Badezimmer ist auf 50 Prozent gesetzt.",
+        "Ich habe die Beleuchtung im Badezimmer auf 50 Prozent gedimmt.",
+        "Das Licht im Wohnzimmer ist jetzt an.",
+        "Der Rollladen im Büro ist geschlossen.",
+        "Fertig, der Fernsi läuft jetzt.",
+        "Okay! Ich habe das Licht im Wohnzimmer eingeschaltet.",
+        "Die Musik ist pausiert.",
+        "Ich habe den Luftbefeuchter aktiviert.",
+    ]
+    NEGATIV = [
+        "Ich konnte Sonos leider nicht finden.",
+        "Welches Gerät meinst du?",
+        "Das freut mich sehr.",
+        "Soll ich das Licht im Bad einschalten?",
+        "Meinst du, ich soll das Licht im Waschraum ebenfalls auf Weiß schalten?",
+        "Entschuldige, aber ich konnte den Fernsi nicht finden oder ausschalten.",
+        "Das hat leider nicht geklappt.",
+        "Gute Nacht, schlaf gut!",
+        "Im Wohnzimmer sind es gerade 21 Grad.",
+        "Kein Problem, sag mir einfach Bescheid.",
+        "",
+    ]
+
+    def test_positiv(self):
+        for satz in self.POSITIV:
+            with self.subTest(satz=satz):
+                self.assertTrue(w.behauptet_schaltung(satz))
+
+    def test_negativ(self):
+        for satz in self.NEGATIV:
+            with self.subTest(satz=satz):
+                self.assertFalse(w.behauptet_schaltung(satz))
+
+
+def verlauf(*nachrichten):
+    return [{"role": "system", "content": "Du bist Homi."}, *nachrichten]
+
+
+class PruefregelTest(unittest.TestCase):
+    def test_ohne_tool_ersetzt(self):
+        zug = w.zug_auswerten(verlauf({"role": "user", "content": "Hörer ausschalten."}))
+        self.assertEqual(w.ersatz_fuer("Ich habe Sonos ausgeschaltet.", zug)[0], w.ERSATZ_NICHT_VERSTANDEN)
+
+    def test_tool_ohne_erfolg(self):
+        zug = w.zug_auswerten(verlauf(
+            {"role": "user", "content": "Sonos aus."},
+            {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "HassTurnOff"}}]},
+            {"role": "tool", "content": FEHLSCHLAG},
+        ))
+        self.assertEqual(w.ersatz_fuer("Ich habe Sonos ausgeschaltet.", zug)[0], w.ERSATZ_NICHT_GEKLAPPT)
+
+    def test_tool_fehler(self):
+        zug = w.zug_auswerten(verlauf(
+            {"role": "user", "content": "Sonos aus."},
+            {"role": "tool", "content": NICHT_GEFUNDEN},
+        ))
+        self.assertEqual(w.ersatz_fuer("Sonos ausgeschaltet.", zug)[0], w.ERSATZ_NICHT_GEKLAPPT)
+
+    def test_nur_kontext_tool(self):
+        zug = w.zug_auswerten(verlauf(
+            {"role": "user", "content": "Mach das aus."},
+            {"role": "tool", "content": json.dumps({"success": True, "result": "Live Context: ..."})},
+        ))
+        self.assertEqual(w.ersatz_fuer("Ich habe es ausgeschaltet.", zug)[0], w.ERSATZ_NICHT_VERSTANDEN)
+
+    def test_tool_mit_erfolg(self):
+        zug = w.zug_auswerten(verlauf(
+            {"role": "user", "content": "Badezimmer ausschalten."},
+            {"role": "tool", "content": ERFOLG},
+        ))
+        self.assertEqual(w.ersatz_fuer("Ich habe das Licht im Bad ausgeschaltet.", zug), (None, ""))
+
+    def test_ha_verpacktes_ergebnis(self):
+        echt = json.dumps({"data": {"speech": {}, "response_type": "action_done", "data": {
+            "success": [{"name": "Dyson", "type": "entity", "id": "humidifier.dyson"}], "failed": []}}, "error": False})
+        zug = w.zug_auswerten(verlauf({"role": "user", "content": "Luftbefeuchter aus."},
+                                      {"role": "tool", "content": echt}))
+        self.assertTrue(zug["erfolg"])
+        self.assertEqual(w.ersatz_fuer("Ich habe den Luftbefeuchter ausgeschaltet.", zug), (None, ""))
+
+    def test_ha_verpackter_fehler(self):
+        echt = json.dumps({"error": True, "error_text": "Entity not found"})
+        zug = w.zug_auswerten(verlauf({"role": "user", "content": "Sonos aus."},
+                                      {"role": "tool", "content": echt}))
+        self.assertEqual(w.ersatz_fuer("Sonos ausgeschaltet.", zug)[0], w.ERSATZ_NICHT_GEKLAPPT)
+
+    def test_timer_ohne_zielliste(self):
+        zug = w.zug_auswerten(verlauf(
+            {"role": "user", "content": "Stell einen Timer auf 5 Minuten."},
+            {"role": "tool", "content": json.dumps({"response_type": "action_done", "data": {"success": [], "failed": []}})},
+        ))
+        self.assertTrue(zug["erfolg"])
+
+    def test_frueherer_erfolg_zaehlt_nicht(self):
+        zug = w.zug_auswerten(verlauf(
+            {"role": "user", "content": "Badezimmer ausschalten."},
+            {"role": "tool", "content": ERFOLG},
+            {"role": "assistant", "content": "Ich habe das Licht im Bad ausgeschaltet."},
+            {"role": "user", "content": "Hörer ausschalten."},
+        ))
+        self.assertEqual(w.ersatz_fuer("Ich habe Sonos ausgeschaltet.", zug)[0], w.ERSATZ_NICHT_VERSTANDEN)
+
+    def test_frage_wird_nicht_geprueft(self):
+        zug = w.zug_auswerten(verlauf({"role": "user", "content": "Ist das Licht im Bad eingeschaltet?"}))
+        self.assertEqual(w.ersatz_fuer("Ja, das Licht im Bad ist eingeschaltet.", zug), (None, ""))
+
+    def test_ehrliche_antwort_bleibt(self):
+        zug = w.zug_auswerten(verlauf({"role": "user", "content": "Mach mal das Dings aus."}))
+        self.assertEqual(w.ersatz_fuer("Welches Gerät meinst du?", zug), (None, ""))
+
+
+# ---------------------------------------------------------------- End-to-End
+class FakeOllama(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    antwort_text = "Ich habe Sonos ausgeschaltet."
+    mit_tool = False
+    werkzeuge = None
+    anfragen = 0
+
+    def log_message(self, *a):
+        pass
+
+    def _senden(self, daten: bytes, typ="application/json"):
+        self.send_response(200)
+        self.send_header("Content-Type", typ)
+        self.send_header("Content-Length", str(len(daten)))
+        self.end_headers()
+        self.wfile.write(daten)
+
+    def do_GET(self):
+        if self.path == "/api/tags":
+            self._senden(b'{"models":[{"name":"gemma4:12b-it-q4_K_M"}]}')
+        else:
+            self.send_response(404)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+    def do_POST(self):
+        anfrage = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        FakeOllama.anfragen += 1
+        basis = {"model": "gemma4", "created_at": "2026-12-07T22:00:00Z"}
+        if not anfrage.get("stream", True):
+            msg = {"role": "assistant", "content": self.antwort_text}
+            self._senden(json.dumps({**basis, "message": msg, "done": True, "done_reason": "stop"}).encode())
+            return
+        zeilen = []
+        if self.werkzeuge:
+            zeilen.append({**basis, "message": {"role": "assistant", "content": "", "tool_calls": self.werkzeuge},
+                           "done": False})
+        elif self.mit_tool:
+            zeilen.append({**basis, "message": {"role": "assistant", "content": "",
+                           "tool_calls": [{"function": {"name": "HassTurnOff", "arguments": {"name": "Sonos"}}}]}, "done": False})
+        else:
+            for teil in self.antwort_text.split(" "):
+                zeilen.append({**basis, "message": {"role": "assistant", "content": teil + " "}, "done": False})
+        zeilen.append({**basis, "message": {"role": "assistant", "content": ""}, "done": True,
+                       "done_reason": "stop", "eval_count": 7})
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+        for z in zeilen:
+            d = (json.dumps(z, ensure_ascii=False) + "\n").encode()
+            self.wfile.write(f"{len(d):X}\r\n".encode() + d + b"\r\n")
+        self.wfile.write(b"0\r\n\r\n")
+
+
+class EndeZuEndeTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.fake = ThreadingHTTPServer(("127.0.0.1", 0), FakeOllama)
+        threading.Thread(target=cls.fake.serve_forever, daemon=True).start()
+        cls.proxy = w.starten("127.0.0.1", 0, f"http://127.0.0.1:{cls.fake.server_address[1]}", None)
+        threading.Thread(target=cls.proxy.serve_forever, daemon=True).start()
+        cls.port = cls.proxy.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.proxy.shutdown()
+        cls.fake.shutdown()
+
+    def setUp(self):
+        FakeOllama.antwort_text = "Ich habe Sonos ausgeschaltet."
+        FakeOllama.mit_tool = False
+        FakeOllama.werkzeuge = None
+
+    def _post(self, body):
+        body.setdefault("tools", [{"type": "function", "function": {"name": "HassTurnOff"}}])
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("POST", "/api/chat", body=json.dumps(body), headers={"Content-Type": "application/json"})
+        r = c.getresponse()
+        daten = r.read()
+        c.close()
+        return r.status, daten
+
+    @staticmethod
+    def _text(ndjson: bytes):
+        zeilen = [json.loads(z) for z in ndjson.decode().splitlines() if z.strip()]
+        return "".join(z["message"].get("content", "") for z in zeilen), zeilen
+
+    def test_tags_transparent(self):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("GET", "/api/tags")
+        r = c.getresponse()
+        self.assertEqual(r.status, 200)
+        self.assertIn("gemma4", json.loads(r.read())["models"][0]["name"])
+
+    def test_stream_falschmeldung_ersetzt(self):
+        status, daten = self._post({"model": "gemma4", "messages": verlauf({"role": "user", "content": "Stehlampe aus."})})
+        self.assertEqual(status, 200)
+        text, zeilen = self._text(daten)
+        self.assertEqual(text, w.ERSATZ_NICHT_VERSTANDEN)
+        self.assertTrue(zeilen[-1]["done"])
+        self.assertEqual(zeilen[-1]["eval_count"], 7)
+
+    def test_stream_erfolg_bleibt(self):
+        msgs = verlauf({"role": "user", "content": "Bad aus."}, {"role": "tool", "content": ERFOLG})
+        _, daten = self._post({"model": "gemma4", "messages": msgs})
+        text, _ = self._text(daten)
+        self.assertEqual(text.strip(), "Ich habe Sonos ausgeschaltet.")
+
+    def test_stream_tool_calls_unveraendert(self):
+        FakeOllama.mit_tool = True
+        _, daten = self._post({"model": "gemma4", "messages": verlauf({"role": "user", "content": "Sonos aus."})})
+        _, zeilen = self._text(daten)
+        self.assertEqual(zeilen[0]["message"]["tool_calls"][0]["function"]["name"], "HassTurnOff")
+        self.assertTrue(zeilen[-1]["done"])
+
+    def test_stream_ehrlich_bleibt(self):
+        FakeOllama.antwort_text = "Welches Gerät meinst du?"
+        _, daten = self._post({"model": "gemma4", "messages": verlauf({"role": "user", "content": "Dings aus."})})
+        text, _ = self._text(daten)
+        self.assertEqual(text.strip(), "Welches Gerät meinst du?")
+
+    def test_ohne_tools_unveraendert(self):
+        _, daten = self._post({"model": "gemma4", "tools": [],
+                               "messages": verlauf({"role": "user", "content": "Hörer aus."})})
+        text, _ = self._text(daten)
+        self.assertEqual(text.strip(), "Ich habe Sonos ausgeschaltet.")
+
+    def test_einzeln_ersetzt(self):
+        _, daten = self._post({"model": "gemma4", "stream": False,
+                               "messages": verlauf({"role": "user", "content": "Stehlampe aus."})})
+        obj = json.loads(daten)
+        self.assertEqual(obj["message"]["content"], w.ERSATZ_NICHT_VERSTANDEN)
+        self.assertEqual(obj["done_reason"], "stop")
+        self.assertGreaterEqual(self.proxy.protokoll.ersetzt, 1)
+
+    def test_stream_vorfall_gesperrt(self):
+        FakeOllama.werkzeuge = [aufruf("HassTurnOn", area=a) for a in ("Schlafzimmer", "Büro", "Bad", "Küche")]
+        _, daten = self._post({"model": "gemma4", "messages": verlauf({"role": "user", "content": "Mach alles an."})})
+        text, zeilen = self._text(daten)
+        self.assertEqual(text, w.ANTWORT_GESPERRT)
+        self.assertFalse(any(z["message"].get("tool_calls") for z in zeilen))
+        self.assertTrue(zeilen[-1]["done"])
+
+    def test_stream_bereich_wird_licht(self):
+        FakeOllama.werkzeuge = [aufruf("HassTurnOn", area="Schlafzimmer")]
+        _, daten = self._post({"model": "gemma4", "messages": verlauf({"role": "user", "content": "Schlafzimmer an."})})
+        _, zeilen = self._text(daten)
+        args = zeilen[0]["message"]["tool_calls"][0]["function"]["arguments"]
+        self.assertEqual(args, {"area": "Schlafzimmer", "domain": ["light"]})
+
+    def test_halluzination_ohne_modell(self):
+        vorher = FakeOllama.anfragen
+        for stream in (True, False):
+            _, daten = self._post({"model": "gemma4", "stream": stream, "messages": verlauf(
+                {"role": "user", "content": " Untertitelung des ZDF, 2020"})})
+            text = self._text(daten)[0] if stream else json.loads(daten)["message"]["content"]
+            self.assertEqual(text, w.ANTWORT_HALLUZINATION)
+        self.assertEqual(FakeOllama.anfragen, vorher)
+
+    def test_zustimmung_ohne_frage_ohne_modell(self):  # BUG-38
+        vorher = FakeOllama.anfragen
+        _, daten = self._post({"model": "gemma4", "messages": [{"role": "system", "content": "Du bist Homi."},
+                                                               {"role": "user", "content": "Ja, bitte."}]})
+        self.assertEqual(self._text(daten)[0], w.ANTWORT_OHNE_FRAGE)
+        self.assertEqual(FakeOllama.anfragen, vorher)
+
+    def test_nacht_ohne_rueckfrage(self):
+        FakeOllama.antwort_text = "Das Nachtlicht ist an. Brauchst du noch etwas?"
+        msgs = [{"role": "system", "content": "Du bist Homi. RUHEMODUS AN"},
+                {"role": "user", "content": "Nachtlicht an."}, {"role": "tool", "content": ERFOLG}]
+        _, daten = self._post({"model": "gemma4", "messages": msgs})
+        self.assertEqual(self._text(daten)[0], "Das Nachtlicht ist an.")
+
+    def test_nacht_licht_gesperrt(self):
+        FakeOllama.werkzeuge = [aufruf("HassTurnOn", name="Büro")]
+        msgs = [{"role": "system", "content": "Du bist Homi. RUHEMODUS AN"}, {"role": "user", "content": "Büro an."}]
+        _, daten = self._post({"model": "gemma4", "messages": msgs})
+        self.assertEqual(self._text(daten)[0], w.ANTWORT_NACHT)
+
+
+if __name__ == "__main__":
+    unittest.main()

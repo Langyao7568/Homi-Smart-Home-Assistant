@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anleitung: Spotify mit Homi verbinden</title>
+<style>
+:root { color-scheme: dark; --bg: #101e28; --card: #15303a; --line: rgba(101,207,203,.28); --accent: #65cfcb; --text: #e4f3f2; --muted: #9dbcbe; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 system-ui, sans-serif; }
+main { max-width: 680px; margin: 0 auto; padding: 24px 18px 60px; }
+h1 { font-size: 24px; line-height: 1.25; margin: 0 0 6px; }
+.lead { color: var(--muted); margin: 0 0 24px; }
+ol.schritte { list-style: none; counter-reset: s; padding: 0; margin: 0; }
+ol.schritte > li { counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 16px 16px 60px; margin-bottom: 14px; position: relative; }
+ol.schritte > li::before { content: counter(s); position: absolute; left: 16px; top: 15px; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #03161a; font-weight: 700; display: grid; place-items: center; }
+h2 { font-size: 18px; margin: 0 0 6px; }
+p, ul { margin: 6px 0; }
+ul { padding-left: 20px; }
+b.k { color: var(--accent); font-weight: 600; }
+code { background: rgba(255,255,255,.08); border-radius: 6px; padding: 1px 6px; font-size: 15px; word-break: break-all; }
+.hinweis { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; color: var(--muted); margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Spotify mit Homi verbinden</h1>
+<p class="lead">Dauer etwa 10 Minuten, am besten am PC. Alle Anmeldungen und Schlüssel machst du selbst; schick mir keine davon.</p>
+
+<ol class="schritte">
+  <li>
+    <h2>Sonos und Spotify koppeln</h2>
+    <ul>
+      <li>In der <b class="k">Sonos-App</b> prüfen: Einstellungen → Dienste &amp; Sprache → <b class="k">Spotify</b> ist hinzugefügt (mit deinem Premium-Konto).</li>
+      <li>Kurz in der Spotify-App etwas abspielen und unten bei „Geräte“ den Lautsprecher <b class="k">Schlafzimmer</b> wählen. Klappt das, sieht Spotify die Sonos.</li>
+    </ul>
+  </li>
+
+  <li>
+    <h2>Spotify-Entwickler-App anlegen</h2>
+    <ul>
+      <li><code>developer.spotify.com/dashboard</code> öffnen und mit deinem <b class="k">Premium-Konto</b> anmelden. Die Nutzungsbedingungen liest und bestätigst du selbst.</li>
+      <li><b class="k">Create app</b>: Name <code>Homi</code>, Beschreibung <code>Home Assistant</code>.</li>
+      <li>Redirect URI genau so: <code>https://my.home-assistant.io/redirect/oauth</code> → <b class="k">Add</b>.</li>
+      <li>Bei „Which API/SDKs“: <b class="k">Web API</b> ankreuzen, speichern.</li>
+      <li>In der App unter <b class="k">Settings</b> stehen <b class="k">Client ID</b> und (nach „View client secret“) <b class="k">Client Secret</b>. Fenster offen lassen.</li>
+    </ul>
+    <p class="hinweis">Seit Februar 2026 verlangt Spotify dafür Premium; pro Person ist nur eine solche App erlaubt.</p>
+  </li>
+
+  <li>
+    <h2>In Home Assistant verbinden</h2>
+    <ul>
+      <li>In HA am PC: Einstellungen → <b class="k">Geräte &amp; Dienste</b> → <b class="k">Integration hinzufügen</b> → <b class="k">Spotify</b>.</li>
+      <li>HA fragt nach Anwendungs-Zugangsdaten: Name <code>Homi</code>, dann Client ID und Client Secret aus Schritt 2 einfügen.</li>
+      <li>Es öffnet sich die Spotify-Anmeldung → <b class="k">Zustimmen</b>.</li>
+      <li>Fragt <code>my.home-assistant.io</code> nach deiner HA-Adresse: <code>http://HA-ADRESSE</code> eintragen und speichern.</li>
+      <li>Bereich und Namen <b class="k">nicht</b> anfassen, das mache ich.</li>
+    </ul>
+  </li>
+
+  <li>
+    <h2>Lieblings-Playlist nennen</h2>
+    <p>Welche Playlist soll bei „Spiel Musik“ laufen? Schreib mir nur ihren <b class="k">Namen</b> (zum Beispiel „Lieblingssongs“). Ohne Angabe nehme ich deine Lieblingssongs.</p>
+  </li>
+
+  <li>
+    <h2>Fertig melden</h2>
+    <p>Schreib mir „<b class="k">Spotify ist drin</b>“. Dann baue ich die Befehle und teste einmal tagsüber leise, nach Ankündigung.</p>
+  </li>
+</ol>
+
+<p class="hinweis">Hängst du fest, schreib mir die Schrittnummer und was auf dem Bildschirm steht. Client Secret niemals in den Chat kopieren.</p>
+</main>
+</body>
+</html>

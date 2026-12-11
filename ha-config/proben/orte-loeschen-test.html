@@ -1,0 +1,147 @@
+<!doctype html><meta charset="utf-8"><title>Orte löschen – Test</title>
+<style>
+body { font: 14px sans-serif; margin: 16px; background: #eaf1f4; --o-line: rgba(14,154,167,.25); --o-soft: rgba(10,163,174,.08);
+  --o-text: #0d2430; --o-muted: #5a7380; --o-accent: #0aa3ae; --o-font: system-ui; }
+#card { max-width: 560px; padding: 10px; background: #fff; border-radius: 18px; }
+#log { margin-top: 10px; color: #333; white-space: pre; }
+
+.weather-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.weather-chips .chip { display: inline-flex; align-items: stretch; max-width: 100%; min-height: 36px;
+  border: 1px solid var(--o-line); border-radius: 999px; background: var(--o-soft); }
+.weather-chips .chip[data-pressed], .weather-chips .chip:hover { border-color: var(--o-accent); }
+.weather-chips .chip[data-pressed] { box-shadow: inset 0 0 0 1px var(--o-accent); }
+.weather-chips button { min-width: 0; overflow-wrap: anywhere; cursor: pointer; border: 0; border-radius: 999px;
+  background: transparent; color: var(--o-text); padding: 5px 12px; font: 500 14px/1.2 var(--o-font); }
+.weather-chips .chip:has(.weg) .ort { padding-right: 4px; }
+.weather-chips .weg { min-width: 36px; padding: 0 12px 0 6px; color: var(--o-muted); font-size: 18px; line-height: 1; }
+.weather-chips .weg:hover { color: var(--o-accent); }
+.weather-chips button:focus-visible { outline: 2px solid var(--o-accent); outline-offset: 2px; }
+
+</style>
+<p><input id="eingabe" placeholder="Ort suchen"> <button id="ok">Enter</button></p>
+<p>HA-Zustand: <b id="zustand"></b></p>
+<div id="card"></div><div id="log"></div>
+<script>
+// Kleiner Ersatz für lit-html (Attribut-, ?Bool-, @Ereignis- und Text-Bindungen), um den echten Karten-Code zu testen.
+const html = (strings, ...vals) => ({strings, vals});
+let evs = [];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+function str(t) {
+  if (Array.isArray(t)) return t.map(str).join('');
+  if (t && t.strings) {
+    let o = '';
+    t.strings.forEach((s, i) => {
+      o += s;
+      if (i >= t.vals.length) return;
+      const v = t.vals[i];
+      let m = o.match(/@([\w-]+)=$/);
+      if (m) { o = o.slice(0, -m[0].length) + 'data-ev' + evs.length + '="' + m[1] + '"'; evs.push(v); return; }
+      m = o.match(/\?([\w-]+)=$/);
+      if (m) { o = o.slice(0, -m[0].length) + (v ? m[1] + '=""' : ''); return; }
+      if (/[\w-]+=$/.test(o)) { o += '"' + esc(v) + '"'; return; }
+      o += str(v);
+    });
+    return o;
+  }
+  return t == null || t === false ? '' : esc(t);
+}
+const store = {};
+const ls = {getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; }};
+const states = {'input_text.wetter_ort': {state: ''}};
+const card = {addEventListener() {}, _updateRefresh() { setTimeout(render, 0); }};
+const logs = [];
+function log(x) { logs.push(x); document.getElementById('log').textContent = logs.slice(-14).join('\n'); }
+const hass = {callService: (d, s, data) => {
+  log('HA: ' + d + '.' + s + ' "' + data.value + '"');
+  setTimeout(() => { states[data.entity_id] = {state: data.value}; render(); }, 150);
+  return Promise.resolve();
+}};
+const fn = new Function('states', 'hass', 'html', 'localStorage', `const placeEntity = "input_text.wetter_ort";
+
+        const placeState = states[placeEntity]?.state ?? '';
+        const placeQuery = ['unknown', 'unavailable'].includes(placeState) ? '' : placeState.trim();
+        const placeKey = (name) => name.toLocaleLowerCase('de');
+
+        if (!this.homiWeatherEnter) {
+            this.homiWeatherEnter = true;
+            this.addEventListener('keydown', (event) => {
+                if (event.key !== 'Enter' || event.isComposing) return;
+                const path = event.composedPath();
+                if (!path.some((element) => element.localName === 'hui-input-text-entity-row')) return;
+                const input = path.find((element) => element.localName === 'input');
+                if (!input) return;
+                event.preventDefault();
+                // Die native Entities-Zeile speichert bei change, das beim Verlassen des Felds ausgelöst wird.
+                input.blur();
+            }, true);
+        }
+
+        const historyKey = 'homi:wetter-orte';
+        let recent = this.homiRecentWeatherPlaces;
+        if (!recent) {
+            try {
+                const stored = JSON.parse(localStorage.getItem(historyKey) ?? '[]');
+                if (Array.isArray(stored)) recent = stored.filter((name) => typeof name === 'string' && name.trim()).slice(0, 4);
+            } catch (_) {
+                // Die Ortssuche funktioniert auch bei gesperrtem oder ungültigem Browser-Speicher.
+            }
+            this.homiRecentWeatherPlaces = recent ??= [];
+        }
+        // Gerade gelöschter Ort: nicht wieder aufnehmen, solange HA noch den alten Ort meldet.
+        if (this.homiRemovedPlace && placeKey(placeQuery) !== this.homiRemovedPlace) this.homiRemovedPlace = undefined;
+        if (placeQuery && recent[0] !== placeQuery && placeKey(placeQuery) !== this.homiRemovedPlace) {
+            recent = [placeQuery, ...recent.filter((name) => placeKey(name) !== placeKey(placeQuery))].slice(0, 4);
+            this.homiRecentWeatherPlaces = recent;
+            try {
+                localStorage.setItem(historyKey, JSON.stringify(recent));
+            } catch (_) {
+                // Die Chips bleiben für die aktuelle Karteninstanz verfügbar.
+            }
+        }
+        const select = (name) => hass.callService('input_text', 'set_value', {entity_id: placeEntity, value: name});
+        // Ort löschen (×): aus der Liste dieses Geräts entfernen; war er gerade gewählt, zurück auf Zuhause.
+        const remove = (name) => {
+            const key = placeKey(name);
+            this.homiRemovedPlace = key;
+            this.homiRecentWeatherPlaces = (this.homiRecentWeatherPlaces ?? []).filter((place) => placeKey(place) !== key);
+            try {
+                localStorage.setItem(historyKey, JSON.stringify(this.homiRecentWeatherPlaces));
+            } catch (_) {
+                // Ohne Browser-Speicher gilt das Löschen nur für diese Karteninstanz.
+            }
+            if (placeKey(placeQuery) === key) select('');
+            this._updateRefresh?.();
+        };
+        // BUG-47: Der Tipp-Handler von button-card ruft auf der ganzen Karte bei touchend preventDefault() auf;
+        // auf Touch-Geräten kommt dann kein click bei den Chips an. Touch- und Maus-Ereignisse hier abfangen.
+        const keepTouch = (event) => event.stopPropagation();
+        const renderChips = this.homiRenderWeatherChips ??= (places, current, onSelect, onRemove) => html\`
+            <div class="weather-chips" role="group" aria-label="Wetterorte"
+                @touchstart=\${keepTouch} @touchend=\${keepTouch} @touchcancel=\${keepTouch}
+                @mousedown=\${keepTouch} @click=\${keepTouch}>
+                \${['', ...places].map((name) => html\`
+                    <span class="chip" ?data-pressed=\${placeKey(name) === current}>
+                        <button type="button" class="ort" aria-pressed=\${placeKey(name) === current}
+                            @click=\${() => onSelect(name)}>\${name || 'Zuhause'}</button>
+                        \${name ? html\`<button type="button" class="weg" aria-label=\${name + ' löschen'} title=\${name + ' löschen'}
+                            @click=\${() => onRemove(name)}>×</button>\` : ''}
+                    </span>
+                \`)}
+            </div>\`;
+        return renderChips(this.homiRecentWeatherPlaces, placeKey(placeQuery), select, remove);
+`);
+function render() {
+  evs = [];
+  const el = document.getElementById('card');
+  el.innerHTML = str(fn.call(card, states, hass, html, ls));
+  el.querySelectorAll('*').forEach((n) => [...n.attributes].forEach((a) => {
+    const m = a.name.match(/^data-ev(\d+)$/);
+    if (m) n.addEventListener(a.value, evs[+m[1]]);
+  }));
+  document.getElementById('zustand').textContent = JSON.stringify(states['input_text.wetter_ort'].state)
+    + ' | gespeichert: ' + (store['homi:wetter-orte'] || '[]');
+}
+document.getElementById('ok').onclick = () => hass.callService('input_text', 'set_value',
+  {entity_id: 'input_text.wetter_ort', value: document.getElementById('eingabe').value});
+render();
+</script>

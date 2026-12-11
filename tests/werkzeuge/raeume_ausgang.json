@@ -1,0 +1,71 @@
+﻿{
+    "light.waschraum":  {
+                            "b":  255,
+                            "mode":  "color_temp",
+                            "ct":  2000,
+                            "xy":  [
+                                       0.598,
+                                       0.383
+                                   ]
+                        },
+    "light.wohnzimmer_wohnzimmer_2":  {
+                                          "b":  76,
+                                          "mode":  "hs",
+                                          "ct":  null,
+                                          "xy":  [
+                                                     0.26,
+                                                     0.186
+                                                 ]
+                                      },
+    "light.wohnzimmer_wohnzimmer_1":  {
+                                          "b":  69,
+                                          "mode":  "hs",
+                                          "ct":  null,
+                                          "xy":  [
+                                                     0.26,
+                                                     0.186
+                                                 ]
+                                      },
+    "light.badezimmer":  {
+                             "b":  255,
+                             "mode":  "color_temp",
+                             "ct":  2000,
+                             "xy":  [
+                                        0.598,
+                                        0.383
+                                    ]
+                         },
+    "light.schlafzimmer_hue_white_lamp_1":  {
+                                                "b":  0,
+                                                "mode":  "brightness",
+                                                "ct":  null,
+                                                "xy":  null
+                                            },
+    "light.schlafzimmer_hue_white_lamp_2":  {
+                                                "b":  0,
+                                                "mode":  "brightness",
+                                                "ct":  null,
+                                                "xy":  null
+                                            },
+    "light.schlafzimmer_hue_white_candle_1":  {
+                                                  "b":  0,
+                                                  "mode":  "brightness",
+                                                  "ct":  null,
+                                                  "xy":  null
+                                              },
+    "light.schlafzimmer_hue_white_candle_2":  {
+                                                  "b":  0,
+                                                  "mode":  "brightness",
+                                                  "ct":  null,
+                                                  "xy":  null
+                                              },
+    "light.buro_buro_mitte":  {
+                                  "b":  77,
+                                  "mode":  "xy",
+                                  "ct":  null,
+                                  "xy":  [
+                                             0.3117,
+                                             0.3277
+                                         ]
+                              }
+}

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Homi lebt – Animationsentwurf</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #eaf1f4; --text: #0d2430; --muted: #5a7380; --line: rgba(14,154,167,0.25); --core: rgba(10,163,174,0.06); --accent: #0aa3ae; }
+body.nacht { --bg: #0f2a33; --text: #e8f6f8; --muted: #7f98a3; --line: rgba(120,200,210,0.22); --core: rgba(92,198,205,0.07); --accent: #5cc6cd; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Space Grotesk', system-ui, sans-serif; padding: 36px 44px; }
+h1 { margin: 0 0 4px; font-size: 30px; font-weight: 600; }
+p.sub { margin: 0 0 28px; color: var(--muted); font-size: 17px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 20px; max-width: 1180px; }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.core { width: 190px; height: 190px; border-radius: 50%; background: var(--core); border: 1.5px solid var(--accent); display: flex; align-items: center; justify-content: center; position: relative; }
+.core svg { width: 118px; height: 118px; overflow: visible; }
+.cell b { font-size: 19px; font-weight: 600; }
+.cell span { font-size: 15px; color: var(--muted); text-align: center; max-width: 280px; }
+.toggle { margin-top: 28px; font: 600 15px 'Space Grotesk'; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+
+/* ---------- Homi-Grundteile ---------- */
+.homi .body, .homi .eyes, .homi .lids, .homi .mouth, .homi .brows, .homi .waves path, .homi .z, .homi .dust circle { transform-box: fill-box; transform-origin: center; }
+.homi .lids, .homi .brows, .homi .z, .homi .dust, .homi .mouth-flat, .homi .mouth-o { opacity: 0; }
+
+/* Ruhe: atmen + blinzeln */
+.ruhe .body { animation: atmen 4.5s ease-in-out infinite; }
+.ruhe .eyes { animation: blinzeln 5.5s infinite; }
+.ruhe .waves path { opacity: .25; }
+
+/* Etwas läuft: Antenne funkt, Blick wandert */
+.aktiv .body { animation: atmen 3.5s ease-in-out infinite; }
+.aktiv .waves path:nth-child(1) { animation: funk 1.6s ease-out infinite; }
+.aktiv .waves path:nth-child(2) { animation: funk 1.6s ease-out .3s infinite; }
+.aktiv .pupils { animation: schauen 6s ease-in-out infinite; }
+.aktiv .eyes { animation: blinzeln 4.5s infinite 1s; }
+
+/* Saugen: wackeln + Staubwölkchen */
+.saugen .body { animation: wackeln .9s ease-in-out infinite; }
+.saugen .dust { opacity: 1; }
+.saugen .dust circle:nth-child(1) { animation: staub 1.4s ease-out infinite; }
+.saugen .dust circle:nth-child(2) { animation: staub 1.4s ease-out .45s infinite; }
+.saugen .dust circle:nth-child(3) { animation: staub 1.4s ease-out .9s infinite; }
+.saugen .waves path { animation: funk 1.2s ease-out infinite; }
+
+/* Nacht: Augen zu, z steigt */
+.schlaf .body { animation: atmen 6s ease-in-out infinite; }
+.schlaf .eyes { opacity: 0; }
+.schlaf .lids { opacity: 1; }
+.schlaf .mouth-smile { opacity: 0; }
+.schlaf .mouth-o { opacity: 1; animation: schnarch 6s ease-in-out infinite; }
+.schlaf .waves path { opacity: 0; }
+.schlaf .z { animation: zett 4s ease-out infinite; }
+.schlaf .z.z2 { animation-delay: 2s; }
+
+/* Zuhören: Wellen pulsieren, Augen groß */
+.hoeren .body { animation: atmen 2.4s ease-in-out infinite; }
+.hoeren .eyes { transform: scale(1.18); }
+.hoeren .waves path:nth-child(1) { animation: hoer 1s ease-in-out infinite; }
+.hoeren .waves path:nth-child(2) { animation: hoer 1s ease-in-out .2s infinite; }
+.hoeren .mouth-smile { opacity: 0; }
+.hoeren .mouth-o { opacity: 1; }
+
+/* Problem: besorgt, kurzes Zucken */
+.sorge .body { animation: zucken 3s ease-in-out infinite; }
+.sorge .brows { opacity: 1; }
+.sorge .mouth-smile { opacity: 0; }
+.sorge .mouth-flat { opacity: 1; }
+.sorge .waves path { opacity: 0; }
+.sorge .warn { animation: warn 1.6s ease-in-out infinite; }
+
+@keyframes atmen { 0%,100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-2px) scaleY(1.02); } }
+@keyframes blinzeln { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes funk { 0% { opacity: 0; transform: translate(-3px,3px) scale(.7); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(3px,-3px) scale(1.15); } }
+@keyframes schauen { 0%,20%,100% { transform: translateX(0); } 30%,50% { transform: translateX(2.5px); } 60%,80% { transform: translateX(-2.5px); } }
+@keyframes wackeln { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-1px); } }
+@keyframes staub { 0% { opacity: .8; transform: translate(0,0) scale(.5); } 100% { opacity: 0; transform: translate(-14px,-6px) scale(1.4); } }
+@keyframes zett { 0% { opacity: 0; transform: translate(0,0) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(10px,-22px) scale(1.2); } }
+@keyframes schnarch { 0%,100% { transform: scale(.8); } 50% { transform: scale(1.15); } }
+@keyframes hoer { 0%,100% { opacity: .35; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.2); } }
+@keyframes zucken { 0%,86%,100% { transform: translateX(0); } 89% { transform: translateX(-2px); } 92% { transform: translateX(2px); } 95% { transform: translateX(-1px); } }
+@keyframes warn { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .homi * { animation: none !important; } }
+</style>
+</head>
+<body>
+<h1>Homi lebt</h1>
+<p class="sub">Je nachdem, was im Haus passiert, zeigt Homi eine andere Stimmung.</p>
+<div class="grid" id="grid"></div>
+<button class="toggle" onclick="document.body.classList.toggle('nacht')">Tag / Nacht umschalten</button>
+<template id="homi">
+<svg viewBox="0 0 96 96" class="homi" role="img" aria-label="Homi">
+  <g class="body">
+    <path d="M48 6v10" stroke="#0e9aa7" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="48" cy="6" r="4" fill="#0e9aa7"/>
+    <g class="waves" fill="none" stroke="#0e9aa7" stroke-width="2.5" stroke-linecap="round"><path d="M60 4q6 4 0 10"/><path d="M66 0q10 7 0 18"/></g>
+    <path d="M14 44 L48 16 L82 44 Q86 48 82 50 L14 50 Q10 48 14 44 Z" fill="#0b6f78"/>
+    <rect x="18" y="42" width="60" height="48" rx="16" fill="#0e9aa7"/>
+    <g class="brows" stroke="#04121a" stroke-width="2.5" stroke-linecap="round"><path d="M30 51l10 3"/><path d="M66 51l-10 3"/></g>
+    <g class="eyes"><ellipse cx="37" cy="62" rx="6" ry="7" fill="#04121a"/><ellipse cx="59" cy="62" rx="6" ry="7" fill="#04121a"/>
+      <g class="pupils"><circle cx="39" cy="60" r="2" fill="#fff"/><circle cx="61" cy="60" r="2" fill="#fff"/></g></g>
+    <g class="lids" stroke="#04121a" stroke-width="3" stroke-linecap="round" fill="none"><path d="M31 63q6 4 12 0"/><path d="M53 63q6 4 12 0"/></g>
+    <circle cx="28" cy="73" r="4" fill="#f4a3a3"/><circle cx="68" cy="73" r="4" fill="#f4a3a3"/>
+    <path class="mouth mouth-smile" d="M41 75q7 6 14 0" stroke="#04121a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path class="mouth mouth-flat" d="M42 78q6 -3 12 0" stroke="#04121a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse class="mouth mouth-o" cx="48" cy="77" rx="3.2" ry="3.6" fill="#04121a"/>
+  </g>
+  <g class="dust" fill="#9fb2b8"><circle cx="16" cy="88" r="4"/><circle cx="22" cy="91" r="3"/><circle cx="12" cy="92" r="3.5"/></g>
+  <text class="z" x="74" y="34" font-family="Space Grotesk" font-weight="600" font-size="13" fill="var(--accent)">z</text>
+  <text class="z z2" x="80" y="26" font-family="Space Grotesk" font-weight="600" font-size="10" fill="var(--accent)">z</text>
+  <circle class="warn" cx="84" cy="80" r="6" fill="#e0782f" opacity="0"/>
+</svg>
+</template>
+<script>
+const states = [
+  ['ruhe', 'Ruhe', 'Alles aus. Homi atmet leicht und blinzelt ab und zu.'],
+  ['aktiv', 'Etwas läuft', 'Licht oder Fernsi an. Die Antenne funkt, Homi schaut sich um.'],
+  ['saugen', 'Saugen', 'Saugi oder Saros fahren. Homi wackelt mit, kleine Staubwolken.'],
+  ['schlaf', 'Nacht', 'Nachtmodus oder Gute Nacht. Augen zu, ein z steigt auf.'],
+  ['hoeren', 'Zuhören', 'Nach „Homi, hör zu“. Die Funkwellen pulsieren, große Augen.'],
+  ['sorge', 'Problem', 'Ein Gerät ist offline. Homi schaut besorgt, ein orangener Punkt blinkt.'],
+];
+const tpl = document.getElementById('homi').innerHTML;
+document.getElementById('grid').innerHTML = states.map(([c, t, d]) =>
+  `<div class="cell ${c}"><div class="core">${tpl}</div><b>${t}</b><span>${d}</span></div>`).join('');
+document.querySelectorAll('.cell').forEach((cell) => cell.querySelector('svg').classList.add(cell.classList[1]));
+</script>
+</body>
+</html>

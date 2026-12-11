@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "seed": 42,
+  "kurztest": true,
+  "pro_stimme": 3,
+  "negative": 10,
+  "model_design": "F:\\Wuxia\\neues-spiel-konzepte\\audio\\stimmen-lokal\\models\\Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+  "model_base": "F:\\Wuxia\\neues-spiel-konzepte\\audio\\stimmen-lokal\\models\\Qwen3-TTS-12Hz-1.7B-Base",
+  "homi_referenz": "F:\\EZ Tech & Solutions\\homi\\stimme\\kandidaten\\de-1.wav",
+  "homi_referenz_sha256": "1ec7a41b609af59744344372a7d601c35b41f0b756cae96637dedd82adc7e975",
+  "homi_transkript": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?",
+  "design_transkript": "Heute Morgen öffne ich das Fenster und stelle die Blumen auf den Tisch.",
+  "plan_sha256": "c5656cacb1539638aa4dfe956ccac97ab8056306f6b575010d49605b31b69c80",
+  "heldout": [
+    "stimme_001"
+  ],
+  "stimmen": [
+    {
+      "name": "stimme_001",
+      "beschreibung": "Erwachsene Person, weiblich, Stimmlage tief, ruhiges Tempo, neutral, nah am Mikrofon, trockener Raum, mit leicht norddeutscher Färbung. speaks German",
+      "seed": 1205264595
+    },
+    {
+      "name": "stimme_002",
+      "beschreibung": "Jugendliche Person, männlich, Stimmlage tief, zügiges Tempo, bestimmt, etwas weiter weg, dezenter Raumklang, mit leicht sächsischer Färbung. speaks German",
+      "seed": 473392624
+    },
+    {
+      "name": "stimme_003",
+      "beschreibung": "Seniorenstimme, weiblich, Stimmlage mittel, zügiges Tempo, munter, nah am Mikrofon, trockener Raum, mit leicht schwäbischer Färbung. speaks German",
+      "seed": 1629526405
+    }
+  ]
+}

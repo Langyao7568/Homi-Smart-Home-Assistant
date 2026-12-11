@@ -1,0 +1,11 @@
+﻿{
+    "satz":  "Schalte das Büro Licht an",
+    "antwort":  "Licht eingeschaltet",
+    "typ":  "action_done",
+    "lokal":  true,
+    "tools":  "",
+    "ziele":  "buro,light.buro_hue_color_lamp_2,light.buro_buro_mitte,light.buro_hue_color_lamp_1,light.buro_buro",
+    "fehler":  "",
+    "sek":  0.2,
+    "geaendert":  "light.buro_hue_color_lamp_1 : off|b=|ct=|rgb=|vol=|pct=|t= -\u003e on|b=77|ct=6535|rgb=255,255,251|vol=|pct=|t= ; light.buro_hue_color_lamp_2 : off|b=|ct=|rgb=|vol=|pct=|t= -\u003e on|b=77|ct=6535|rgb=255,255,251|vol=|pct=|t="
+}

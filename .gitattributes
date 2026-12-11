@@ -1,0 +1,10 @@
+# Echte Namen beim Einchecken anonymisieren (Filter "anon" in .git/config)
+*.md filter=anon
+*.py filter=anon
+*.json filter=anon
+*.html filter=anon
+*.ps1 filter=anon
+*.sh filter=anon
+*.yaml filter=anon
+*.txt filter=anon
+*.csv filter=anon

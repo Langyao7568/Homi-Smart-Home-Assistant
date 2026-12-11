@@ -1,0 +1,44 @@
+[mcp_servers.ha-mcp]
+command = 'C:\Python314\python.exe'
+cwd = 'F:\EZ Tech & Solutions\homi'
+env_vars = ["HA_TOKEN"]
+enabled_tools = ["ha_get_overview", "ha_list_floors_areas", "ha_get_integration", "ha_get_system_health"]
+startup_timeout_sec = 120
+tool_timeout_sec = 60
+args = ["-c", '''
+import os
+import subprocess
+import sys
+
+environment = os.environ.copy()
+token = environment.pop("HA_TOKEN", "")
+if not token:
+    sys.exit("ha-mcp: HA_TOKEN fehlt in der Umgebung von Codex.")
+environment["HOMEASSISTANT_TOKEN"] = token
+command = [
+    os.path.expandvars(r"%USERPROFILE%\.local\bin\uvx.exe"), "--no-config",
+    "--no-python-downloads", "--python", sys.executable,
+    "--default-index", "https://pypi.org/simple", "ha-mcp@9.4.0",
+]
+try:
+    result = subprocess.run(command, env=environment, stderr=subprocess.DEVNULL)
+except OSError:
+    sys.exit("ha-mcp: uvx konnte nicht gestartet werden.")
+if result.returncode:
+    sys.exit(f"ha-mcp: Prozess beendet (Exitcode {result.returncode}).")
+''']
+
+[mcp_servers.ha-mcp.env]
+HOMEASSISTANT_URL = "http://HA-ADRESSE"
+READ_ONLY_MODE = "true"
+REDACT_SECRETS = "true"
+HA_MCP_DISABLE_SETTINGS_UI = "1"
+HA_MCP_CONFIG_DIR = 'F:\EZ Tech & Solutions\homi\.ha-mcp\config'
+ENABLE_TOOL_SEARCH = "false"
+LOG_LEVEL = "CRITICAL"
+UV_CACHE_DIR = 'F:\EZ Tech & Solutions\homi\.ha-mcp\uv-cache'
+UV_TOOL_DIR = 'F:\EZ Tech & Solutions\homi\.ha-mcp\uv-tools'
+UV_TOOL_BIN_DIR = 'F:\EZ Tech & Solutions\homi\.ha-mcp\uv-bin'
+UV_PYTHON_INSTALL_DIR = 'F:\EZ Tech & Solutions\homi\.ha-mcp\uv-python'
+TEMP = 'F:\EZ Tech & Solutions\homi\.ha-mcp\tmp'
+TMP = 'F:\EZ Tech & Solutions\homi\.ha-mcp\tmp'

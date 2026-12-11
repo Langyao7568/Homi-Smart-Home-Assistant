@@ -1,0 +1,38 @@
+# Homi-Zuhören: Windows x64, Python 3.12, ROCm 7.2.1 (PC 2).
+# Installieren: uv pip install --no-deps --python <Root>\.venv\Scripts\python.exe -r requirements-zuhoeren.txt
+# Gleiche torch/transformers-Stände wie der Stimmdienst (dort auf PC 2 erprobt).
+av==19.0.2
+certifi==2026.11.20
+charset-normalizer==3.5.3
+colorama==0.4.6
+ctranslate2==4.9.2
+faster-whisper==1.2.1
+filelock==4.4.1
+flatbuffers==25.12.19
+fsspec==2026.9.0
+huggingface-hub==0.36.2
+idna==3.21
+jinja2==3.1.6
+markupsafe==3.0.4
+mpmath==1.3.0
+networkx==3.7
+numpy==2.5.4
+onnxruntime==1.32.0
+packaging==26.4
+protobuf==7.37.0
+pyyaml==6.0.4
+regex==2026.12.8
+requests==2.34.2
+rocm @ https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/rocm-7.2.1.tar.gz
+rocm-sdk-core @ https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/rocm_sdk_core-7.2.1-py3-none-win_amd64.whl
+rocm-sdk-libraries-custom @ https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/rocm_sdk_libraries_custom-7.2.1-py3-none-win_amd64.whl
+safetensors==0.8.0
+setuptools==84.2.1
+sympy==1.14.0
+tokenizers==0.22.2
+torch @ https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1/torch-2.9.1%2Brocm7.2.1-cp312-cp312-win_amd64.whl
+tqdm==4.70.1
+transformers==4.57.3
+typing-extensions==4.16.0
+urllib3==2.8.0
+wyoming==1.12.0

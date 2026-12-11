@@ -1,0 +1,780 @@
+"""Homi-Wächter: Proxy zwischen Home Assistant und Ollama.
+
+Ersetzt Antworten, in denen das Modell eine Schaltung behauptet, ohne dass in
+diesem Gesprächszug ein Werkzeug erfolgreich war. Alles andere geht unverändert
+an Ollama durch.
+"""
+from __future__ import annotations
+
+import argparse
+import http.client
+import json
+import re
+import sys
+import threading
+import time
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ERSATZ_NICHT_VERSTANDEN = "Das habe ich leider nicht verstanden. Welches Gerät meinst du?"
+ERSATZ_NICHT_GEKLAPPT = "Das hat leider nicht geklappt."
+
+# Partizipien, mit denen das Modell eine erledigte Schaltung meldet.
+# Ein beliebiges Präfix ist erlaubt: ein-, aus-, an-, um-, zurück-, hoch- usw.
+PARTIZIPIEN = (
+    "geschaltet", "gedimmt", "gestellt", "gesetzt", "geöffnet", "geschlossen",
+    "gestartet", "gestoppt", "pausiert", "geschickt", "erhöht", "verringert",
+    "aktiviert", "gesperrt", "entsperrt", "gefahren", "gedreht", "geregelt",
+)
+_PARTIZIP_RE = re.compile(r"\w*(?:" + "|".join(PARTIZIPIEN) + r")\b", re.IGNORECASE)
+# „ist jetzt an“, „läuft nun“, „jetzt aus“
+_ZUSTAND_JETZT_RE = re.compile(
+    r"\b(?:ist|sind|läuft|laufen)\s+(?:jetzt|nun)\b|\b(?:jetzt|nun)\s+(?:an|aus|ein)\b",
+    re.IGNORECASE,
+)
+_VERNEINUNG_RE = re.compile(r"\b(?:nicht|kein\w*|nirgends|nichts)\b", re.IGNORECASE)
+_FRAGEWORT_RE = re.compile(
+    r"^\s*(?:ist|sind|wie|welche\w*|was|wo|wann|läuft|laufen|hast|gibt)\b", re.IGNORECASE
+)
+_SATZ_RE = re.compile(r"[^.!?]+[.!?]*")
+
+HOP_BY_HOP = {
+    "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
+    "te", "trailers", "transfer-encoding", "upgrade", "content-length",
+}
+
+
+def behauptet_schaltung(text: str) -> bool:
+    """True, wenn mindestens ein Satz eine erledigte Schaltung meldet.
+
+    Fragen und verneinte Sätze zählen nicht als Behauptung.
+    """
+    for satz in _SATZ_RE.findall(text or ""):
+        satz = satz.strip()
+        if not satz or satz.endswith("?"):
+            continue
+        if _VERNEINUNG_RE.search(satz):
+            continue
+        if _PARTIZIP_RE.search(satz) or _ZUSTAND_JETZT_RE.search(satz):
+            return True
+    return False
+
+
+def ist_frage(text: str) -> bool:
+    text = (text or "").strip()
+    return text.endswith("?") or bool(_FRAGEWORT_RE.search(text))
+
+
+def _tool_ergebnis(inhalt) -> dict | None:
+    if isinstance(inhalt, dict):
+        return inhalt
+    try:
+        wert = json.loads(inhalt)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(wert, dict):
+        return None
+    # HA verpackt Werkzeug-Ergebnisse als {"data": {...Intent-Antwort...}, "error": false}.
+    innen = wert.get("data")
+    if "response_type" not in wert and isinstance(innen, dict) and "response_type" in innen:
+        return innen
+    if wert.get("error") is True and "response_type" not in wert:
+        return {"response_type": "error"}
+    return wert
+
+
+def zug_auswerten(messages: list) -> dict:
+    """Wertet die Nachrichten nach der letzten user-Nachricht aus."""
+    letzte_user = -1
+    for i, m in enumerate(messages or []):
+        if isinstance(m, dict) and m.get("role") == "user":
+            letzte_user = i
+    user_text = ""
+    if letzte_user >= 0:
+        user_text = str(messages[letzte_user].get("content") or "")
+    tools = 0
+    aktion_versucht = False
+    erfolg = False
+    # Skript-Werkzeuge, die etwas stellen (Wecker), liefern {"data": {"result": ...}, "error": false} statt einer Intent-Antwort.
+    skript_aufruf = any(
+        isinstance(m, dict) and m.get("role") == "assistant"
+        and any(_werkzeug(c)[0] in SKRIPT_SCHALTER for c in (m.get("tool_calls") or []) if isinstance(c, dict))
+        for m in (messages or [])[letzte_user + 1:]
+    )
+    for m in (messages or [])[letzte_user + 1:]:
+        if not isinstance(m, dict) or m.get("role") != "tool":
+            continue
+        tools += 1
+        ergebnis = _tool_ergebnis(m.get("content"))
+        if skript_aufruf and isinstance(ergebnis, dict) and "response_type" not in ergebnis:
+            innen = ergebnis.get("data") if isinstance(ergebnis.get("data"), dict) else ergebnis
+            # echtes HA-Format (2026-12-09): {"data": {"result": {...}}, "error": false}
+            if ergebnis.get("error") is not True and (innen.get("success") is True or ergebnis.get("error") is False):
+                aktion_versucht = True
+                erfolg = True
+                continue
+        if not ergebnis or "response_type" not in ergebnis:
+            continue
+        aktion_versucht = True
+        if ergebnis.get("response_type") != "action_done":
+            continue
+        daten = ergebnis.get("data") or {}
+        success = daten.get("success") or []
+        failed = daten.get("failed") or []
+        # Aktionen ohne Zielliste (z. B. Timer) gelten als Erfolg, solange nichts fehlschlug.
+        if success or not failed:
+            erfolg = True
+    return {
+        "user_text": user_text,
+        "tools": tools,
+        "aktion_versucht": aktion_versucht,
+        "erfolg": erfolg,
+    }
+
+
+def ersatz_fuer(text: str, zug: dict) -> tuple[str | None, str]:
+    """Liefert (Ersatztext, Grund) oder (None, "") wenn der Text bleiben darf."""
+    if zug["erfolg"] or ist_frage(zug["user_text"]):
+        return None, ""
+    if not behauptet_schaltung(text):
+        return None, ""
+    if zug["aktion_versucht"]:
+        return ERSATZ_NICHT_GEKLAPPT, "Schaltung behauptet, Werkzeug ohne Erfolg"
+    return ERSATZ_NICHT_VERSTANDEN, "Schaltung behauptet, kein Schaltwerkzeug aufgerufen"
+
+
+# ------------------------------------------------------------ Schutzregeln
+# Freigegeben vom Nutzer am 2026-12-08 nach dem Vorfall 03:35 (Whisper-Halluzination schaltete ganze Räume).
+NACHT_MARKE = "RUHEMODUS AN"     # steht im Systemprompt, wenn input_boolean.homi_ruhemodus an ist
+NACHT_VON, NACHT_BIS = 0, 6      # feste Schlafzeit, gilt auch ohne Marke
+MAX_EINSCHALTEN = 3
+
+ANTWORT_HALLUZINATION = "Ich habe nichts verstanden."
+ANTWORT_GESPERRT = "Das darf ich per Sprache nicht schalten."
+ANTWORT_NACHT = "Nachts schalte ich nur das Nachtlicht."
+ANTWORT_NACHT_UNKLAR = "Das habe ich nicht verstanden."
+
+_HALLUZINATION_RE = re.compile(
+    r"untertitel|amara\.org|copyright|vielen dank (?:fürs|für's|für das|für ihr) zuschauen|"
+    r"licht im schlafzimmer, büro, bad|schlafzimmer, büro, bad, küche|"
+    r"^thank you\W*$|^thanks for watching|^you\W*$|"
+    r"^hörer aus(?:schalten|machen)?\W*$",  # BUG-28: Whisper-Phantomsatz bei Geräusch
+    re.IGNORECASE,
+)
+# BUG-27: HassLightSet kennt kein „weiß“ als Farbe – Weißtöne als Farbtemperatur (Kelvin) setzen.
+WEISS_KELVIN = [
+    (re.compile(r"warm|2700", re.IGNORECASE), 2700),
+    (re.compile(r"kalt|cold|cool|tageslicht|daylight|6500", re.IGNORECASE), 6500),
+    (re.compile(r"wei(?:ß|ss)|white|neutral|^#?f{6}$", re.IGNORECASE), 4000),
+]
+# Ausdrücklich gesagte Weißtöne gehen vor der Kelvinzahl, die die KI selbst wählt.
+WEISS_GESAGT = [
+    (re.compile(r"warm\s*wei(?:ß|ss)", re.IGNORECASE), 2700),
+    (re.compile(r"kalt\s*wei(?:ß|ss)|kaltes licht|tageslicht", re.IGNORECASE), 6500),
+]
+_WEISS_RE = re.compile(r"wei(?:ß|ss)|white|tageslicht|daylight|^#?f{6}$", re.IGNORECASE)
+# HassLightSet kennt nur englische Farbnamen (CSS); deutsche Namen übersetzen.
+FARBEN_DE = {
+    "rot": "red", "grün": "green", "gruen": "green", "blau": "blue", "gelb": "yellow", "orange": "orange",
+    "lila": "purple", "violett": "violet", "pink": "deeppink", "rosa": "pink", "türkis": "turquoise",
+    "tuerkis": "turquoise", "cyan": "cyan", "magenta": "magenta", "braun": "brown", "gold": "gold",
+    "hellblau": "lightblue", "dunkelblau": "darkblue", "hellgrün": "lightgreen", "dunkelgrün": "darkgreen",
+    "dunkelrot": "darkred", "mint": "mediumspringgreen", "lavendel": "lavender", "himmelblau": "skyblue",
+}
+# BUG-30: Farbbefehle an die Hue-Raumgruppe „Büro“ erreichen „Büro Mitte“ (keine Original-Hue-Lampe) nicht,
+# wenn sie einzeln auf einen Weißton gestellt wurde. Über den Bereich bekommt jede Lampe den Befehl einzeln.
+GRUPPE_ZU_BEREICH = [(re.compile(r"^\s*(?:licht im\s+)?büro\s*(?:licht|lampen?)?\s*$", re.IGNORECASE), "Büro")]
+# Drucker-Antwort: nur „Name der Aufgabe“ abzufragen verschweigt den Druckstatus.
+_DRUCKER_RE = re.compile(r"\bx1c\b|\bx2d\b|drucker|druck", re.IGNORECASE)
+# Der aktuelle Whisper-Hinweis lautet „Homi, Saugi, Saros, Dyson, Sonos.“; nur diese Wörter = erfunden.
+HINWEIS_WOERTER = {"homi", "saugi", "saros", "dyson", "sonos", "und"}
+BEFEHLSWOERTER = {"an", "aus", "ein", "ausschalten", "einschalten", "anmachen", "ausmachen", "anschalten"}
+_GESPERRT_RE = re.compile(
+    r"kamera|camera|\bcami|camira|dock|router|wlan|wi-?fi|fritz|internet|heizung|thermostat|rauch|smoke", re.IGNORECASE
+)
+_NACHTLICHT_RE = re.compile(r"nachtlicht", re.IGNORECASE)
+BEREICH_DOMAINS = {"light", "cover", "fan", "media_player"}
+SKRIPT_SCHALTER = {"homi_wecker_stellen", "homi_erinnerung_stellen", "homi_erinnerung_loeschen", "homi_einschlaf_timer"}  # Skript-Werkzeuge, deren Erfolg eine Schaltmeldung deckt
+SCHALT_WERKZEUGE = {"HassTurnOn", "HassTurnOff", "HassLightSet", "HassSetPosition", "HassToggle"}
+NACHT_ERLAUBT = {"HassTurnOff", "HassMediaPause", "HassListAddItem", "HassNevermind", "todo_get_items",
+                 "homi_wettervorhersage", "homi_wecker_stellen",  # Wecker: Nr. 1, 2026-12-09
+                 "homi_erinnerung_stellen", "homi_erinnerungen_abfragen", "homi_erinnerung_loeschen",  # A, 2026-12-09
+                 "homi_einschlaf_timer", "HassListCompleteItem"}  # C + Einkaufsliste abhaken, 2026-12-09
+
+
+def jetzt_stunde() -> int:
+    return time.localtime().tm_hour
+
+
+def ist_halluzination(text: str) -> bool:
+    """Typische Whisper-Erfindungen bei Stille oder Geräusch."""
+    t = " ".join((text or "").lower().split())
+    if not t.strip(" .,!?"):
+        return True
+    if _HALLUZINATION_RE.search(t):
+        return True
+    woerter = re.findall(r"\w+", t)
+    if woerter and all(w in HINWEIS_WOERTER for w in woerter):
+        return True  # nur Namen aus dem Whisper-Hinweis, z. B. „Homi, Saugi, Saros.“ (BUG-24)
+    if (woerter and all(w in HINWEIS_WOERTER | {"ja"} for w in woerter)
+            and len(set(woerter) & {"saugi", "saros", "dyson", "sonos"}) >= 2):
+        return True  # Echo des Hinweises „Ja, Homi. Saugi, Saros, Dyson und Sonos.“ (BUG-36); „Ja.“ allein bleibt gültig
+    teile = [x.strip(" .!?") for x in re.split(r"[,;.]", t) if x.strip(" .!?")]
+    if (len(teile) >= 4 and sum(len(x.split()) <= 2 for x in teile) >= 4
+            and woerter[-1] not in BEFEHLSWOERTER):
+        return True  # reine Aufzählung wie „Bad, Küche, Büro, Flur“ (mit „aus“ am Ende ein Befehl, BUG-25)
+    paare: dict[tuple[str, str], int] = {}
+    for paar in zip(woerter, woerter[1:]):
+        paare[paar] = paare.get(paar, 0) + 1
+        if paare[paar] >= 3:
+            return True  # Endlosschleife „Büro, Bad, Büro, Bad, …“
+    return False
+
+
+ANTWORT_OHNE_FRAGE = "Ich habe gerade nichts gefragt."
+ZUSTIMMUNG_KERN = {"ja", "jo", "jap", "jep", "yes", "yeah", "okay", "ok", "oki", "gerne", "gern", "klar", "genau",
+                   "sicher", "richtig", "doch", "einverstanden"}
+ZUSTIMMUNG_REST = {"bitte", "mach", "das", "mal", "natürlich", "danke", "homi", "auf", "jeden", "fall", "sehr", "gut"}
+
+
+def ist_zustimmung(text: str) -> bool:
+    """Reine Zustimmung wie „Ja.“, „Ja, bitte.“, „Okay, mach das.“ (BUG-38)."""
+    woerter = re.findall(r"\w+", (text or "").lower())
+    return (bool(woerter) and len(woerter) <= 5 and any(w in ZUSTIMMUNG_KERN for w in woerter)
+            and all(w in ZUSTIMMUNG_KERN | ZUSTIMMUNG_REST for w in woerter))
+
+
+def hat_rueckfrage(messages: list) -> bool:
+    """Hat Homi direkt vor der letzten Nutzernachricht etwas gefragt?"""
+    vorher = [m for m in (messages or [])[:-1] if isinstance(m, dict) and m.get("role") in ("user", "assistant")]
+    if not vorher or vorher[-1].get("role") != "assistant":
+        return False
+    return "?" in str(vorher[-1].get("content") or "")
+
+
+def ist_nacht(messages: list) -> bool:
+    for m in messages or []:
+        if isinstance(m, dict) and m.get("role") == "system" and NACHT_MARKE in str(m.get("content") or ""):
+            return True
+    return NACHT_VON <= jetzt_stunde() < NACHT_BIS
+
+
+def _werkzeug(call: dict) -> tuple[str, dict]:
+    f = call.get("function") or {}
+    name = str(f.get("name") or "").split("__")[-1]  # HA-Vorsätze wie intent__ oder llm__
+    args = f.get("arguments") or {}
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except ValueError:
+            args = {}
+    return name, args if isinstance(args, dict) else {}
+
+
+def pruefe_werkzeuge(calls: list, nacht: bool, user_text: str = "") -> tuple[list, list]:
+    """Liefert (erlaubte, gesperrte) Werkzeugaufrufe; erlaubte ggf. umgeschrieben."""
+    erlaubt, gesperrt = [], []
+    for call in calls or []:
+        name, args = _werkzeug(call)
+        ziel = " ".join(str(args.get(k) or "") for k in ("name", "area", "floor", "device_class", "domain"))
+        if name in SCHALT_WERKZEUGE and _GESPERRT_RE.search(ziel):
+            gesperrt.append((call, "gesperrtes Gerät"))
+            continue
+        if nacht:
+            ok = name in NACHT_ERLAUBT or name.startswith("Get") or "Timer" in name
+            if name == "HassTurnOn" and _NACHTLICHT_RE.search(str(args.get("name") or "")):
+                ok = True
+            if not ok:
+                gesperrt.append((call, "Ruhemodus"))
+                continue
+        if name in ("HassTurnOn", "HassTurnOff") and (args.get("area") or args.get("floor")) and not args.get("name"):
+            dom = args.get("domain")
+            dom = [dom] if isinstance(dom, str) else list(dom or [])
+            neu = [d for d in dom if d in BEREICH_DOMAINS] or ["light"]
+            if neu != dom:  # „Schlafzimmer an“ heißt nur Licht, nicht Kameras, Docks, Szenen
+                f = dict(call.get("function") or {})
+                f["arguments"] = {**args, "domain": neu}
+                call = {**call, "function": f}
+        if name == "HassLightSet" and isinstance(args.get("color"), str) and args["color"].strip().lower() in FARBEN_DE:
+            f = dict(call.get("function") or {})
+            f["arguments"] = {**args, "color": FARBEN_DE[args["color"].strip().lower()]}
+            call = {**call, "function": f}
+        if name == "HassLightSet" and isinstance(args.get("color"), str) and _WEISS_RE.search(args["color"].strip()):
+            farbe = args["color"].strip()
+            kelvin = next(k for muster, k in WEISS_KELVIN if muster.search(farbe))
+            f = dict(call.get("function") or {})
+            f["arguments"] = {**{k: v for k, v in args.items() if k != "color"}, "temperature": kelvin}
+            call = {**call, "function": f}
+        if name == "HassLightSet" and ("temperature" in _werkzeug(call)[1]):
+            gesagt = next((k for muster, k in WEISS_GESAGT if muster.search(user_text or "")), None)
+            if gesagt and _werkzeug(call)[1]["temperature"] != gesagt:  # Nutzer sagte „kaltweiß“, KI schickt 4000
+                f = dict(call.get("function") or {})
+                f["arguments"] = {**_werkzeug(call)[1], "temperature": gesagt}
+                call = {**call, "function": f}
+        ca = _werkzeug(call)[1]
+        if name == "HassLightSet" and ("color" in ca or "temperature" in ca) and isinstance(ca.get("name"), str):
+            bereich = next((b for muster, b in GRUPPE_ZU_BEREICH if muster.search(ca["name"])), None)
+            if bereich:
+                f = dict(call.get("function") or {})
+                f["arguments"] = {**{k: v for k, v in ca.items() if k != "name"}, "area": bereich, "domain": ["light"]}
+                call = {**call, "function": f}
+        drucker = _DRUCKER_RE.search(" ".join(str(v) for v in args.values())) if name == "GetLiveContext" else None
+        if drucker and drucker.group(0).lower() in ("x1c", "x2d") and args.get("name") != drucker.group(0).upper():
+            f = dict(call.get("function") or {})  # nur Druckername: Druckstatus, Fortschritt und Restzeit mitliefern
+            f["arguments"] = {"name": drucker.group(0).upper()}
+            call = {**call, "function": f}
+        erlaubt.append(call)
+    ein = [c for c in erlaubt if _werkzeug(c)[0] == "HassTurnOn"]
+    if len(ein) > MAX_EINSCHALTEN:
+        gesperrt += [(c, "zu viele Einschaltbefehle") for c in ein]
+        erlaubt = [c for c in erlaubt if _werkzeug(c)[0] != "HassTurnOn"]
+    return erlaubt, gesperrt
+
+
+def ohne_rueckfragen(text: str) -> str:
+    """Nachts: Fragesätze streichen, damit HA das Gespräch nicht offen hält."""
+    saetze = [s.strip() for s in _SATZ_RE.findall(text or "") if s.strip()]
+    rest = [s for s in saetze if not s.rstrip().endswith("?")]
+    if rest == saetze:
+        return text
+    return " ".join(rest) if rest else ANTWORT_NACHT_UNKLAR
+
+
+class TonMelder:
+    """Mund-Signal für Antworten aus dem TTS-Zwischenspeicher von Home Assistant.
+
+    Bei neuen Sätzen ruft HA den Stimmdienst, der beim ersten Ton den Webhook auslöst. Wiederholt
+    sich ein Satz wörtlich, spielt HA ihn aus dem Zwischenspeicher, ohne den Stimmdienst zu fragen –
+    dann käme kein Signal und Homis Mund bliebe zu. Der Wächter merkt sich gesprochene Sätze und
+    löst bei einer Wiederholung den Webhook selbst aus (mehrmals kurz nacheinander; die
+    Sprechsignal-Automation wartet erst ab dem „speaking“-Ereignis, Extra-Aufrufe schaden nicht).
+    """
+
+    VERZOEGERUNGEN = (0.3, 0.8, 1.6)
+    MAX_SAETZE = 5000
+
+    def __init__(self, url: str, senden=None, datei: Path | None = None):
+        self.url = url
+        self.bekannt: dict[str, None] = {}
+        self.lock = threading.Lock()
+        self.senden = senden or self._post
+        self.datei = datei  # überlebt Neustarts, wie HAs Zwischenspeicher
+        # Die festen Sätze des Wächters wurden schon gesprochen und liegen bei HA im Zwischenspeicher.
+        for s in (ANTWORT_HALLUZINATION, ANTWORT_GESPERRT, ANTWORT_NACHT, ANTWORT_NACHT_UNKLAR,
+                  ERSATZ_NICHT_VERSTANDEN, ERSATZ_NICHT_GEKLAPPT):
+            self.bekannt[s] = None
+        if datei and datei.exists():
+            for zeile in datei.read_text(encoding="utf-8").splitlines():
+                try:
+                    self.bekannt[json.loads(zeile)] = None
+                except ValueError:
+                    pass
+
+    @staticmethod
+    def _schluessel(text: str) -> str:
+        return text.strip()
+
+    def _post(self, url: str) -> None:
+        try:
+            ziel = urllib.parse.urlsplit(url)
+            conn = http.client.HTTPConnection(ziel.hostname, ziel.port or 80, timeout=3)
+            conn.request("POST", ziel.path, body=b"{}", headers={"Content-Type": "application/json"})
+            conn.getresponse().read()
+            conn.close()
+        except OSError:
+            pass
+
+    def gesprochen(self, text: str) -> bool:
+        """Merkt sich den Satz; True, wenn er schon bekannt war und das Signal ausgelöst wird."""
+        s = self._schluessel(text)
+        if not s or not self.url:
+            return False
+        with self.lock:
+            wiederholt = s in self.bekannt
+            self.bekannt[s] = None
+            while len(self.bekannt) > self.MAX_SAETZE:
+                self.bekannt.pop(next(iter(self.bekannt)))
+            if self.datei and not wiederholt:
+                with self.datei.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps(s, ensure_ascii=False) + "\n")
+        if wiederholt:
+            threading.Thread(target=self._signal, daemon=True).start()
+        return wiederholt
+
+    def _signal(self):
+        start = time.monotonic()
+        for v in self.VERZOEGERUNGEN:
+            time.sleep(max(0.0, v - (time.monotonic() - start)))
+            self.senden(self.url)
+
+
+class Protokoll:
+    def __init__(self, pfad: Path | None):
+        self.pfad = pfad
+        self.lock = threading.Lock()
+        self.anfragen = 0
+        self.ersetzt = 0
+        self.dump: Path | None = None
+        self.melder: TonMelder | None = None
+        if pfad:
+            pfad.parent.mkdir(parents=True, exist_ok=True)
+
+    def gesprochen(self, text: str) -> None:
+        if self.melder and text and self.melder.gesprochen(text):
+            self.schreiben({"text": text, "grund": "Satz aus TTS-Zwischenspeicher, Mund-Signal ausgelöst"})
+
+    def schreiben(self, eintrag: dict) -> None:
+        eintrag = {"zeit": time.strftime("%Y-%m-%dT%H:%M:%S"), **eintrag}
+        zeile = json.dumps(eintrag, ensure_ascii=False)
+        with self.lock:
+            if self.pfad:
+                with self.pfad.open("a", encoding="utf-8") as f:
+                    f.write(zeile + "\n")
+        print(zeile, flush=True)
+
+
+def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0):
+    ziel = urllib.parse.urlsplit(ollama)
+    host = ziel.hostname or "127.0.0.1"
+    port = ziel.port or 11434
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, format, *args):  # noqa: A002 - Signatur der Basisklasse
+            pass
+
+        # -- Hilfen -------------------------------------------------------
+        def _body(self) -> bytes:
+            laenge = int(self.headers.get("Content-Length") or 0)
+            return self.rfile.read(laenge) if laenge else b""
+
+        def _upstream(self, body: bytes):
+            conn = http.client.HTTPConnection(host, port, timeout=timeout)
+            headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP_BY_HOP and k.lower() != "host"}
+            headers["Host"] = f"{host}:{port}"
+            if body or self.command in ("POST", "PUT"):
+                headers["Content-Length"] = str(len(body))
+            conn.request(self.command, self.path, body=body or None, headers=headers)
+            return conn, conn.getresponse()
+
+        def _kopf(self, resp, chunked: bool, laenge: int | None = None):
+            self.send_response(resp.status, resp.reason)
+            for k, v in resp.getheaders():
+                if k.lower() not in HOP_BY_HOP:
+                    self.send_header(k, v)
+            if chunked:
+                self.send_header("Transfer-Encoding", "chunked")
+            elif laenge is not None:
+                self.send_header("Content-Length", str(laenge))
+            self.end_headers()
+
+        def _chunk(self, daten: bytes):
+            if daten:
+                self.wfile.write(f"{len(daten):X}\r\n".encode() + daten + b"\r\n")
+                self.wfile.flush()
+
+        def _chunk_ende(self):
+            self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
+
+        def _fehler(self, exc: Exception):
+            daten = json.dumps({"error": f"Homi-Wächter: Ollama nicht erreichbar ({exc})"}).encode()
+            self.send_response(502)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(daten)))
+            self.end_headers()
+            self.wfile.write(daten)
+
+        # -- Durchreichen -------------------------------------------------
+        def _durchreichen(self, body: bytes):
+            try:
+                conn, resp = self._upstream(body)
+            except OSError as exc:
+                self._fehler(exc)
+                return
+            try:
+                laenge = resp.getheader("Content-Length")
+                if self.command == "HEAD" or resp.status in (204, 304):
+                    self._kopf(resp, chunked=False, laenge=int(laenge) if laenge else 0)
+                    return
+                if laenge is not None:
+                    daten = resp.read()
+                    self._kopf(resp, chunked=False, laenge=len(daten))
+                    self.wfile.write(daten)
+                    return
+                self._kopf(resp, chunked=True)
+                while True:
+                    stueck = resp.read1(65536)
+                    if not stueck:
+                        break
+                    self._chunk(stueck)
+                self._chunk_ende()
+            finally:
+                conn.close()
+
+        # -- /api/chat ----------------------------------------------------
+        def _chat(self, body: bytes):
+            try:
+                anfrage = json.loads(body or b"{}")
+            except ValueError:
+                self._durchreichen(body)
+                return
+            if not anfrage.get("tools"):
+                # Nur Anfragen mit Werkzeugliste (wie von HA) prüfen; alles andere unverändert.
+                self._durchreichen(body)
+                return
+            protokoll.anfragen += 1
+            if protokoll.dump:
+                protokoll.dump.write_text(json.dumps(anfrage.get("messages"), ensure_ascii=False, indent=1), encoding="utf-8")
+            messages = anfrage.get("messages") or []
+            zug = zug_auswerten(messages)
+            zug["nacht"] = ist_nacht(messages)
+            stream = anfrage.get("stream", True) is not False
+            letzte = messages[-1] if messages and isinstance(messages[-1], dict) else {}
+            if letzte.get("role") == "user" and ist_halluzination(str(letzte.get("content") or "")):
+                # Whisper-Erfindung: gar nicht erst an das Modell geben.
+                protokoll.schreiben({"user": zug["user_text"], "ersatz": ANTWORT_HALLUZINATION,
+                                     "grund": "Whisper-Halluzination verworfen", "nacht": zug["nacht"]})
+                self._eigene_antwort(anfrage.get("model") or "", ANTWORT_HALLUZINATION, stream)
+                return
+            if (letzte.get("role") == "user" and ist_zustimmung(str(letzte.get("content") or ""))
+                    and not hat_rueckfrage(messages)):
+                # BUG-38: „Ja, bitte.“ ohne vorherige Rückfrage darf nichts schalten.
+                protokoll.schreiben({"user": zug["user_text"], "ersatz": ANTWORT_OHNE_FRAGE,
+                                     "grund": "Zustimmung ohne Rückfrage", "nacht": zug["nacht"]})
+                self._eigene_antwort(anfrage.get("model") or "", ANTWORT_OHNE_FRAGE, stream)
+                return
+            try:
+                conn, resp = self._upstream(body)
+            except OSError as exc:
+                self._fehler(exc)
+                return
+            try:
+                if resp.status != 200:
+                    daten = resp.read()
+                    self._kopf(resp, chunked=False, laenge=len(daten))
+                    self.wfile.write(daten)
+                elif stream:
+                    self._chat_stream(resp, zug)
+                else:
+                    self._chat_einzeln(resp, zug)
+            finally:
+                conn.close()
+
+        def _eigene_antwort(self, model: str, text: str, stream: bool):
+            basis = {"model": model, "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            mitte = {**basis, "message": {"role": "assistant", "content": text}, "done": False}
+            ende = {**basis, "message": {"role": "assistant", "content": ""}, "done": True, "done_reason": "stop"}
+            if not stream:
+                daten = json.dumps({**mitte, "done": True, "done_reason": "stop"}, ensure_ascii=False).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(daten)))
+                self.end_headers()
+                self.wfile.write(daten)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            for obj in (mitte, ende):
+                self._chunk((json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8"))
+            self._chunk_ende()
+            protokoll.gesprochen(text)
+
+        def _melden(self, zug, original, ersatz, grund):
+            protokoll.ersetzt += 1
+            protokoll.schreiben({
+                "user": zug["user_text"], "original": original, "ersatz": ersatz, "grund": grund,
+                "nacht": zug.get("nacht", False), "anfragen": protokoll.anfragen, "ersetzt": protokoll.ersetzt,
+            })
+
+        def _text_pruefen(self, text: str, zug) -> str | None:
+            """Neuer Text für eine reine Textantwort oder None, wenn sie bleiben darf."""
+            ersatz, grund = ersatz_fuer(text, zug)
+            neu = ersatz or text
+            if zug.get("nacht"):
+                kurz = ohne_rueckfragen(neu)
+                if kurz != neu:
+                    neu, grund = kurz, (grund + "; " if grund else "") + "Ruhemodus: Rückfrage entfernt"
+            if neu == text:
+                return None
+            self._melden(zug, text, neu, grund)
+            return neu
+
+        def _werkzeuge_pruefen(self, objs: list[dict], zug) -> tuple[list[dict], str | None]:
+            """Filtert tool_calls über alle Stücke. Liefert (Stücke, Ersatztext wenn nichts erlaubt blieb)."""
+            alle = [c for o in objs for c in ((o.get("message") or {}).get("tool_calls") or [])]
+            erlaubt, gesperrt = pruefe_werkzeuge(alle, zug.get("nacht", False), zug.get("user_text", ""))
+            if not gesperrt and erlaubt == alle:
+                return objs, None
+            protokoll.ersetzt += 1
+            protokoll.schreiben({
+                "user": zug["user_text"], "nacht": zug.get("nacht", False),
+                "gesperrt": [[_werkzeug(c)[0], _werkzeug(c)[1], g] for c, g in gesperrt],
+                "erlaubt": [[_werkzeug(c)[0], _werkzeug(c)[1]] for c in erlaubt],
+                "grund": "Werkzeugaufrufe gefiltert", "anfragen": protokoll.anfragen, "ersetzt": protokoll.ersetzt,
+            })
+            if not erlaubt:
+                return objs, ANTWORT_NACHT if zug.get("nacht") else ANTWORT_GESPERRT
+            # Alle erlaubten Aufrufe ins erste Werkzeug-Stück, aus den übrigen Stücken entfernen.
+            neu, gesetzt = [], False
+            for o in objs:
+                n = o.get("message") or {}
+                if n.get("tool_calls"):
+                    n = {k: v for k, v in n.items() if k != "tool_calls"}
+                    if not gesetzt:
+                        n["tool_calls"] = erlaubt
+                        gesetzt = True
+                    o = {**o, "message": n}
+                neu.append(o)
+            return neu, None
+
+        def _chat_einzeln(self, resp, zug):
+            daten = resp.read()
+            try:
+                obj = json.loads(daten)
+                nachricht = obj.get("message") or {}
+                if nachricht.get("tool_calls"):
+                    (obj,), ersatz = self._werkzeuge_pruefen([obj], zug)
+                    if ersatz:
+                        obj["message"] = {"role": "assistant", "content": ersatz}
+                else:
+                    neu = self._text_pruefen(nachricht.get("content") or "", zug)
+                    if neu is not None:
+                        obj["message"] = {**nachricht, "content": neu}
+                daten = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            except ValueError:
+                obj = {}
+            self._kopf(resp, chunked=False, laenge=len(daten))
+            self.wfile.write(daten)
+            nachricht = obj.get("message") or {}
+            if not nachricht.get("tool_calls"):
+                protokoll.gesprochen(nachricht.get("content") or "")
+
+        def _ausgeben_text(self, vorlage: dict, ende: dict, text: str):
+            basis = dict(vorlage)
+            basis["done"] = False
+            for k in ("done_reason", "total_duration", "load_duration", "prompt_eval_count",
+                      "prompt_eval_duration", "eval_count", "eval_duration"):
+                basis.pop(k, None)
+            basis["message"] = {"role": "assistant", "content": text}
+            self._chunk((json.dumps(basis, ensure_ascii=False) + "\n").encode("utf-8"))
+            schluss = dict(ende)
+            schluss["message"] = {"role": "assistant", "content": ""}
+            self._chunk((json.dumps(schluss, ensure_ascii=False) + "\n").encode("utf-8"))
+
+        def _chat_stream(self, resp, zug):
+            # Antworten sind kurz: alles puffern, dann prüfen und ausgeben.
+            self._kopf(resp, chunked=True)
+            roh: list[bytes] = []
+            objs: list[dict] = []
+            while True:
+                zeile = resp.readline()
+                if not zeile:
+                    break
+                if not zeile.strip():
+                    continue
+                try:
+                    objs.append(json.loads(zeile))
+                except ValueError:
+                    roh.append(zeile)
+            if not objs:
+                for z in roh:
+                    self._chunk(z)
+                self._chunk_ende()
+                return
+            ende = objs[-1]
+            gesagt = ""
+            if any((o.get("message") or {}).get("tool_calls") for o in objs):
+                neu, ersatz = self._werkzeuge_pruefen(objs, zug)
+                if ersatz:
+                    self._ausgeben_text(objs[0], ende, ersatz)
+                    gesagt = ersatz
+                else:
+                    for o in neu:
+                        self._chunk((json.dumps(o, ensure_ascii=False) + "\n").encode("utf-8"))
+            else:
+                text = "".join((o.get("message") or {}).get("content") or "" for o in objs)
+                neu = self._text_pruefen(text, zug)
+                if neu is not None:
+                    self._ausgeben_text(objs[0], ende, neu)
+                else:
+                    for o in objs:
+                        self._chunk((json.dumps(o, ensure_ascii=False) + "\n").encode("utf-8"))
+                gesagt = neu if neu is not None else text
+            for z in roh:
+                self._chunk(z)
+            self._chunk_ende()
+            protokoll.gesprochen(gesagt)
+
+        # -- Methoden -----------------------------------------------------
+        def do_POST(self):
+            body = self._body()
+            if urllib.parse.urlsplit(self.path).path == "/api/chat":
+                self._chat(body)
+            else:
+                self._durchreichen(body)
+
+        def do_GET(self):
+            self._durchreichen(self._body())
+
+        def do_DELETE(self):
+            self._durchreichen(self._body())
+
+        def do_PUT(self):
+            self._durchreichen(self._body())
+
+        def do_HEAD(self):
+            self._durchreichen(b"")
+
+    return Handler
+
+
+def starten(listen_host: str, listen_port: int, ollama: str, log: Path | None) -> ThreadingHTTPServer:
+    protokoll = Protokoll(log)
+    server = ThreadingHTTPServer((listen_host, listen_port), baue_handler(ollama, protokoll))
+    server.daemon_threads = True
+    server.protokoll = protokoll  # für Tests
+    return server
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description="Homi-Wächter: Proxy vor Ollama gegen Falschmeldungen")
+    p.add_argument("--listen-host", default="0.0.0.0")
+    p.add_argument("--listen-port", type=int, default=11435)
+    p.add_argument("--ollama", default="http://127.0.0.1:11434")
+    p.add_argument("--dump", default="", help="letzte geprüfte Chat-Anfrage in diese Datei schreiben (Fehlersuche)")
+    p.add_argument("--log-file", default=str(Path(__file__).resolve().parent.parent / "logs" / "waechter.log"))
+    p.add_argument("--ton-webhook",
+                   help="Mund-Signal bei Sätzen aus dem TTS-Zwischenspeicher; leer = aus")
+    a = p.parse_args(argv)
+    if a.ton_webhook is None:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "werkzeuge"))
+        from lokal import lokaler_wert
+
+        ha_url = lokaler_wert("HA_URL").rstrip("/")
+        a.ton_webhook = f"{ha_url}/api/webhook/homi-ton-e3d69d48e737a399"
+    for strom in (sys.stdout, sys.stderr):
+        try:
+            strom.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    server = starten(a.listen_host, a.listen_port, a.ollama, Path(a.log_file) if a.log_file else None)
+    if a.dump:
+        server.protokoll.dump = Path(a.dump)
+    if a.ton_webhook:
+        datei = Path(a.log_file).with_name("gesprochen.jsonl") if a.log_file else None
+        server.protokoll.melder = TonMelder(a.ton_webhook, datei=datei)
+    print(f"bereit: {a.listen_host}:{a.listen_port} -> {a.ollama}", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

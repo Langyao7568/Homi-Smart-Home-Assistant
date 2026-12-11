@@ -1,0 +1,670 @@
+title: Homi
+
+button_card_templates:
+  homi_fonts:
+    extra_styles: |
+      @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap');
+
+  homi_layout:
+    show_icon: false
+    show_name: false
+    disable_kbd: true
+    tap_action:
+      action: none
+    styles:
+      card:
+        - display: block
+        - background: transparent
+        - border: 0
+        - border-radius: 0
+        - box-shadow: none
+        - height: 100%
+        - padding: 0
+        # A passive layout card must still let its nested controls receive taps.
+        - pointer-events: auto
+        - cursor: default
+      grid:
+        - box-sizing: border-box
+        - height: 100%
+        - align-items: stretch
+        - justify-items: stretch
+    extra_styles: |
+      :host, #aspect-ratio { display: block !important; height: 100%; }
+      #container > div { min-width: 0; min-height: 0; }
+
+  homi_panel:
+    template: [homi_fonts, homi_layout]
+    entity: sun.sun
+    styles:
+      card:
+        - background: var(--homi-bg)
+        - color: var(--homi-ink)
+        - font-family: var(--homi-font)
+      grid:
+        - grid-template-areas: var(--homi-panels, 'assistant team')
+        - grid-template-columns: var(--homi-panel-columns, minmax(0, 0.39fr) minmax(0, 0.61fr))
+        - grid-template-rows: var(--homi-panel-rows, minmax(min-content, 1fr))
+        - gap: var(--homi-panel-gap, 28px)
+        - padding: var(--homi-panel-padding, 28px 36px)
+        - min-height: calc(100dvh - var(--header-height, 56px) - var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px) - var(--view-container-padding-top, 0px) - var(--view-container-padding-bottom, 0px))
+    extra_styles: |
+      [[[
+        const night = entity?.state === 'below_horizon';
+        const palette = night
+          ? ['#000000', '#11181f', '#e7eef4', '#93a4b3', '#1f2a35', '#3fc1c9', '#2a8f96', '#0f2e33', '#000000']
+          : ['#f3f6f8', '#ffffff', '#1c2b36', '#5b6b78', '#dde4ea', '#0e9aa7', '#0b6f78', '#e0f3f4', '#ffffff'];
+        const keys = ['bg', 'surface', 'ink', 'muted', 'line', 'accent', 'roof', 'bubble', 'on-ink'];
+        const colors = keys.map((key, index) => '--homi-' + key + ': ' + palette[index] + ';').join('\n');
+        return `
+          :host {
+            container-type: inline-size;
+            ${colors}
+            --homi-font: Nunito, system-ui, sans-serif;
+            --homi-heading: Fredoka, Nunito, system-ui, sans-serif;
+            --homi-gap: 14px;
+            --homi-s: 1;
+          }
+          @container (min-width: 1350px) {
+            #card { --homi-s: 1.15; --homi-gap: 16px; --homi-panel-padding: 32px 40px; --homi-panel-gap: 32px; }
+          }
+          @container (min-width: 1650px) {
+            #card { --homi-s: 1.3; --homi-gap: 20px; --homi-panel-padding: 40px 48px; --homi-panel-gap: 40px; }
+          }
+          @container (max-width: 1090px) {
+            #card {
+              --homi-panel-padding: 24px;
+              --homi-panel-gap: 20px;
+              --homi-gap: 12px;
+              --homi-card-padding: 12px;
+              --homi-conversation-padding: 12px;
+            }
+          }
+          @container (max-width: 800px) {
+            #card {
+              --homi-panels: 'assistant' 'team';
+              --homi-panel-columns: minmax(0, 1fr);
+              --homi-panel-rows: auto auto;
+              --homi-panel-padding: 16px;
+              --homi-team-rows: auto minmax(154px, 1fr) minmax(154px, 1fr) auto;
+            }
+          }
+          @container (max-width: 520px) {
+            #card {
+              --homi-team-areas: 'team_heading team_heading' 'fernsi wohnzimmer' 'saugi saros' 'schlafzimmer sonos' 'extras extras';
+              --homi-team-columns: repeat(2, minmax(0, 1fr));
+              --homi-team-rows: auto repeat(3, minmax(154px, 1fr)) auto;
+            }
+          }
+        `;
+      ]]]
+
+  homi_assistant:
+    template: homi_layout
+    styles:
+      grid:
+        - grid-template-areas: '"hero" "conversation" "assist"'
+        - grid-template-columns: minmax(0, 1fr)
+        - grid-template-rows: calc(96px * var(--homi-s, 1)) minmax(min-content, 1fr) calc(72px * var(--homi-s, 1))
+        - gap: var(--homi-gap)
+
+  homi_hero:
+    template: homi_layout
+    styles:
+      grid:
+        - grid-template-areas: '"mascot clock"'
+        - grid-template-columns: calc(96px * var(--homi-s, 1)) minmax(0, 1fr)
+        - grid-template-rows: calc(96px * var(--homi-s, 1))
+        - gap: 16px
+        - align-items: center
+    extra_styles: |
+      :host, #aspect-ratio { display: block !important; height: 100%; }
+      #container > div { min-width: 0; min-height: 0; }
+      #mascot svg { width: 100%; height: 100%; display: block; }
+    custom_fields:
+      mascot: >-
+        <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="Homi, das Maskottchen">
+          <path d="M48 6v10" stroke="var(--homi-ink)" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="48" cy="6" r="4" fill="var(--homi-accent)"/>
+          <path d="M60 4q6 4 0 10M66 0q10 7 0 18" stroke="var(--homi-accent)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M14 44 L48 16 L82 44 Q86 48 82 50 L14 50 Q10 48 14 44 Z" fill="var(--homi-roof)"/>
+          <rect x="18" y="42" width="60" height="48" rx="16" fill="var(--homi-accent)"/>
+          <ellipse cx="37" cy="62" rx="6" ry="7" fill="#1c2b36"/>
+          <ellipse cx="59" cy="62" rx="6" ry="7" fill="#1c2b36"/>
+          <circle cx="39" cy="60" r="2" fill="#fff"/>
+          <circle cx="61" cy="60" r="2" fill="#fff"/>
+          <circle cx="28" cy="73" r="4" fill="#f4a3a3"/>
+          <circle cx="68" cy="73" r="4" fill="#f4a3a3"/>
+          <path d="M41 75q7 6 14 0" stroke="#1c2b36" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>
+      clock:
+        card:
+          type: markdown
+          content: |
+            {% set datum = now() -%}
+            {% set tage = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] -%}
+            {% set monate = ['Jan', 'Feb', 'März', 'Apr', 'Mai', 'Juni', 'Juli', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'] -%}
+            {% set gruss = 'Guten Morgen' if 5 <= datum.hour < 11 else 'Guten Tag' if 11 <= datum.hour < 18 else 'Guten Abend' if 18 <= datum.hour < 22 else 'Gute Nacht' -%}
+            # Homi
+
+            {{ gruss }} · {{ tage[datum.weekday()] }}, {{ datum.day }}. {{ monate[datum.month - 1] }}
+          card_mod:
+            style:
+              .: |
+                ha-card {
+                  background: none;
+                  border: 0;
+                  box-shadow: none;
+                  text-align: left;
+                  font-family: var(--homi-font);
+                }
+                ha-markdown { padding: 0 !important; }
+              ha-markdown$: |
+                h1 {
+                  margin: 0 0 2px;
+                  color: var(--homi-ink);
+                  font: 600 calc(40px * var(--homi-s, 1))/1 var(--homi-heading);
+                }
+                p { margin: 0; color: var(--homi-muted); font: 400 calc(16px * var(--homi-s, 1))/1.35 var(--homi-font); }
+
+  homi_conversation:
+    template: homi_layout
+    styles:
+      card:
+        - background: var(--homi-surface)
+        - border-radius: 28px
+        - padding: var(--homi-conversation-padding, 20px)
+      grid:
+        - grid-template-areas: '"top top top" "bubble bubble bubble" "sleep all vacuum"'
+        - grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 1.2fr)
+        - grid-template-rows: minmax(0, 1fr) auto minmax(calc(44px * var(--homi-s, 1)), auto)
+        - gap: calc(10px * var(--homi-s, 1))
+    custom_fields:
+      top:
+        card:
+          type: markdown
+          content: |
+            {% set w = states.weather.home -%}
+            {% set wetter = {'clear-night': 'Klare Nacht', 'cloudy': 'Bewölkt', 'fog': 'Nebel', 'hail': 'Hagel', 'lightning': 'Gewitter', 'lightning-rainy': 'Gewitter mit Regen', 'partlycloudy': 'Teilweise bewölkt', 'pouring': 'Starkregen', 'rainy': 'Regen', 'snowy': 'Schnee', 'snowy-rainy': 'Schneeregen', 'sunny': 'Sonnig', 'windy': 'Windig', 'windy-variant': 'Windig und bewölkt', 'exceptional': 'Unwetter'} -%}
+            # {{ now().strftime('%H:%M') }}
+
+            {% if w %}{{ wetter.get(w.state, w.state) }} · {{ w.attributes.temperature | round(0) | int }} °C{% endif %}
+
+            {% set namen = {'media_player.wohnzimmer_fernsi_ue65ru7379uxzg': 'Fernsi', 'light.wohnzimmer_wohnzimmer_1': 'Wohnzimmer-Licht 1', 'light.wohnzimmer_wohnzimmer_2': 'Wohnzimmer-Licht 2', 'vacuum.SAUGER': 'Saugi Saugi', 'vacuum.bad_saros_20_sonic': 'Saros', 'light.schlafzimmer_schlafzimmer': 'Schlafzimmer-Lichter', 'media_player.schlafzimmer_schlafzimmer': 'Sonos', 'light.buro_buro': 'Büro-Licht'} -%}
+            {% set worte = {'on': 'an', 'off': 'aus', 'cleaning': 'saugt', 'docked': 'in der Station', 'returning': 'fährt zur Station', 'playing': 'spielt', 'paused': 'pausiert', 'idle': 'bereit', 'standby': 'Standby', 'unavailable': 'nicht erreichbar'} -%}
+            **Zuletzt passiert**
+            {% for s in expand(namen.keys() | list) | sort(attribute='last_changed', reverse=true) -%}
+            {% if loop.index <= 3 %}
+            - {{ as_local(s.last_changed).strftime('%H:%M') }} · {{ namen[s.entity_id] }} {{ worte.get(s.state, s.state) }}
+            {%- endif %}
+            {%- endfor %}
+          card_mod:
+            style:
+              .: |
+                ha-card {
+                  background: none;
+                  border: 0;
+                  box-shadow: none;
+                  height: 100%;
+                  color: var(--homi-ink);
+                  text-align: left;
+                  font-family: var(--homi-font);
+                }
+                ha-markdown { padding: 4px 6px !important; }
+              ha-markdown$: |
+                h1 { margin: 0; color: var(--homi-ink); font: 500 calc(64px * var(--homi-s, 1))/1 var(--homi-heading); letter-spacing: -1px; }
+                p { margin: 6px 0 0; color: var(--homi-muted); font: 400 calc(16px * var(--homi-s, 1))/1.4 var(--homi-font); }
+                p strong { color: var(--homi-ink); }
+                ul { margin: 4px 0 0; padding-left: 18px; color: var(--homi-muted); font: 400 calc(15px * var(--homi-s, 1))/1.5 var(--homi-font); }
+      bubble:
+        card:
+          type: markdown
+          content: |
+            {% set bericht = namespace(teile=[]) -%}
+            {% set fernsi = states('media_player.wohnzimmer_fernsi_ue65ru7379uxzg') -%}
+            {% if fernsi in ['on', 'playing', 'paused', 'idle', 'buffering'] -%}
+              {% set bericht.teile = bericht.teile + ['Fernsi läuft'] -%}
+            {% elif fernsi in ['off', 'standby'] -%}
+              {% set bericht.teile = bericht.teile + ['Fernsi ist aus'] -%}
+            {% else -%}
+              {% set bericht.teile = bericht.teile + ['Fernsi meldet sich gerade nicht'] -%}
+            {% endif -%}
+            {% set lichter = [states('light.wohnzimmer_wohnzimmer_1'), states('light.wohnzimmer_wohnzimmer_2')] -%}
+            {% set an = lichter | select('eq', 'on') | list | count -%}
+            {% set offen = lichter | reject('in', ['on', 'off']) | list | count -%}
+            {% if an or not offen -%}
+              {% set bericht.teile = bericht.teile + [an ~ (' Wohnzimmer-Licht an' if an == 1 else ' Wohnzimmer-Lichter an')] -%}
+            {% endif -%}
+            {% if offen -%}
+              {% set bericht.teile = bericht.teile + [('1 Wohnzimmer-Licht ohne Status' if offen == 1 else 'Wohnzimmer-Lichter ohne Status')] -%}
+            {% endif -%}
+            {% set sauger = {'docked': 'schläft in der Station', 'cleaning': 'saugt gerade', 'returning': 'fährt zur Station', 'paused': 'macht Pause', 'idle': 'ruht sich aus', 'error': 'meldet einen Fehler'} -%}
+            {% for name, entitaet in [('Saugi Saugi', 'vacuum.SAUGER'), ('Saros', 'vacuum.bad_saros_20_sonic')] -%}
+              {% set bericht.teile = bericht.teile + [name ~ ' ' ~ sauger.get(states(entitaet), 'meldet sich gerade nicht')] -%}
+            {% endfor -%}
+            {% if is_state('light.schlafzimmer_schlafzimmer', 'on') -%}
+              {% set bericht.teile = bericht.teile + ['Schlafzimmer-Lichter sind an'] -%}
+            {% endif -%}
+            {% if is_state('media_player.schlafzimmer_schlafzimmer', 'playing') -%}
+              {% set bericht.teile = bericht.teile + ['Sonos spielt Musik'] -%}
+            {% endif -%}
+            **Das ist gerade los**
+
+            {{ bericht.teile | join(' · ') }}.
+          card_mod:
+            style:
+              .: |
+                ha-card {
+                  background: var(--homi-bubble);
+                  border: 0;
+                  border-radius: 20px 20px 20px 6px;
+                  box-shadow: none;
+                  color: var(--homi-ink);
+                  text-align: left;
+                  font-family: var(--homi-font);
+                }
+                ha-markdown { padding: calc(14px * var(--homi-s, 1)) calc(18px * var(--homi-s, 1)) !important; }
+              ha-markdown$: |
+                p { margin: 0; color: var(--homi-ink); font: 400 calc(18px * var(--homi-s, 1))/1.45 var(--homi-font); }
+                p + p { margin-top: 6px; }
+      sleep:
+        card:
+          type: custom:button-card
+          template: homi_chip
+          entity: script.homi_gute_nacht
+          name: Gute Nacht
+      all:
+        card:
+          type: custom:button-card
+          template: homi_chip
+          entity: script.homi_alle_schlafen
+          name: Alle schlafen lassen
+      vacuum:
+        card:
+          type: custom:button-card
+          template: homi_chip
+          entity: script.homi_jetzt_saugen
+          name: Jetzt saugen
+
+  homi_chip:
+    show_icon: false
+    tap_action: |
+      [[[
+        if (!entity || entity.state === 'unavailable') return { action: 'none' };
+        return {
+          action: 'perform-action',
+          perform_action: 'script.turn_on',
+          target: { entity_id: entity.entity_id }
+        };
+      ]]]
+    styles:
+      card:
+        - min-height: calc(44px * var(--homi-s, 1))
+        - padding: 4px 5px
+        - border-radius: 22px
+        - border: 1px solid var(--homi-line)
+        - background: var(--homi-surface)
+        - color: var(--homi-ink)
+        - font: 700 calc(14px * var(--homi-s, 1))/1.2 var(--homi-font)
+      name:
+        - white-space: normal
+
+  homi_assist:
+    name: Homi, hör zu
+    icon: mdi:microphone-outline
+    size: 24px
+    tap_action:
+      action: assist
+      start_listening: true
+    styles:
+      card:
+        - height: calc(72px * var(--homi-s, 1))
+        - padding: 0 14px
+        - background: var(--homi-ink)
+        - color: var(--homi-on-ink)
+        - border: 0
+        - border-radius: 999px
+        - font: 700 calc(19px * var(--homi-s, 1))/1.2 var(--homi-font)
+      grid:
+        - grid-template-areas: '"i n"'
+        - grid-template-columns: 24px auto
+        - grid-template-rows: auto
+        - justify-content: center
+        - gap: 12px
+      icon:
+        - color: var(--homi-on-ink)
+      img_cell:
+        - width: 24px
+      name:
+        - white-space: normal
+
+  homi_team:
+    template: homi_layout
+    styles:
+      grid:
+        - grid-template-areas: var(--homi-team-areas, 'team_heading team_heading team_heading' 'fernsi wohnzimmer saugi' 'saros schlafzimmer sonos' 'extras extras extras')
+        - grid-template-columns: var(--homi-team-columns, repeat(3, minmax(0, 1fr)))
+        - grid-template-rows: var(--homi-team-rows, auto repeat(2, minmax(154px, 1fr)) 56px)
+        - gap: var(--homi-gap)
+      custom_fields:
+        team_heading:
+          - white-space: normal
+          - overflow: visible
+    custom_fields:
+      team_heading: >-
+        <div class="team-heading"><h2>Homis Team</h2><span>Markiert = gerade aktiv</span></div>
+    extra_styles: |
+      .team-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; text-align: left; }
+      .team-heading h2 { margin: 0; color: var(--homi-ink); font: 500 calc(22px * var(--homi-s, 1))/1.15 var(--homi-heading); }
+      .team-heading span { color: var(--homi-muted); font: 400 calc(14px * var(--homi-s, 1))/1.25 var(--homi-font); }
+
+  homi_character:
+    show_icon: false
+    tap_action:
+      action: more-info
+    variables:
+      status: '[[[ return entity?.state ?? "unknown"; ]]]'
+      messages:
+        unknown: [Unbekannt, 'Ich melde mich gleich wieder.', false]
+        unavailable: [Nicht erreichbar, 'Gerade bin ich nicht zu erreichen.', false]
+      display: '[[[ return variables.messages[variables.status] ?? variables.messages.unknown; ]]]'
+    custom_fields:
+      status: '[[[ return variables.display[0]; ]]]'
+      quote: '[[[ return `„${variables.display[1]}“`; ]]]'
+    styles:
+      card:
+        - height: 100%
+        - padding: var(--homi-card-padding, 16px)
+        - align-items: start
+        - border-radius: 24px
+        - border: '[[[ return variables.display[2] ? "3px solid var(--homi-accent)" : "1px solid var(--homi-line)"; ]]]'
+        - background: var(--homi-surface)
+        - color: var(--homi-ink)
+        - text-align: left
+        - font-family: var(--homi-font)
+      grid:
+        - grid-template-areas: '"face" "n" "status" "quote"'
+        - grid-template-columns: minmax(0, 1fr)
+        - grid-template-rows: calc(56px * var(--homi-s, 1)) auto auto minmax(0, 1fr)
+        - justify-items: start
+        - gap: calc(6px * var(--homi-s, 1))
+        - height: 100%
+      name:
+        - white-space: normal
+        - justify-self: start
+        - text-align: left
+        - overflow-wrap: anywhere
+        - font: 600 calc(20px * var(--homi-s, 1))/1.15 var(--homi-heading)
+      custom_fields:
+        face:
+          - width: calc(56px * var(--homi-s, 1))
+          - height: calc(56px * var(--homi-s, 1))
+        status:
+          - white-space: normal
+          - text-align: left
+          - color: var(--homi-muted)
+          - font: 400 calc(15px * var(--homi-s, 1))/1.25 var(--homi-font)
+        quote:
+          - white-space: normal
+          - text-align: left
+          - align-self: end
+          - font: italic 400 calc(15px * var(--homi-s, 1))/1.25 var(--homi-font)
+    extra_styles: |
+      :host, #aspect-ratio { display: block !important; height: 100%; }
+      #face svg { width: 100%; height: 100%; display: block; }
+
+  homi_fernsi:
+    template: homi_character
+    entity: media_player.wohnzimmer_fernsi_ue65ru7379uxzg
+    name: Fernsi
+    tap_action:
+      action: toggle
+    variables:
+      messages:
+        'on': [Wohnzimmer · an, 'Noch eine Folge?', true]
+        playing: [Wohnzimmer · läuft, 'Noch eine Folge?', true]
+        paused: [Wohnzimmer · pausiert, 'Popcorn bereit?', true]
+        idle: [Wohnzimmer · an, 'Noch eine Folge?', true]
+        buffering: [Wohnzimmer · lädt, 'Einen Augenblick …', true]
+        'off': [Wohnzimmer · aus, 'Pause.', false]
+        standby: [Wohnzimmer · Standby, 'Pause.', false]
+    custom_fields:
+      face: >-
+        <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="8" width="42" height="30" rx="8" fill="#f7d9d5"/><circle cx="17" cy="22" r="3" fill="#1c2b36"/><circle cx="31" cy="22" r="3" fill="#1c2b36"/><path d="M18 29q6 4 12 0" stroke="#1c2b36" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+
+  homi_wohnzimmer:
+    template: homi_character
+    name: Wohnzimmer-Lichter
+    variables:
+      lights: [light.wohnzimmer_wohnzimmer_1, light.wohnzimmer_wohnzimmer_2]
+      display: |
+        [[[
+          const lights = variables.lights.map((id) => states[id]);
+          const on = lights.filter((light) => light?.state === 'on');
+          const unavailable = lights.filter((light) => !['on', 'off'].includes(light?.state)).length;
+          const brightness = on.map((light) => light.attributes.brightness);
+          const percent = brightness.length > 0 && brightness.every(Number.isFinite)
+            ? ` · ${Math.round(brightness.reduce((sum, value) => sum + value, 0) / brightness.length * 100 / 255)} %`
+            : '';
+          if (unavailable === lights.length) return variables.messages.unavailable;
+          const availability = unavailable ? ' · 1 ohne Status' : '';
+          if (on.length) return [`${on.length} an${percent}${availability}`, 'Schön gemütlich.', true];
+          return [unavailable ? 'Aus' + availability : 'Beide aus', 'Licht aus, Ruhe an.', false];
+        ]]]
+    tap_action: |
+      [[[
+        const available = variables.lights.filter((id) => ['on', 'off'].includes(states[id]?.state));
+        if (!available.length) return { action: 'none' };
+        const anyOn = available.some((id) => states[id].state === 'on');
+        return {
+          action: 'perform-action',
+          perform_action: anyOn ? 'light.turn_off' : 'light.turn_on',
+          target: { entity_id: available }
+        };
+      ]]]
+    custom_fields:
+      face: >-
+        <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fde7a8"/><circle cx="17" cy="22" r="3" fill="#1c2b36"/><circle cx="31" cy="22" r="3" fill="#1c2b36"/><path d="M17 30q7 6 14 0" stroke="#1c2b36" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+
+  homi_vacuum:
+    template: homi_character
+    variables:
+      room: ''
+      quotes: {}
+      messages:
+        docked: [in der Station, 'Ich rieche Krümel …', false]
+        cleaning: [saugt, 'Bin unterwegs!', true]
+        returning: [fährt zur Station, 'Ab nach Hause.', true]
+        paused: [pausiert, 'Kurze Verschnaufpause.', false]
+        idle: [ruht sich aus, 'Ich bin bereit.', false]
+        error: [Fehler, 'Kannst du mal nach mir sehen?', false]
+      display: |
+        [[[
+          const [status, quote, active] = variables.messages[variables.status] ?? variables.messages.unknown;
+          return [`${variables.room} · ${status}`, variables.quotes[variables.status] ?? quote, active];
+        ]]]
+
+  homi_saugi:
+    template: homi_vacuum
+    entity: vacuum.SAUGER
+    name: Saugi Saugi
+    variables:
+      room: Küche
+    custom_fields:
+      face: >-
+        <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#cde8d5"/><circle cx="17" cy="22" r="3" fill="#1c2b36"/><circle cx="31" cy="22" r="3" fill="#1c2b36"/><path d="M17 31q7 5 14 0" stroke="#1c2b36" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+
+  homi_saros:
+    template: homi_vacuum
+    entity: vacuum.bad_saros_20_sonic
+    name: Saros
+    variables:
+      room: Bad
+      quotes:
+        docked: Bad ist blitzblank.
+        idle: Bad ist blitzblank.
+    custom_fields:
+      face: >-
+        <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#d5e3f7"/><path d="M14 22h6M28 22h6" stroke="#1c2b36" stroke-width="3" stroke-linecap="round"/><path d="M18 31h12" stroke="#1c2b36" stroke-width="2.5" stroke-linecap="round"/></svg>
+
+  homi_schlafzimmer:
+    template: homi_character
+    entity: light.schlafzimmer_schlafzimmer
+    name: Schlafzimmer-Lichter
+    tap_action:
+      action: toggle
+    variables:
+      messages:
+        'on': [An, 'Gemütlich lesen.', true]
+        'off': [Aus, 'Schlaf schön.', false]
+      display: |
+        [[[
+          const result = variables.messages[variables.status] ?? variables.messages.unknown;
+          const brightness = entity?.attributes?.brightness;
+          return variables.status === 'on' && Number.isFinite(brightness)
+            ? [`An · ${Math.round(brightness * 100 / 255)} %`, result[1], result[2]]
+            : result;
+        ]]]
+    custom_fields:
+      face: >-
+        <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fde7a8"/><path d="M14 22q3-3 6 0M28 22q3-3 6 0" stroke="#1c2b36" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M19 31q5 3 10 0" stroke="#1c2b36" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+
+  homi_sonos:
+    template: homi_character
+    entity: media_player.schlafzimmer_schlafzimmer
+    name: Sonos
+    variables:
+      messages:
+        playing: [Schlafzimmer · spielt, 'Das klingt gut.', true]
+        paused: [Schlafzimmer · pausiert, 'Kleine Musikpause.', false]
+        'on': [Schlafzimmer · an, 'Musik gefällig?', true]
+        idle: [Schlafzimmer · bereit, 'Musik gefällig?', false]
+        buffering: [Schlafzimmer · lädt, 'Gleich geht’s los.', true]
+        'off': [Schlafzimmer · aus, 'Heute ganz leise.', false]
+        standby: [Schlafzimmer · Standby, 'Musik gefällig?', false]
+    custom_fields:
+      face: >-
+        <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#e6dcf5"/><circle cx="17" cy="22" r="3" fill="#1c2b36"/><circle cx="31" cy="22" r="3" fill="#1c2b36"/><circle cx="24" cy="31" r="3" fill="none" stroke="#1c2b36" stroke-width="2.5"/></svg>
+
+  homi_extras:
+    template: homi_layout
+    styles:
+      card:
+        - background: var(--homi-surface)
+        - border-radius: 20px
+        - padding: 6px
+      grid:
+        - grid-template-areas: '"office guest"'
+        - grid-template-columns: repeat(2, minmax(0, 1fr))
+        - grid-template-rows: minmax(44px, 1fr)
+        - gap: 6px
+    custom_fields:
+      office:
+        card:
+          type: custom:button-card
+          template: homi_details
+          entity: light.buro_buro
+          name: Büro
+          icon: mdi:desk-lamp
+      guest:
+        card:
+          type: custom:button-card
+          template: homi_details
+          entity: switch.fritz_box_6591_cable_wlan_gast
+          name: Gast-WLAN
+          icon: mdi:wifi
+
+  homi_details:
+    size: 20px
+    show_label: true
+    label: |
+      [[[
+        if (entity?.state === 'on') return 'An';
+        if (entity?.state === 'off') return 'Aus';
+        return entity?.state === 'unavailable' ? 'Nicht erreichbar' : 'Unbekannt';
+      ]]]
+    tap_action:
+      action: more-info
+    styles:
+      card:
+        - min-height: 44px
+        - padding: 4px 8px
+        - background: transparent
+        - border: 0
+        - border-radius: 15px
+        - color: var(--homi-ink)
+        - font: 700 calc(15px * var(--homi-s, 1))/1.2 var(--homi-font)
+      grid:
+        - grid-template-areas: '"i n l"'
+        - grid-template-columns: 20px minmax(0, auto) minmax(0, auto)
+        - grid-template-rows: auto
+        - justify-content: center
+        - column-gap: 6px
+      img_cell:
+        - width: 20px
+      icon:
+        - color: var(--homi-muted)
+      name:
+        - white-space: normal
+      label:
+        - white-space: normal
+        - color: var(--homi-muted)
+        - font-weight: 400
+
+views:
+  - title: Homi
+    path: homi
+    type: panel
+    cards:
+      - type: custom:button-card
+        template: homi_panel
+        custom_fields:
+          assistant:
+            card:
+              type: custom:button-card
+              template: homi_assistant
+              custom_fields:
+                hero:
+                  card:
+                    type: custom:button-card
+                    template: homi_hero
+                conversation:
+                  card:
+                    type: custom:button-card
+                    template: homi_conversation
+                assist:
+                  card:
+                    type: custom:button-card
+                    template: homi_assist
+          team:
+            card:
+              type: custom:button-card
+              template: homi_team
+              custom_fields:
+                fernsi:
+                  card:
+                    type: custom:button-card
+                    template: homi_fernsi
+                wohnzimmer:
+                  card:
+                    type: custom:button-card
+                    template: homi_wohnzimmer
+                saugi:
+                  card:
+                    type: custom:button-card
+                    template: homi_saugi
+                saros:
+                  card:
+                    type: custom:button-card
+                    template: homi_saros
+                schlafzimmer:
+                  card:
+                    type: custom:button-card
+                    template: homi_schlafzimmer
+                sonos:
+                  card:
+                    type: custom:button-card
+                    template: homi_sonos
+                extras:
+                  card:
+                    type: custom:button-card
+                    template: homi_extras

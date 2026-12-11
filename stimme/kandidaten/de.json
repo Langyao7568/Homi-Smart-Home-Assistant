@@ -1,0 +1,50 @@
+[
+ {
+  "nummer": 1,
+  "name": "DE 1",
+  "beschreibung": "A cheeky little robot sidekick with a high, bright voice and a light digital, slightly synthetic crispness, funny and mischievous, energetic and fast, cheerful. Native German speaker with clear standard German pronunciation (Hochdeutsch), absolutely no foreign or Russian accent.",
+  "seed": 3001,
+  "datei": "de-1.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 2,
+  "name": "DE 2",
+  "beschreibung": "A cheeky little robot sidekick with a high, bright voice and a light digital, slightly synthetic crispness, funny and mischievous, energetic and fast, cheerful. Native German speaker with clear standard German pronunciation (Hochdeutsch), absolutely no foreign or Russian accent.",
+  "seed": 3002,
+  "datei": "de-2.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 3,
+  "name": "DE 3",
+  "beschreibung": "A cheeky little robot sidekick with a high, bright voice and a light digital, slightly synthetic crispness, funny and mischievous, energetic and fast, cheerful. Native German speaker with clear standard German pronunciation (Hochdeutsch), absolutely no foreign or Russian accent.",
+  "seed": 3003,
+  "datei": "de-3.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 4,
+  "name": "DE 4 – mehr digital",
+  "beschreibung": "A cheeky little robot with a high, bright voice and a clearly digital, robotic shimmer, funny and mischievous, fast and cheerful. Native German speaker with clear standard German pronunciation (Hochdeutsch), absolutely no foreign or Russian accent.",
+  "seed": 3004,
+  "datei": "de-4.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 5,
+  "name": "DE 5 – mehr frech",
+  "beschreibung": "A very cheeky, funny little robot sidekick, high bright voice with a subtle digital edge, quick and bouncy, grinning while speaking. Native German speaker with clear standard German pronunciation (Hochdeutsch), absolutely no foreign or Russian accent.",
+  "seed": 3005,
+  "datei": "de-5.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 6,
+  "name": "DE 6 – Mitte",
+  "beschreibung": "A playful little robot buddy, high and bright, cheeky and funny, with a soft digital sparkle in the voice, lively tempo. Native German speaker with clear standard German pronunciation (Hochdeutsch), absolutely no foreign or Russian accent.",
+  "seed": 3006,
+  "datei": "de-6.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ }
+]

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anleitung: Homi-Tablet 2 im Schlafzimmer</title>
+<style>
+:root { color-scheme: dark; --bg: #101e28; --card: #15303a; --line: rgba(101,207,203,.28); --accent: #65cfcb; --text: #e4f3f2; --muted: #9dbcbe; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 system-ui, sans-serif; }
+main { max-width: 680px; margin: 0 auto; padding: 24px 18px 60px; }
+h1 { font-size: 24px; line-height: 1.25; margin: 0 0 6px; }
+.lead { color: var(--muted); margin: 0 0 24px; }
+ol.schritte { list-style: none; counter-reset: s; padding: 0; margin: 0; }
+ol.schritte > li { counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 16px 16px 60px; margin-bottom: 14px; position: relative; }
+ol.schritte > li::before { content: counter(s); position: absolute; left: 16px; top: 15px; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #03161a; font-weight: 700; display: grid; place-items: center; }
+h2 { font-size: 18px; margin: 0 0 6px; }
+p, ul { margin: 6px 0; }
+ul { padding-left: 20px; }
+b.k { color: var(--accent); font-weight: 600; }
+code { background: rgba(255,255,255,.08); border-radius: 6px; padding: 1px 6px; font-size: 15px; word-break: break-all; }
+.hinweis { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; color: var(--muted); margin-top: 10px; }
+.check { color: var(--muted); }
+.check::before { content: "✓ "; color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<h1>Homi-Tablet 2 im Schlafzimmer einrichten</h1>
+<p class="lead">Dauer etwa 15 Minuten. Am Ende meldest du „Tablet ist drin“, den Rest in Home Assistant mache ich.</p>
+
+<ol class="schritte">
+  <li>
+    <h2>Tablet vorbereiten</h2>
+    <ul>
+      <li>Tablet einschalten, ins <b class="k">WLAN</b> bringen (dasselbe wie das Büro-Tablet, nicht das Gast-WLAN).</li>
+      <li>Ans <b class="k">Ladegerät</b> hängen. Es bleibt dauerhaft eingesteckt.</li>
+      <li>Falls Updates angeboten werden: jetzt erledigen, dann neu starten.</li>
+    </ul>
+  </li>
+
+  <li>
+    <h2>Kiosk Satellite installieren</h2>
+    <ul>
+      <li>Dieselbe App wie im Büro: <b class="k">Kiosk Satellite</b>, Version <code>2026.12.4</code> (oder neuer).</li>
+      <li>Bezugsquelle wie beim ersten Tablet (Play Store bzw. APK von der Projektseite <code>github.com/jxlarrea/kiosk-satellite</code>).</li>
+    </ul>
+  </li>
+
+  <li>
+    <h2>Berechtigungen und Dauerbetrieb</h2>
+    <ul>
+      <li>Beim ersten Start <b class="k">Mikrofon</b> und <b class="k">Benachrichtigungen</b> erlauben.</li>
+      <li>Honor-Einstellungen → <b class="k">Akku</b> → <b class="k">App-Start</b> → Kiosk Satellite → <b class="k">Manuell verwalten</b>: Autostart, Sekundärstart und Im Hintergrund ausführen <b class="k">einschalten</b>.</li>
+      <li>Falls gefragt: Akku-Optimierung für Kiosk Satellite <b class="k">nicht optimieren</b>.</li>
+    </ul>
+    <p class="hinweis">Ohne diesen Schritt beendet Android die App nach einiger Zeit, und „Hey Homi“ geht nicht mehr.</p>
+  </li>
+
+  <li>
+    <h2>Mit Home Assistant verbinden</h2>
+    <ul>
+      <li>In der App als Adresse eintragen: <code>http://HA-ADRESSE</code> (ohne :8123, Home Assistant läuft hier auf dem Standard-Port)</li>
+      <li>Mit dem Benutzer <code>tablet</code> anmelden, wie das Büro-Tablet (Passwort gibst du selbst ein).</li>
+      <li>Passwort vergessen? In HA am PC als Admin: Einstellungen → Personen → Reiter Benutzer → „Tablet“ → Passwort ändern. Das Büro-Tablet bleibt angemeldet.</li>
+    </ul>
+  </li>
+
+  <li>
+    <h2>Sprachassistent einschalten</h2>
+    <ul>
+      <li>In der App: Settings → <b class="k">Voice Satellite</b> einschalten.</li>
+      <li><b class="k">ESPHome</b> aktivieren.</li>
+      <li>Gerätename genau: <code>Homi Schlafzimmer</code></li>
+    </ul>
+    <p class="hinweis">Der Name ist wichtig: Daraus entstehen in HA die Namen aller Schalter und Sensoren.</p>
+  </li>
+
+  <li>
+    <h2>Aktivierungswort „Hey Homi“ laden</h2>
+    <ul>
+      <li>Die zwei Dateien <code>hey_homi.tflite</code> und <code>hey_homi.json</code> aufs Tablet holen. Ich habe sie dir hier im Chat geschickt: in der Claude-App auf dem Tablet öffnen und speichern. Alternativ vom PC aus <code>homi\aktivierungswort\empfehlung_tablet</code> per USB-Kabel kopieren.</li>
+      <li>In der App: Settings → Voice Satellite → Wake Word → <b class="k">Custom Models</b> → <b class="k">Add models</b> → <b class="k">beide Dateien zusammen</b> auswählen.</li>
+      <li>Engine: <b class="k">microWakeWord</b>. Wake word 1: <b class="k">Hey Homi</b>. Wake word 2: leer lassen.</li>
+    </ul>
+  </li>
+
+  <li>
+    <h2>In Home Assistant bestätigen</h2>
+    <ul>
+      <li>Am PC oder Handy in HA: Einstellungen → <b class="k">Geräte &amp; Dienste</b>.</li>
+      <li>Oben erscheint „<b class="k">Homi Schlafzimmer</b>“ (ESPHome) als entdeckt → <b class="k">Konfigurieren</b> → bestätigen.</li>
+      <li>Erscheint nichts: <b class="k">Integration hinzufügen</b> → ESPHome → IP-Adresse des Tablets und Port <code>6053</code>.</li>
+      <li>Fragt HA nach einem Schlüssel (Encryption key): den zeigt die App bei ESPHome an, du trägst ihn selbst ein.</li>
+      <li>Bereich, Namen und alle weiteren Einstellungen <b class="k">nicht</b> anfassen, das mache ich.</li>
+    </ul>
+  </li>
+
+  <li>
+    <h2>Fertig melden</h2>
+    <p>Schreib mir „<b class="k">Tablet ist drin</b>“. Dann richte ich ein:</p>
+    <p class="check">Bereich Schlafzimmer, Pipeline Homi, Einstellungen wie im Büro</p>
+    <p class="check">Lautstärke Tag 80 %, Nacht 40 %, Startseite Homis Gesicht</p>
+    <p class="check">Nachts Bildschirm aus, hört leise weiter</p>
+    <p class="check">„Licht an“ ohne Raum meint das Schlafzimmer</p>
+    <p class="check">Automationen (Mund, Gesicht, Ruhemodus, Akku-Warnung): zeige ich dir erst, dann nach deinem Okay</p>
+  </li>
+</ol>
+
+<p class="hinweis">Hängst du irgendwo fest, schreib mir die Schrittnummer und was auf dem Bildschirm steht.</p>
+</main>
+</body>
+</html>

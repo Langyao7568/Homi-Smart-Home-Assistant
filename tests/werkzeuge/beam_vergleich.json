@@ -1,0 +1,341 @@
+[
+ {
+  "text": "Hallo, ich bin Homi.",
+  "neu": " Hallo, ich bin Homi.",
+  "neu_ok": true,
+  "t_stt": 4.35,
+  "alt": " Hallo, ich bin Homi.",
+  "alt_ok": true,
+  "t_stt_alt": 3.94
+ },
+ {
+  "text": "Es ist jetzt 20:32 Uhr.",
+  "neu": " Es ist jetzt 20 Uhr 32.",
+  "neu_ok": false,
+  "t_stt": 3.74,
+  "alt": " Es ist jetzt 20 Uhr 32.",
+  "alt_ok": false,
+  "t_stt_alt": 4.08
+ },
+ {
+  "text": "Es ist 1:05 Uhr.",
+  "neu": " Es ist ein Ofen.",
+  "neu_ok": false,
+  "t_stt": 3.78,
+  "alt": " Es ist ein Ofen.",
+  "alt_ok": false,
+  "t_stt_alt": 4.1
+ },
+ {
+  "text": "Der Timer endet um 0:00 Uhr.",
+  "neu": " Der Timer endet um 0 Uhr.",
+  "neu_ok": false,
+  "t_stt": 4.14,
+  "alt": " Der Timer endet um 0 Uhr.",
+  "alt_ok": false,
+  "t_stt_alt": 4.03
+ },
+ {
+  "text": "Im Schlafzimmer sind es 21,5 °C.",
+  "neu": " Im Schlafzimmer sind es 21,5 Grad.",
+  "neu_ok": false,
+  "t_stt": 4.24,
+  "alt": " Im Schlafzimmer sind es 21,5 Grad.",
+  "alt_ok": false,
+  "t_stt_alt": 4.01
+ },
+ {
+  "text": "Draußen sind es -3 °C.",
+  "neu": " Draußen sind es minus drei Grad.",
+  "neu_ok": false,
+  "t_stt": 4.22,
+  "alt": " Draußen sind es minus drei Grad.",
+  "alt_ok": false,
+  "t_stt_alt": 3.87
+ },
+ {
+  "text": "Die Luftfeuchte liegt bei 45 %.",
+  "neu": " Die Luftfeuchte liegt bei 45%.",
+  "neu_ok": true,
+  "t_stt": 3.87,
+  "alt": " Die Luftfeuchte liegt bei 45%.",
+  "alt_ok": true,
+  "t_stt_alt": 3.97
+ },
+ {
+  "text": "Das Bürolicht steht auf 100 % Helligkeit.",
+  "neu": " Das Bürolicht steht auf 100% Helligkeit.",
+  "neu_ok": true,
+  "t_stt": 4.35,
+  "alt": " Das Bürolicht steht auf 100% Helligkeit.",
+  "alt_ok": true,
+  "t_stt_alt": 4.11
+ },
+ {
+  "text": "Heute ist der 7.12.2026.",
+  "neu": " Heute ist der 7.12.2026.",
+  "neu_ok": true,
+  "t_stt": 4.23,
+  "alt": " Heute ist der 7.12.2026.",
+  "alt_ok": true,
+  "t_stt_alt": 4.03
+ },
+ {
+  "text": "Der Termin ist am 7. Dezember um 9:30 Uhr.",
+  "neu": " Der Termin ist am 7. Dezember um 9.30 Uhr.",
+  "neu_ok": true,
+  "t_stt": 4.28,
+  "alt": " Der Termin ist am 7. Dezember um 9.30 Uhr.",
+  "alt_ok": true,
+  "t_stt_alt": 4.12
+ },
+ {
+  "text": "Das neue Jahr beginnt am 1.1.",
+  "neu": " Das neue Jahr beginnt am 01.01.",
+  "neu_ok": false,
+  "t_stt": 4.19,
+  "alt": " Das neue Jahr beginnt am 01.01.",
+  "alt_ok": false,
+  "t_stt_alt": 4.03
+ },
+ {
+  "text": "Die Zahlen lauten 0, 1, 16, 17 und 21.",
+  "neu": " Die Zahlen lauten 0, 1, 16, 17 und 21.",
+  "neu_ok": true,
+  "t_stt": 3.86,
+  "alt": " Die Zahlen lauten 0, 1, 16, 17 und 21.",
+  "alt_ok": true,
+  "t_stt_alt": 4.01
+ },
+ {
+  "text": "Es sind 101 Geräte, 1000 Schritte und 1.234 Punkte.",
+  "neu": " Es sind 101 Geräte, 1000 Schritte und 1234 Punkte.",
+  "neu_ok": true,
+  "t_stt": 3.85,
+  "alt": " Es sind 101 Geräte, 1000 Schritte und 1234 Punkte.",
+  "alt_ok": true,
+  "t_stt_alt": 4.24
+ },
+ {
+  "text": "Im Jahr 2026 wohnen hier 1.000.000 Menschen und Pi ist 3,14.",
+  "neu": " Im Jahr 2026 wohnen hier eine Million Menschen und Pi ist 3,14.",
+  "neu_ok": false,
+  "t_stt": 4.38,
+  "alt": " Im Jahr 2026 wohnen hier eine Million Menschen und Pi ist 3,14.",
+  "alt_ok": false,
+  "t_stt_alt": 4.43
+ },
+ {
+  "text": "Über die Küche, das Büro und die Straße grüßt Jörg ganz höflich.",
+  "neu": " Über die Küche das Büro und die Straße grüßt Jörg ganz höflich.",
+  "neu_ok": true,
+  "t_stt": 4.4,
+  "alt": " Über die Küche, das Büro und die Straße grüßt Jörg ganz höflich.",
+  "alt_ok": true,
+  "t_stt_alt": 4.35
+ },
+ {
+  "text": "Guten Abend zusammen! Im Wohnzimmer habe ich das Licht für euch gedimmt und den Fernseher ausgeschaltet. Im Schlafzimmer läuft der Luftbefeuchter, damit ihr gut schlafen könnt, und die Luftfeuchte liegt schon bei angenehmen Werten. Saugi und Saros stehen beide in ihrer Station und sind voll geladen. Wenn ihr noch etwas braucht, sagt einfach Bescheid, ich bin die ganze Nacht für euch da.",
+  "neu": " Guten Abend zusammen. Im Wohnzimmer habe ich das Licht für euch gedimmt und den Fernseher ausgeschaltet.  Im Schlafzimmer läuft der Luftbefeuchter, damit ihr gut schlafen könnt und die Luftfeuchte liegt schon bei angenehmen Werten.  Saugi und Saros stehen beide in ihrer Station und sind voll geladen.  Wenn ihr noch etwas braucht, sagt einfach Bescheid. Ich bin die ganze Nacht für euch da.",
+  "neu_ok": true,
+  "t_stt": 5.86,
+  "alt": " Guten Abend zusammen. Im Wohnzimmer habe ich das Licht für euch gedimmt und den Fernseher ausgeschaltet.  Im Schlafzimmer läuft der Luftbefeuchter, damit ihr gut schlafen könnt. Und die Luftfeuchte liegt schon bei angenehmen Werten.  Saugi und Saros stehen beide in ihrer Station und sind voll geladen.  Wenn ihr noch etwas braucht, sagt einfach Bescheid. Ich bin die ganze Nacht für euch da.",
+  "alt_ok": true,
+  "t_stt_alt": 6.5
+ },
+ {
+  "text": "Ja.",
+  "neu": " Yeah.",
+  "neu_ok": false,
+  "t_stt": 4.09,
+  "alt": " Ja.",
+  "alt_ok": true,
+  "t_stt_alt": 3.69
+ },
+ {
+  "text": "Ok.",
+  "neu": " Okay.",
+  "neu_ok": false,
+  "t_stt": 4.23,
+  "alt": " Okay.",
+  "alt_ok": false,
+  "t_stt_alt": 3.88
+ },
+ {
+  "text": "Nein!",
+  "neu": " Nein!",
+  "neu_ok": true,
+  "t_stt": 4.23,
+  "alt": " Nein!",
+  "alt_ok": true,
+  "t_stt_alt": 3.67
+ },
+ {
+  "text": "**Fertig!** 😀 – Das Licht im Büro ist jetzt *an*.",
+  "neu": " Fertig! Das Licht im Büro ist jetzt an.",
+  "neu_ok": true,
+  "t_stt": 4.53,
+  "alt": " Fertig! Das Licht im Büro ist jetzt an.",
+  "alt_ok": true,
+  "t_stt_alt": 3.99
+ },
+ {
+  "text": "Das dauert etwa 3-5 Minuten.",
+  "neu": " Das dauert etwa 3 bis 5 Minuten.",
+  "neu_ok": false,
+  "t_stt": 4.13,
+  "alt": " Das dauert etwa 3 bis 5 Minuten.",
+  "alt_ok": false,
+  "t_stt_alt": 3.89
+ },
+ {
+  "text": "Der Drucker steht in Raum 2.1 im Keller.",
+  "neu": " Der Drucker steht in Raum 2,1 im Keller.",
+  "neu_ok": true,
+  "t_stt": 4.28,
+  "alt": " Der Drucker steht in Raum 2,1 im Keller.",
+  "alt_ok": true,
+  "t_stt_alt": 4.14
+ },
+ {
+  "text": "Es brennen z. B. 5 Lampen im Haus.",
+  "neu": " Es brennen samt B5 Lampen im Haus.",
+  "neu_ok": false,
+  "t_stt": 4.29,
+  "alt": " Es brennen samt B5 Lampen im Haus.",
+  "alt_ok": false,
+  "t_stt_alt": 4.46
+ },
+ {
+  "text": "Heute wurden 12 kWh bei 230 V verbraucht.",
+  "neu": " Heute wurden 12 Kwa bei 230V verbraucht.",
+  "neu_ok": false,
+  "t_stt": 4.28,
+  "alt": " Heute wurden 12 Cover A bei 230V verbraucht.",
+  "alt_ok": false,
+  "t_stt_alt": 3.99
+ },
+ {
+  "text": "Du bist auf Platz 1. Glückwunsch dazu!",
+  "neu": " Du bist auf Platz 1. Glückwunsch dazu!",
+  "neu_ok": true,
+  "t_stt": 3.86,
+  "alt": " Du bist auf Platz 1. Glückwunsch dazu!",
+  "alt_ok": true,
+  "t_stt_alt": 3.99
+ },
+ {
+  "text": "Der Tank ist noch 1/2 voll und die Düse hat 220°C.",
+  "neu": " Der Tank ist noch 1, 2 voll und die Düse hat 220 Grad.",
+  "neu_ok": false,
+  "t_stt": 3.93,
+  "alt": " Der Tank ist noch 1, 2 voll und die Düse hat 220 Grad.",
+  "alt_ok": false,
+  "t_stt_alt": 4.1
+ },
+ {
+  "text": "Die Hue Color Lamp und der Fernseher sind aus.",
+  "neu": " Die Hue Color Lamp und der Fernseher sind aus.",
+  "neu_ok": true,
+  "t_stt": 3.86,
+  "alt": " Die Hue Color Lamp und der Fernseher sind aus.",
+  "alt_ok": true,
+  "t_stt_alt": 4.02
+ },
+ {
+  "text": "Schalte das Licht im Büro an.",
+  "neu": " Schalte das Licht im Büro an.",
+  "neu_ok": true,
+  "t_stt": 3.78
+ },
+ {
+  "text": "Schalte das Licht im Wohnzimmer aus.",
+  "neu": " Schalte das Licht im Wohnzimmer aus.",
+  "neu_ok": true,
+  "t_stt": 3.8
+ },
+ {
+  "text": "Mach das Licht im Bad blau.",
+  "neu": " Mach das Licht im Bad blau.",
+  "neu_ok": true,
+  "t_stt": 4.12
+ },
+ {
+  "text": "Dimme das Licht im Wohnzimmer auf vierzig Prozent.",
+  "neu": " Dimm mir das Licht im Wohnzimmer auf 40%.",
+  "neu_ok": false,
+  "t_stt": 4.25
+ },
+ {
+  "text": "Wie wird das Wetter morgen?",
+  "neu": " Wie wird das Wetter morgen?",
+  "neu_ok": true,
+  "t_stt": 4.14
+ },
+ {
+  "text": "Wo ist Saugi gerade?",
+  "neu": " Wo ist Saugi gerade?",
+  "neu_ok": true,
+  "t_stt": 3.76
+ },
+ {
+  "text": "Ist Person B zu Hause?",
+  "neu": " Ist Person B zu Hause?",
+  "neu_ok": true,
+  "t_stt": 3.73
+ },
+ {
+  "text": "Stell das Bürolicht auf warmweiß.",
+  "neu": " Stell das Bürolicht auf warm weiß.",
+  "neu_ok": false,
+  "t_stt": 4.13
+ },
+ {
+  "text": "Schalte das Nachtlicht an.",
+  "neu": " Schalte das Nachtlicht an.",
+  "neu_ok": true,
+  "t_stt": 4.13
+ },
+ {
+  "text": "Gute Nacht.",
+  "neu": " Gute Nacht.",
+  "neu_ok": true,
+  "t_stt": 4.08
+ },
+ {
+  "text": "Alles aus.",
+  "neu": " Alles aus.",
+  "neu_ok": true,
+  "t_stt": 3.73
+ },
+ {
+  "text": "Was druckt der X1C gerade?",
+  "neu": " Was druckt der Xeins gerade?",
+  "neu_ok": false,
+  "t_stt": 4.38
+ },
+ {
+  "text": "Setz Milch auf die Einkaufsliste.",
+  "neu": " Setz mich auf die Einkaufsliste.",
+  "neu_ok": false,
+  "t_stt": 4.37
+ },
+ {
+  "text": "Wie spät ist es?",
+  "neu": " Wie spät ist es?",
+  "neu_ok": true,
+  "t_stt": 4.34
+ },
+ {
+  "text": "Schalte das Licht im Waschraum an.",
+  "neu": " Schalte das Licht im Waschraum an.",
+  "neu_ok": true,
+  "t_stt": 4.38
+ },
+ {
+  "text": "Mach das Licht im Schlafzimmer aus.",
+  "neu": " Mach das Licht im Schlafzimmer aus.",
+  "neu_ok": true,
+  "t_stt": 4.19
+ }
+]

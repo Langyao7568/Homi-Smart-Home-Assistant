@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wecker und Timer · Homi-Vorschau</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --o-bg: #0f2a33;
+      --o-glass: rgba(255, 255, 255, 0.05);
+      --o-line: rgba(120, 200, 210, 0.22);
+      --o-text: #e8f6f8;
+      --o-muted: #9ab4be;
+      --o-accent: #5cc6cd;
+      --o-soft: rgba(92, 198, 205, 0.10);
+      --o-font: 'Space Grotesk', system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      background: var(--o-bg);
+      color: var(--o-text);
+      font: 16px/1.4 var(--o-font);
+    }
+
+    main {
+      width: min(100% - 24px, 520px);
+      margin: 0 auto;
+      padding: clamp(16px, 5vw, 48px) 0 28px;
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px 16px;
+      margin: 0 0 16px;
+    }
+
+    .preview-header strong { font-size: 20px; }
+    .preview-header span, .status, legend { color: var(--o-muted); }
+    .preview-header span, legend { font-size: 14px; }
+
+    .sheet {
+      display: grid;
+      gap: 16px;
+      padding: clamp(12px, 4vw, 24px);
+      border: 1px solid var(--o-line);
+      border-radius: 28px;
+      background: var(--o-glass);
+    }
+
+    h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+
+    .heading {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .icon-box {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: var(--o-soft);
+      color: var(--o-accent);
+    }
+
+    .clock-icon {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      border: 2px solid currentColor;
+      border-radius: 50%;
+    }
+
+    .clock-icon::before {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 8px;
+      width: 5px;
+      height: 7px;
+      border: solid currentColor;
+      border-width: 0 0 2px 2px;
+    }
+
+    .clock-icon.alarm::after {
+      content: '';
+      position: absolute;
+      top: -5px;
+      left: -4px;
+      width: 26px;
+      height: 8px;
+      border: 2px solid currentColor;
+      border-width: 2px 0 0;
+      border-radius: 50%;
+    }
+
+    .clock-icon.timer::after {
+      content: '';
+      position: absolute;
+      top: -6px;
+      left: 5px;
+      width: 8px;
+      border-top: 2px solid currentColor;
+    }
+
+    button {
+      min-width: 64px;
+      min-height: 64px;
+      padding: 8px;
+      border: 1px solid var(--o-line);
+      border-radius: 16px;
+      background: transparent;
+      color: var(--o-text);
+      cursor: pointer;
+      font: 600 16px/1.2 var(--o-font);
+      touch-action: manipulation;
+      transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { color: var(--o-muted); cursor: default; }
+    button:focus-visible { outline: 2px solid var(--o-accent); outline-offset: 3px; }
+    button[aria-pressed="true"] { background: var(--o-accent); border-color: var(--o-accent); color: var(--o-bg); }
+
+    @media (hover: hover) {
+      button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--o-soft); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; }
+      button:active:not(:disabled) { transform: none; }
+    }
+
+    .back {
+      margin: 0 0 12px;
+      padding-inline: 16px;
+      border-radius: 999px;
+      background: var(--o-glass);
+    }
+
+    .back span { color: var(--o-accent); margin-right: 5px; }
+    .readout { text-align: center; }
+
+    .digits {
+      margin: 0;
+      font: 600 clamp(48px, 12vw, 72px)/1.05 var(--o-font);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status { margin: 6px 0 0; }
+    .rest-label { margin: 0 0 3px; color: var(--o-muted); font-size: 14px; }
+    fieldset { margin: 0; min-width: 0; padding: 0; border: 0; }
+    legend { margin-bottom: 6px; padding: 0; }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; }
+    .presets { display: grid; grid-template-columns: repeat(3, minmax(64px, 1fr)); gap: 8px; }
+
+    @media (max-width: 360px) {
+      .controls { gap: 4px; }
+    }
+
+    .overview-links { display: grid; gap: 8px; }
+
+    .overview-links button {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding-inline: 14px;
+      text-align: left;
+    }
+
+    .overview-links button span:last-child { color: var(--o-accent); }
+
+    .homi-alarm-digits { display: flex; justify-content: center; align-items: center; gap: 4px; }
+    .homi-alarm-digits button { width: auto; min-width: 1.55em; padding: 2px 6px; font: inherit; }
+    .homi-alarm-digits button[aria-expanded='true'] { border-color: var(--o-accent); }
+    .homi-alarm-picker { display: grid; gap: 8px; width: min(100%, 240px); margin-inline: auto; }
+    .homi-alarm-picker[hidden] { display: none; }
+    .homi-alarm-wheel {
+        --row-height: 64px;
+        box-sizing: border-box;
+        height: calc(3 * var(--row-height)); padding-block: var(--row-height);
+        overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-type: y mandatory;
+        scrollbar-width: none; touch-action: pan-y; user-select: none;
+        border-radius: 16px; background: var(--o-bg);
+    }
+    .homi-alarm-wheel::-webkit-scrollbar { display: none; }
+    .homi-alarm-wheel:focus-visible { outline: 2px solid var(--o-accent); outline-offset: 2px; }
+    .homi-alarm-wheel > span {
+        display: grid; place-items: center; height: var(--row-height); scroll-snap-align: center;
+        color: var(--o-muted); font: 600 26px/1 var(--o-font); font-variant-numeric: tabular-nums; cursor: pointer;
+    }
+    .homi-alarm-wheel > .selected {
+        border-radius: 12px; background: var(--o-glass); box-shadow: inset 0 0 0 1px var(--o-accent);
+        color: var(--o-accent); font-size: 32px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="preview-header">
+      <strong>Homi</strong>
+      <span>Vorschau ohne Home Assistant</span>
+    </header>
+
+    <section id="overview" class="sheet" aria-labelledby="overview-heading">
+      <h1 id="overview-heading" tabindex="-1">Schlafzimmer · Übersicht</h1>
+      <div class="overview-links">
+        <button type="button" data-open="alarm" aria-label="Wecker öffnen: kein Wecker">
+          <span id="overview-alarm">kein Wecker</span><span aria-hidden="true">›</span>
+        </button>
+        <button type="button" data-open="timer"><span>Timer</span><span aria-hidden="true">›</span></button>
+      </div>
+    </section>
+
+    <section id="alarm" aria-labelledby="alarm-heading" hidden>
+      <button type="button" class="back" data-open="overview"><span aria-hidden="true">‹</span> Übersicht</button>
+      <div class="sheet homi-alarm">
+        <div class="heading">
+          <span class="icon-box" aria-hidden="true"><span class="clock-icon alarm"></span></span>
+          <h1 id="alarm-heading" tabindex="-1">Wecker</h1>
+        </div>
+        <div class="readout">
+          <div class="digits homi-alarm-digits" role="group" aria-label="Weckzeit">
+            <button type="button" data-alarm-part="hour" aria-label="Stunde 07"
+                aria-controls="alarm-hour-picker" aria-expanded="false">07</button>
+            <span aria-hidden="true">:</span>
+            <button type="button" data-alarm-part="minute" aria-label="Minute 00"
+                aria-controls="alarm-minute-picker" aria-expanded="false">00</button>
+          </div>
+          <p id="alarm-status" class="status" role="status">kein Wecker</p>
+        </div>
+        <div id="alarm-hour-picker" class="homi-alarm-picker" data-alarm-picker="hour" hidden>
+          <div class="homi-alarm-wheel" tabindex="0" role="spinbutton" aria-label="Stunde" aria-valuemin="0" aria-valuemax="23"></div>
+          <button type="button">Fertig</button>
+        </div>
+        <div id="alarm-minute-picker" class="homi-alarm-picker" data-alarm-picker="minute" hidden>
+          <div class="homi-alarm-wheel" tabindex="0" role="spinbutton" aria-label="Minute" aria-valuemin="0" aria-valuemax="59"></div>
+          <button type="button">Fertig</button>
+        </div>
+        <div class="controls" role="group" aria-label="Wecker An/Aus">
+          <button type="button" id="alarm-off" aria-pressed="true">Aus</button>
+          <button type="button" id="alarm-on" aria-pressed="false">An</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="timer" aria-labelledby="timer-heading" hidden>
+      <button type="button" class="back" data-open="overview"><span aria-hidden="true">‹</span> Übersicht</button>
+      <div class="sheet">
+        <div class="heading">
+          <span class="icon-box" aria-hidden="true"><span class="clock-icon timer"></span></span>
+          <h1 id="timer-heading" tabindex="-1">Timer</h1>
+        </div>
+        <div class="readout">
+          <p id="remaining-label" class="rest-label">Restzeit</p>
+          <p id="remaining" class="digits" role="timer" aria-labelledby="remaining-label">--:--</p>
+          <p id="timer-status" class="status" role="status">kein Timer</p>
+        </div>
+        <fieldset>
+          <legend>Schnellwahl</legend>
+          <div class="presets">
+            <button type="button" data-duration="1">1 Min.</button>
+            <button type="button" data-duration="3">3 Min.</button>
+            <button type="button" data-duration="5">5 Min.</button>
+            <button type="button" data-duration="10">10 Min.</button>
+            <button type="button" data-duration="15">15 Min.</button>
+            <button type="button" data-duration="30">30 Min.</button>
+          </div>
+        </fieldset>
+        <button type="button" id="timer-cancel" disabled>Abbrechen</button>
+      </div>
+    </section>
+  </main>
+  <script>
+    const screens = ['overview', 'alarm', 'timer'];
+    const element = (id) => document.getElementById(id);
+    let overviewButton;
+
+    for (const button of document.querySelectorAll('[data-open]')) {
+      button.addEventListener('click', () => {
+        const view = button.dataset.open;
+        if (view !== 'overview') overviewButton = button;
+        for (const screen of screens) element(screen).hidden = screen !== view;
+        const focusTarget = view === 'overview' ? overviewButton : element(`${view}-heading`);
+        focusTarget.focus();
+      });
+    }
+
+    let alarmMinutes = 7 * 60;
+    let alarmEnabled = false;
+    const alarmLink = document.querySelector('[data-open="alarm"]');
+    const alarmOff = element('alarm-off');
+    const alarmOn = element('alarm-on');
+    const alarmDigits = document.querySelectorAll('[data-alarm-part]');
+
+    function twoDigits(value) {
+      return String(value).padStart(2, '0');
+    }
+
+    function createAlarmWheel(panel, trigger, readPart, savePart) {
+        const wheel = panel.querySelector('.homi-alarm-wheel');
+        const part = trigger.dataset.alarmPart;
+        const size = Number(wheel.getAttribute('aria-valuemax')) + 1;
+        const middle = 2 * size;
+        const rows = Array.from({length: 5 * size}, (_, index) => {
+            const row = document.createElement('span');
+            row.dataset.index = index;
+            row.setAttribute('aria-hidden', 'true');
+            row.textContent = twoDigits(index % size);
+            return row;
+        });
+        wheel.replaceChildren(...rows);
+
+        let index = 0;
+        let changeEvent = null;
+        let timeout;
+        let touching = false;
+        const rowHeight = () => rows[0].offsetHeight;
+        const highlight = (next) => {
+            rows[index].classList.remove('selected');
+            index = next;
+            rows[index].classList.add('selected');
+            wheel.setAttribute('aria-valuenow', index % size);
+            wheel.setAttribute('aria-valuetext', rows[index].textContent);
+        };
+        const center = (next) => {
+            highlight(next);
+            wheel.scrollTop = index * rowHeight();
+        };
+        const commit = () => {
+            clearTimeout(timeout);
+            const event = changeEvent;
+            changeEvent = null;
+            if (!event || !panel.isConnected) return;
+            const value = index % size;
+            // Beim Zurücksetzen bleibt dieselbe Folge im sichtbaren Ausschnitt.
+            if (!panel.hidden && index !== middle + value) center(middle + value);
+            savePart(event, part, value);
+        };
+        const postpone = () => {
+            clearTimeout(timeout);
+            if (changeEvent && !touching) timeout = setTimeout(commit, 400);
+        };
+        const choose = (next, event) => {
+            center(next);
+            changeEvent = event;
+            postpone();
+        };
+        const readScroll = (event) => {
+            const height = rowHeight();
+            if (panel.hidden || !height) return;
+            const next = Math.max(0, Math.min(rows.length - 1, Math.round(wheel.scrollTop / height)));
+            if (next !== index) {
+                highlight(next);
+                changeEvent = event;
+            }
+            postpone();
+        };
+        const endTouch = () => {
+            touching = false;
+            postpone();
+        };
+        const close = (event) => {
+            readScroll(event);
+            panel.hidden = true;
+            trigger.setAttribute('aria-expanded', 'false');
+            if (touching) endTouch();
+        };
+
+        wheel.addEventListener('scroll', readScroll);
+        wheel.addEventListener('touchstart', () => {
+            touching = true;
+            clearTimeout(timeout);
+        }, {passive: true});
+        wheel.addEventListener('touchend', endTouch, {passive: true});
+        wheel.addEventListener('touchcancel', endTouch, {passive: true});
+        wheel.addEventListener('click', (event) => {
+            event.stopPropagation();
+            if (event.target.dataset.index !== undefined) choose(Number(event.target.dataset.index), event);
+        });
+        wheel.addEventListener('keydown', (event) => {
+            const steps = {ArrowUp: -1, ArrowDown: 1};
+            const value = index % size;
+            const next = event.key === 'Home' ? 0 : event.key === 'End' ? size - 1 : value + steps[event.key];
+            if (!Number.isFinite(next)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            choose(middle + (next + size) % size, event);
+        });
+        panel.querySelector('button').addEventListener('click', (event) => {
+            event.stopPropagation();
+            close(event);
+            commit();
+            trigger.focus({preventScroll: true});
+        });
+
+        // Eine bestätigte Änderung darf nur ein ruhendes, unbenutztes Rad nachführen.
+        new MutationObserver(() => {
+            if (panel.hidden || touching || changeEvent) return;
+            const value = readPart(part);
+            if (value !== null && value !== index % size && wheel.scrollTop === index * rowHeight()) {
+                center(middle + value);
+            }
+        }).observe(trigger, {attributes: true, attributeFilter: ['aria-label']});
+
+        return {
+            close,
+            open(value) {
+                if (panel.hidden) {
+                    panel.hidden = false;
+                    center(middle + (changeEvent ? index % size : value));
+                    trigger.setAttribute('aria-expanded', 'true');
+                }
+                wheel.focus({preventScroll: true});
+            },
+        };
+    }
+
+    function openAlarmWheel(event, readPart, savePart) {
+        event.stopPropagation();
+        const trigger = event.currentTarget;
+        const value = readPart(trigger.dataset.alarmPart);
+        if (value === null) return;
+        for (const panel of trigger.closest('.homi-alarm').querySelectorAll('[data-alarm-picker]')) {
+            if (panel.dataset.alarmPicker === trigger.dataset.alarmPart) {
+                const picker = panel.homiAlarmWheel ??= createAlarmWheel(panel, trigger, readPart, savePart);
+                picker.open(value);
+            } else if (!panel.hidden) {
+                panel.homiAlarmWheel.close(event);
+            }
+        }
+    }
+
+    function renderAlarm() {
+      const time = `${twoDigits(Math.floor(alarmMinutes / 60))}:${twoDigits(alarmMinutes % 60)}`;
+      const status = alarmEnabled ? `Wecker um ${time}` : 'kein Wecker';
+      for (const button of alarmDigits) {
+        const hour = button.dataset.alarmPart === 'hour';
+        const value = twoDigits(hour ? Math.floor(alarmMinutes / 60) : alarmMinutes % 60);
+        button.textContent = value;
+        button.setAttribute('aria-label', `${hour ? 'Stunde' : 'Minute'} ${value}`);
+      }
+      element('alarm-status').textContent = status;
+      element('overview-alarm').textContent = status;
+      alarmLink.setAttribute('aria-label', `Wecker öffnen: ${status}`);
+      alarmOff.setAttribute('aria-pressed', String(!alarmEnabled));
+      alarmOn.setAttribute('aria-pressed', String(alarmEnabled));
+    }
+
+    const readAlarmPart = (part) => part === 'hour' ? Math.floor(alarmMinutes / 60) : alarmMinutes % 60;
+    const saveAlarmPart = (_event, part, value) => {
+      alarmMinutes = part === 'hour' ? value * 60 + readAlarmPart('minute') : readAlarmPart('hour') * 60 + value;
+      renderAlarm();
+    };
+
+    for (const button of alarmDigits) {
+      button.addEventListener('click', (event) => openAlarmWheel(event, readAlarmPart, saveAlarmPart));
+    }
+
+    alarmOff.addEventListener('click', () => {
+      alarmEnabled = false;
+      renderAlarm();
+    });
+
+    alarmOn.addEventListener('click', () => {
+      alarmEnabled = true;
+      renderAlarm();
+    });
+
+    const remaining = element('remaining');
+    const timerStatus = element('timer-status');
+    const cancelTimer = element('timer-cancel');
+    let finishAt = null;
+
+    function renderTimer() {
+      const active = finishAt !== null;
+      const secondsLeft = active ? Math.max(0, Math.ceil((finishAt - Date.now()) / 1000)) : 0;
+      const running = secondsLeft > 0;
+      const clock = active ? `${twoDigits(Math.floor(secondsLeft / 60))}:${twoDigits(secondsLeft % 60)}` : '--:--';
+      const status = running ? 'Timer läuft' : active ? 'Timer abgelaufen' : 'kein Timer';
+      if (remaining.textContent !== clock) remaining.textContent = clock;
+      if (timerStatus.textContent !== status) timerStatus.textContent = status;
+      cancelTimer.disabled = !running;
+    }
+
+    for (const button of document.querySelectorAll('[data-duration]')) {
+      button.addEventListener('click', () => {
+        finishAt = Date.now() + Number(button.dataset.duration) * 60_000;
+        renderTimer();
+      });
+    }
+
+    cancelTimer.addEventListener('click', () => {
+      finishAt = null;
+      renderTimer();
+    });
+
+    setInterval(renderTimer, 250);
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+ "id": "homi_tablet2_schoner",
+ "alias": "Homi Tablet Schlafzimmer: Bildschirmschoner-Gesicht",
+ "description": "Nach 3 Minuten ohne Berührung zeigt das Tablet Homi im Vollbild.",
+ "triggers": [
+  {
+   "trigger": "template",
+   "value_template": "{{ states('sensor.homi_schlafzimmer_last_interaction') not in ['unknown','unavailable'] and now() - as_datetime(states('sensor.homi_schlafzimmer_last_interaction')) > timedelta(minutes=3) }}"
+  }
+ ],
+ "conditions": [
+  {
+   "condition": "template",
+   "value_template": "{{ 'gesicht' not in states('sensor.homi_schlafzimmer_current_page') and states('sensor.homi_schlafzimmer_voice_satellite') == 'idle' }}"
+  }
+ ],
+ "actions": [
+  {
+   "data": {
+    "option": "dashboard-homi/gesicht"
+   },
+   "target": {
+    "entity_id": "select.homi_schlafzimmer_dashboard_view"
+   },
+   "action": "select.select_option"
+  }
+ ],
+ "mode": "single"
+}

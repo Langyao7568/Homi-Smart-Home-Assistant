@@ -1,0 +1,73 @@
+# Entwurf für Home Assistant 2026.12. Vor dem Einbinden die vier Tracker-Platzhalter ersetzen.
+template:
+  - triggers:
+      - trigger: state
+        entity_id: &router_a device_tracker.PLATZHALTER_PERSON_A_ROUTER
+        from: home
+        to: not_home
+      - &neustart
+        trigger: homeassistant
+        event: start
+    sensor:
+      - name: WLAN-Trennung person_a
+        unique_id: wlan_trennung_person_a
+        default_entity_id: &wlan_trennung_a sensor.wlan_trennung_person_a
+        # Nur ein beobachteter Wechsel liefert einen Zeitstempel. Beim Start löschen.
+        state: &trennungszeit >-
+          {{ trigger.to_state.last_changed.isoformat() if trigger.platform == 'state' else 'unknown' }}
+
+  - variables:
+      router_tracker: *router_a
+      gps_tracker: device_tracker.PLATZHALTER_PERSON_A_GPS
+      wlan_trennung: *wlan_trennung_a
+      router_weg_minuten: &router_weg_minuten 15
+    binary_sensor:
+      - name: Anwesenheit person_a
+        unique_id: anwesenheit_person_a
+        default_entity_id: binary_sensor.anwesenheit_person_a
+        device_class: presence
+        state: &anwesenheit >-
+          {% set router = states(router_tracker) %}
+          {% set gps = states(gps_tracker) %}
+          {% if router == 'home' %}
+            {{ true }}
+          {% elif gps not in ['home', 'unknown', 'unavailable'] %}
+            {{ false }}
+          {% elif router != 'not_home' %}
+            {{ true }}
+          {% else %}
+            {% set router_wechsel = states[router_tracker].last_changed %}
+            {% set minuten_weg = (now() - router_wechsel).total_seconds() / 60 %}
+            {% if gps == 'home' %}
+              {# Der Nachweis muss zum aktuellen, durchgehenden not_home gehören. #}
+              {{ not (minuten_weg >= router_weg_minuten
+                      and states(wlan_trennung) == router_wechsel.isoformat()
+                      and router_wechsel > states[gps_tracker].last_reported) }}
+            {% else %}
+              {{ minuten_weg < router_weg_minuten }}
+            {% endif %}
+          {% endif %}
+
+  - triggers:
+      - trigger: state
+        entity_id: &router_b device_tracker.PLATZHALTER_PERSON_B_ROUTER
+        from: home
+        to: not_home
+      - *neustart
+    sensor:
+      - name: WLAN-Trennung person_b
+        unique_id: wlan_trennung_person_b
+        default_entity_id: &wlan_trennung_b sensor.wlan_trennung_person_b
+        state: *trennungszeit
+
+  - variables:
+      router_tracker: *router_b
+      gps_tracker: device_tracker.PLATZHALTER_PERSON_B_GPS
+      wlan_trennung: *wlan_trennung_b
+      router_weg_minuten: *router_weg_minuten
+    binary_sensor:
+      - name: Anwesenheit person_b
+        unique_id: anwesenheit_person_b
+        default_entity_id: binary_sensor.anwesenheit_person_b
+        device_class: presence
+        state: *anwesenheit

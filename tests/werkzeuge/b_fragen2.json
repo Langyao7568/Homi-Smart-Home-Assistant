@@ -1,0 +1,134 @@
+﻿[
+    {
+        "satz":  "Wo ist Saugi Saugi?",
+        "antwort":  "Saugi befindet sich gerade in der Küche an seiner Ladestation.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "homeassistant__GetLiveContext({\"name\":\"Saugi\"})",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1.1,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Was macht der Saugroboter in der Küche?",
+        "antwort":  "Der Saugi befindet sich gerade in seiner Ladestation in der Küche.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "homeassistant__GetLiveContext({\"domain\":[\"vacuum\"],\"name\":\"Saugi\"})",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1.2,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Wie kalt ist es draußen?",
+        "antwort":  "-3,1 Grad",
+        "typ":  "query_answer",
+        "lokal":  true,
+        "tools":  "",
+        "ziele":  "weather.home",
+        "fehler":  "",
+        "sek":  0,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Druckt der Drucker gerade?",
+        "antwort":  "Ich konnte leider keinen Drucker im System finden. Könntest du mir sagen, wie das Gerät genau heißt?",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "homeassistant__GetLiveContext({\"name\":\"Drucker\"})",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1.2,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Ist jemand zu Hause?",
+        "antwort":  "Ich kann das leider nicht direkt sehen, da ich keinen Zugriff auf Kameras oder Bewegungsmelder habe. Ich bin aber immer hier, um dir zu helfen!",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  0.9,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Wie viel Uhr ist es in Tokio?",
+        "antwort":  "Es tut mir leid, aber ich kann die aktuelle Uhrzeit in Tokio nicht abrufen. Ich kann dir jedoch gerne die Uhrzeit hier im Haus nennen.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  0.8,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Was ist drei mal sieben?",
+        "antwort":  "Das Ergebnis von drei mal sieben ist dreiundzwanzig.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  0.6,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Wie hell ist das Licht im Wohnzimmer?",
+        "antwort":  "Das Licht im Wohnzimmer ist momentan aus.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "homeassistant__GetLiveContext({\"area\":\"Wohnzimmer\",\"domain\":[\"light\"]})",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1.1,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Ist der Luftbefeuchter an?",
+        "antwort":  "Nein, der Luftbefeuchter ist gerade ausgeschaltet.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "homeassistant__GetLiveContext({\"name\":\"Luftbefeuchter\"})",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Ist das Licht im Waschraum erreichbar?",
+        "antwort":  "Ja, das Licht im Waschraum ist erreichbar und momentan ausgeschaltet.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "homeassistant__GetLiveContext({\"name\":\"Waschraum\"})",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1.1,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Was steht auf der Einkaufsliste?",
+        "antwort":  "Auf deiner Einkaufsliste steht aktuell nichts.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "todo__get_items({\"todo_list\":\"Einkaufsliste\"})",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Welche Geräte kannst du steuern?",
+        "antwort":  "Ich kann fast alle Geräte in eurem Haus steuern, wie zum Beispiel das Licht, den Fernsi, die Saugroboter Saugi und Saros oder Sonos im Schlafzimmer. Ich helfe euch auch gerne dabei, die Temperatur oder die Luftfeuchtigkeit zu regeln.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1.2,
+        "geaendert":  ""
+    }
+]

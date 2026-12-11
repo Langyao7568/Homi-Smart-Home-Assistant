@@ -1,0 +1,66 @@
+[
+ {
+  "nummer": 1,
+  "name": "Kleiner Roboter",
+  "beschreibung": "A cheerful, bright, childlike voice of a small friendly robot mascot. Warm, curious and playful, slightly high pitch, clear articulation.",
+  "seed": 1001,
+  "datei": "homi-1.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 2,
+  "name": "Cartoon-Figur",
+  "beschreibung": "A cute cartoon character with a high-pitched, bubbly and energetic voice, smiling while speaking, lively intonation.",
+  "seed": 1002,
+  "datei": "homi-2.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 3,
+  "name": "Sanfter Junge",
+  "beschreibung": "A gentle, soft young boy voice, friendly and calm, warm timbre, relaxed tempo.",
+  "seed": 1003,
+  "datei": "homi-3.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 4,
+  "name": "Fröhliches Mädchen",
+  "beschreibung": "A sweet young girl voice, lively and expressive, bright and happy, natural pace.",
+  "seed": 1004,
+  "datei": "homi-4.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 5,
+  "name": "Digitaler Freund",
+  "beschreibung": "A small robot companion with a friendly mid-high voice and a light digital sparkle, precise and kind.",
+  "seed": 1005,
+  "datei": "homi-5.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 6,
+  "name": "Weich und neutral",
+  "beschreibung": "An androgynous, youthful and warm voice, soft smile in the voice, neither clearly male nor female.",
+  "seed": 1006,
+  "datei": "homi-6.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 7,
+  "name": "Frecher Helfer",
+  "beschreibung": "A playful cartoon sidekick, quick tempo, a little mischievous and funny, high energy.",
+  "seed": 1007,
+  "datei": "homi-7.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 8,
+  "name": "Kinder-TV",
+  "beschreibung": "A soft and cozy voice like a children's TV host, warm, kind and reassuring, gentle melody.",
+  "seed": 1008,
+  "datei": "homi-8.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ }
+]

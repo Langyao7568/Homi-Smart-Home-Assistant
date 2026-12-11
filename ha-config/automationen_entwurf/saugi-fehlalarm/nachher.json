@@ -1,0 +1,137 @@
+{
+    "id":  "homi_sauger_meldungen",
+    "alias":  "Homi: Sauger-Meldungen",
+    "description":  "Punkt 4 (2026-12-09): Saugi/Saros festgefahren oder Fehler, Station-Problem, Tank voll/leer, Staubbehälter voll, Lauf fertig -\u003e Meldung an beide Handys (Lauf fertig leise). Bei Fehlern zusätzlich Ansage im Büro, wenn jemand zuhause ist und weder Ruhe- noch Gäste-Modus. Neuverbindungen (unavailable) lösen nicht aus. Korrektur 2026-12-10: Saugis Fehler-Ereignis meldet nur noch bei Fehlercode ungleich 0 (Code 0 kommt bei jedem Statuswechsel).",
+    "triggers":  [
+                     {
+                         "trigger":  "state",
+                         "entity_id":  [
+                                           "vacuum.SAUGER",
+                                           "vacuum.bad_saros_20_sonic"
+                                       ],
+                         "to":  "error",
+                         "id":  "fehler_status"
+                     },
+                     {
+                         "trigger":  "state",
+                         "entity_id":  "sensor.bad_saros_20_sonic_staubsauger_fehler",
+                         "id":  "saros_fehler"
+                     },
+                     {
+                         "trigger":  "state",
+                         "entity_id":  "sensor.bad_saros_20_sonic_dock_ladestation_fehler",
+                         "id":  "saros_station"
+                     },
+                     {
+                         "trigger":  "state",
+                         "entity_id":  "binary_sensor.bad_saros_20_sonic_dock_schmutzwassertank",
+                         "to":  "on",
+                         "id":  "saros_schmutz"
+                     },
+                     {
+                         "trigger":  "state",
+                         "entity_id":  "binary_sensor.bad_saros_20_sonic_dock_frischwassertank",
+                         "to":  "on",
+                         "id":  "saros_frisch"
+                     },
+                     {
+                         "trigger":  "state",
+                         "entity_id":  "sensor.SAUGER_fault_p_2_2",
+                         "id":  "saugi_fehler"
+                     },
+                     {
+                         "trigger":  "state",
+                         "entity_id":  "event.SAUGER_error_e_8_1",
+                         "id":  "saugi_fehler_ev"
+                     },
+                     {
+                         "trigger":  "state",
+                         "entity_id":  "event.SAUGER_bin_full_e_8_7",
+                         "id":  "saugi_voll"
+                     },
+                     {
+                         "trigger":  "state",
+                         "entity_id":  [
+                                           "vacuum.SAUGER",
+                                           "vacuum.bad_saros_20_sonic"
+                                       ],
+                         "from":  [
+                                      "cleaning",
+                                      "returning"
+                                  ],
+                         "to":  "docked",
+                         "for":  {
+                                     "minutes":  1
+                                 },
+                         "id":  "fertig"
+                     }
+                 ],
+    "conditions":  [
+                       {
+                           "condition":  "template",
+                           "value_template":  "{{ trigger.from_state is not none and trigger.from_state.state not in [\u0027unavailable\u0027] and trigger.to_state.state not in [\u0027unknown\u0027,\u0027unavailable\u0027] }}"
+                       },
+                       {
+                           "condition":  "template",
+                           "value_template":  "{{ not (trigger.id in [\u0027saros_fehler\u0027,\u0027saros_station\u0027] and trigger.to_state.state in [\u0027none\u0027,\u0027ok\u0027,\u00270\u0027]) and not (trigger.id == \u0027saugi_fehler\u0027 and trigger.to_state.state in [\u00270\u0027,\u0027none\u0027]) }}"
+                       },
+                       {
+                           "condition":  "template",
+                           "value_template":  "{{ not (trigger.id == \u0027saugi_fehler_ev\u0027 and (trigger.to_state.attributes.get(\u0027error-code\u0027, 0) | int(0)) == 0) }}"
+                       }
+                   ],
+    "actions":  [
+                    {
+                        "variables":  {
+                                          "text":  "{% set n = \u0027Saugi\u0027 if trigger.entity_id.split(\u0027.\u0027, 1)[1].startswith(\u0027SAUGER\u0027) else \u0027Saros\u0027 %}{% set s = trigger.to_state.state %}{{ {\u0027fehler_status\u0027: n ~ \u0027 steckt fest oder meldet einen Fehler.\u0027,\u0027saros_fehler\u0027: \u0027Saros meldet einen Fehler (\u0027 ~ s|replace(\u0027_\u0027,\u0027 \u0027) ~ \u0027).\u0027,\u0027saros_station\u0027: \u0027Die Saros-Station meldet ein Problem (\u0027 ~ s|replace(\u0027_\u0027,\u0027 \u0027) ~ \u0027).\u0027,\u0027saros_schmutz\u0027: \u0027Der Schmutzwassertank der Saros-Station ist voll.\u0027,\u0027saros_frisch\u0027: \u0027Der Frischwassertank der Saros-Station ist leer.\u0027,\u0027saugi_fehler\u0027: \u0027Saugi meldet Fehler \u0027 ~ s ~ \u0027.\u0027,\u0027saugi_fehler_ev\u0027: \u0027Saugi meldet einen Fehler.\u0027,\u0027saugi_voll\u0027: \u0027Saugis Staubbehälter ist voll.\u0027,\u0027fertig\u0027: n ~ \u0027 ist fertig und wieder an der Station.\u0027}[trigger.id] }}",
+                                          "ist_fertig":  "{{ trigger.id == \u0027fertig\u0027 }}"
+                                      }
+                    },
+                    {
+                        "action":  "script.homi_handy_meldung",
+                        "data":  {
+                                     "titel":  "{{ \u0027Sauger fertig\u0027 if ist_fertig else \u0027Sauger braucht Hilfe\u0027 }}",
+                                     "text":  "{{ text }}",
+                                     "leise":  "{{ ist_fertig }}"
+                                 }
+                    },
+                    {
+                        "if":  [
+                                   {
+                                       "condition":  "template",
+                                       "value_template":  "{{ not ist_fertig }}"
+                                   },
+                                   {
+                                       "condition":  "numeric_state",
+                                       "entity_id":  "zone.home",
+                                       "above":  0
+                                   },
+                                   {
+                                       "condition":  "state",
+                                       "entity_id":  "input_boolean.homi_ruhemodus",
+                                       "state":  "off"
+                                   },
+                                   {
+                                       "condition":  "state",
+                                       "entity_id":  "input_boolean.homi_gaeste",
+                                       "state":  "off"
+                                   }
+                               ],
+                        "then":  [
+                                     {
+                                         "action":  "assist_satellite.announce",
+                                         "target":  {
+                                                        "entity_id":  "assist_satellite.hey_homi_assist_satellit"
+                                                    },
+                                         "data":  {
+                                                      "message":  "{{ text }}",
+                                                      "preannounce":  true
+                                                  },
+                                         "continue_on_error":  true
+                                     }
+                                 ]
+                    }
+                ],
+    "mode":  "queued",
+    "max":  10
+}

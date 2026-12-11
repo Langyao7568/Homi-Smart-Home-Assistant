@@ -1,0 +1,3 @@
+stimme_001_0001.wav
+stimme_001_0002.wav
+stimme_001_0003.wav

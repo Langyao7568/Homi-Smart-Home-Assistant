@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Entwurf E2 Homi Raum Wohnzimmer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; padding: 28px 32px; background: {{bg}}; font-family: 'Space Grotesk', system-ui, sans-serif; color: {{text}}; display: flex; gap: 24px; position: relative; overflow: hidden">
+<div style="width: 280px; display: flex; flex-direction: column; justify-content: space-between; position: relative">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<button style="align-self: flex-start; height: 48px; padding: 0 18px 0 12px; border-radius: 24px; border: 1px solid {{line}}; background: {{glass}}; color: {{text}}; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><path d="M14 4l-7 7 7 7" stroke="{{accent}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Alle Räume</button>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; color: {{accent}}">3 Geräte an</span>
+<h1 style="margin: 0; font-size: 44px; font-weight: 600; line-height: 1">Wohnzimmer</h1>
+<span style="font-size: 16px; color: {{muted}}">Szene Kino</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; color: {{muted}}">Helligkeit im Raum</span>
+<div style="height: 64px; border-radius: 20px; background: {{glass}}; border: 1px solid {{line}}; position: relative; overflow: hidden">
+<div style="position: absolute; left: 0; top: 0; bottom: 0; width: 40%; background: linear-gradient(90deg, {{accentSoft}}, {{accentMid}}); border-right: 2px solid {{accent}}"></div>
+<span style="position: absolute; left: 18px; top: 18px; font-size: 22px; font-weight: 600">40 %</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<button style="height: 56px; border-radius: 18px; border: 1px solid {{line}}; background: {{glass}}; color: {{text}}; font-size: 14px; font-weight: 600">Warm</button>
+<button style="height: 56px; border-radius: 18px; border: 1px solid {{line}}; background: {{glass}}; color: {{text}}; font-size: 14px; font-weight: 600">Neutral</button>
+<button style="height: 56px; border-radius: 18px; border: 1px solid {{line}}; background: {{glass}}; color: {{text}}; font-size: 14px; font-weight: 600">Kalt</button>
+</div>
+</div>
+</div>
+<div style="width: 608px; height: 744px; position: relative; flex-shrink: 0">
+<svg width="608" height="744" viewBox="0 0 608 744" style="position: absolute; left: 0; top: 0" aria-hidden="true">
+<circle cx="304" cy="372" r="250" fill="none" stroke="{{line}}" stroke-width="1.5" stroke-dasharray="3 7"></circle>
+<circle cx="304" cy="372" r="92" fill="{{core}}" stroke="{{accent}}" stroke-width="2"></circle>
+<line x1="304" y1="280" x2="304" y2="190" stroke="{{accent}}" stroke-width="2.5"></line>
+<line x1="376" y1="315" x2="463" y2="247" stroke="{{accent}}" stroke-width="2.5"></line>
+<line x1="385" y1="415" x2="459" y2="453" stroke="{{accent}}" stroke-width="2.5"></line>
+<line x1="304" y1="464" x2="304" y2="556" stroke="{{line}}" stroke-width="1.5" stroke-dasharray="4 6"></line>
+<line x1="223" y1="415" x2="149" y2="453" stroke="{{line}}" stroke-width="1.5" stroke-dasharray="4 6"></line>
+<line x1="232" y1="315" x2="145" y2="247" stroke="{{accent}}" stroke-width="2.5"></line>
+</svg>
+<div style="position: absolute; left: 212px; top: 280px; width: 184px; height: 184px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px">
+<svg width="64" height="64" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M6 22v-6a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v6M4 22h32v7H4zM8 29v4M32 29v4" stroke="{{accent}}" stroke-width="2" stroke-linejoin="round"></path></svg>
+<span style="font-size: 12px; color: {{accent}}">Kino</span>
+</div>
+<button style="position: absolute; left: 234px; top: 62px; width: 140px; border: 0; background: none; color: {{text}}; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px"><span style="width: 76px; height: 76px; border-radius: 38px; background: {{glass}}; border: 2px solid {{accent}}; display: flex; align-items: center; justify-content: center"><svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="8" width="42" height="30" rx="8" fill="#f7d9d5"></rect><circle cx="17" cy="22" r="3" fill="#04121a"></circle><circle cx="31" cy="22" r="3" fill="#04121a"></circle><path d="M18 29q6 4 12 0" stroke="#04121a" stroke-width="2.5" fill="none" stroke-linecap="round"></path></svg></span><span style="font-size: 17px; font-weight: 600">Fernsi</span><span style="font-size: 12px; color: {{accent}}">An</span></button>
+<button style="position: absolute; left: 424px; top: 184px; width: 140px; border: 0; background: none; color: {{text}}; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 76px; height: 76px; border-radius: 38px; background: {{glass}}; border: 2px solid {{accent}}; display: flex; align-items: center; justify-content: center"><svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fde7a8"></circle><circle cx="17" cy="22" r="3" fill="#04121a"></circle><circle cx="31" cy="22" r="3" fill="#04121a"></circle><path d="M17 30q7 6 14 0" stroke="#04121a" stroke-width="2.5" fill="none" stroke-linecap="round"></path></svg></span><span style="font-size: 17px; font-weight: 600">Decke 1</span><span style="font-size: 12px; color: {{accent}}">40 %</span></button>
+<button style="position: absolute; left: 424px; top: 434px; width: 140px; border: 0; background: none; color: {{text}}; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 76px; height: 76px; border-radius: 38px; background: {{glass}}; border: 2px solid {{accent}}; display: flex; align-items: center; justify-content: center"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect x="5" y="9" width="24" height="17" rx="3" stroke="{{accent}}" stroke-width="2.2"></rect><path d="M14 14l6 3.5-6 3.5z" fill="{{accent}}"></path></svg></span><span style="font-size: 17px; font-weight: 600">Szene Kino</span><span style="font-size: 12px; color: {{accent}}">Läuft</span></button>
+<button style="position: absolute; left: 234px; top: 560px; width: 140px; border: 0; background: none; color: {{muted}}; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 76px; height: 76px; border-radius: 38px; border: 1.5px dashed {{line}}; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M14 6v16M6 14h16" stroke="{{muted}}" stroke-width="2.2" stroke-linecap="round"></path></svg></span><span style="font-size: 15px; font-weight: 600">Platz frei</span></button>
+<button style="position: absolute; left: 44px; top: 434px; width: 140px; border: 0; background: none; color: {{text}}; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 76px; height: 76px; border-radius: 38px; background: {{glass}}; border: 1px solid {{line}}; display: flex; align-items: center; justify-content: center"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M8 22c0-6 4-11 9-11s9 5 9 11M5 26h24" stroke="{{muted}}" stroke-width="2.2" stroke-linecap="round"></path><path d="M17 6v2M9 9l1.5 1.5M25 9l-1.5 1.5" stroke="{{muted}}" stroke-width="2.2" stroke-linecap="round"></path></svg></span><span style="font-size: 17px; font-weight: 600">Gemütlich</span><span style="font-size: 12px; color: {{muted}}">Szene</span></button>
+<button style="position: absolute; left: 44px; top: 184px; width: 140px; border: 0; background: none; color: {{text}}; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 76px; height: 76px; border-radius: 38px; background: {{glass}}; border: 2px solid {{accent}}; display: flex; align-items: center; justify-content: center"><svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fde7a8"></circle><path d="M14 22q3-3 6 0M28 22q3-3 6 0" stroke="#04121a" stroke-width="2.5" fill="none" stroke-linecap="round"></path><path d="M17 30q7 6 14 0" stroke="#04121a" stroke-width="2.5" fill="none" stroke-linecap="round"></path></svg></span><span style="font-size: 17px; font-weight: 600">Decke 2</span><span style="font-size: 12px; color: {{accent}}">40 %</span></button>
+</div>
+<div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; position: relative">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px; background: {{glass}}; border: 1px solid {{line}}">
+<svg width="44" height="44" viewBox="0 0 96 96" role="img" aria-label="Homi">
+<path d="M14 44 L48 16 L82 44 Q86 48 82 50 L14 50 Q10 48 14 44 Z" fill="#0b6f78"></path>
+<rect x="18" y="42" width="60" height="48" rx="16" fill="#0e9aa7"></rect>
+<ellipse cx="37" cy="62" rx="6" ry="7" fill="#04121a"></ellipse>
+<ellipse cx="59" cy="62" rx="6" ry="7" fill="#04121a"></ellipse>
+<path d="M41 75q7 6 14 0" stroke="#04121a" stroke-width="3" fill="none" stroke-linecap="round"></path>
+</svg>
+<span style="font-size: 15px">Viel Spaß beim Film!</span>
+</div>
+<button style="height: 64px; border-radius: 22px; border: 1px solid {{line}}; background: {{glass}}; color: {{text}}; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; font-weight: 600"><svg width="22" height="22" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M13 3v8M7.5 6.5a8 8 0 1 0 11 0" stroke="{{accent}}" stroke-width="2" stroke-linecap="round"></path></svg>Raum aus</button>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 14px">
+<button aria-label="Homi, hör zu" style="width: 160px; height: 160px; border-radius: 80px; border: 2px solid {{accent}}; background: {{accentSoft}}; display: flex; align-items: center; justify-content: center"><svg width="56" height="56" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M2 14h3M7 9v10M11 5v18M15 9v10M19 11v6M23 13v2" stroke="{{accent}}" stroke-width="2.2" stroke-linecap="round"></path></svg></button>
+<span style="font-size: 17px; font-weight: 600; letter-spacing: 1px">Homi, hör zu</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"modus":{"editor":"select","default":"Nacht","options":["Tag","Nacht"]},"$preview":{"width":1280,"height":800}}'>
+const MODES = {
+  Nacht: { bg: '#0f2a33', glass: 'rgba(255,255,255,0.05)', line: 'rgba(120,200,210,0.22)', text: '#e8f6f8', muted: '#7f98a3', accent: '#5cc6cd', accentSoft: 'rgba(92,198,205,0.08)', accentMid: 'rgba(92,198,205,0.30)', roof: '#2aa9b0', core: 'rgba(92,198,205,0.07)', glow: 'rgba(92,198,205,0.20)' },
+  Tag:   { bg: '#eaf1f4', glass: 'rgba(255,255,255,0.8)', line: 'rgba(14,154,167,0.25)', text: '#0d2430', muted: '#5a7380', accent: '#0aa3ae', accentSoft: 'rgba(10,163,174,0.06)', accentMid: 'rgba(10,163,174,0.25)', roof: '#077a83', core: 'rgba(10,163,174,0.06)', glow: 'rgba(10,163,174,0.16)' }
+};
+class Component extends DCLogic {
+  renderVals() {
+    return MODES[this.props.modus] ?? MODES.Nacht;
+  }
+}
+</script>
+</body>
+</html>

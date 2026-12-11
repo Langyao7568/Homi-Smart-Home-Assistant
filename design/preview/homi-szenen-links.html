@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entwurf: mehr Szenen links</title>
+<style>
+:root { color-scheme: dark; --bg: #11252d; --glass: rgba(255,255,255,.045); --line: rgba(101,207,203,.28);
+        --accent: #65cfcb; --text: #e4f3f2; --muted: #8fb0b3; --font: 'Space Grotesk', system-ui, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 var(--font); padding: 28px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+.lead { color: var(--muted); margin: 0 0 24px; max-width: 70ch; }
+.varianten { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px; }
+.v h2 { font-size: 16px; font-weight: 600; margin: 0 0 2px; }
+.v p { color: var(--muted); font-size: 13px; margin: 0 0 14px; min-height: 3.6em; }
+.spalte { width: 300px; border: 1px dashed rgba(101,207,203,.18); border-radius: 18px; padding: 18px; }
+.uhr { font-size: 64px; font-weight: 600; letter-spacing: -2px; line-height: 1; }
+.datum { color: var(--muted); font-size: 13px; margin: 8px 0 6px; }
+.wetter { font-size: 18px; margin-bottom: 18px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.k { height: 92px; border-radius: 22px; border: 1px solid var(--line); background: var(--glass);
+     display: grid; align-content: center; justify-items: center; row-gap: 8px; font: 600 13px/1.1 var(--font); text-align: center; }
+.k svg { width: 26px; height: 26px; }
+.k.neu { border-color: var(--accent); }
+.kompakt .k { height: 60px; border-radius: 18px; grid-template-columns: 24px 1fr; justify-items: start; column-gap: 10px;
+              padding: 0 14px; align-content: center; align-items: center; text-align: left; }
+.kompakt .k svg { width: 22px; height: 22px; }
+.k small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.leiste-titel { color: var(--muted); font-size: 12px; letter-spacing: .04em; margin: 14px 0 8px; }
+.leiste { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.chip { flex: none; border: 1px solid var(--line); background: var(--glass); border-radius: 999px; padding: 9px 14px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.chip.an { background: var(--accent); color: #03161a; font-weight: 700; border-color: var(--accent); }
+.hinweis { margin-top: 28px; color: var(--muted); font-size: 13px; max-width: 80ch; }
+</style>
+</head>
+<body>
+<h1>Mehr Szenen links auf der Übersicht</h1>
+<p class="lead">Drei Möglichkeiten für den linken Block. Neue Knöpfe haben einen hellen Rand. Alle 11 vorhandenen Szenen gehören zum Schlafzimmer.</p>
+
+<div class="varianten">
+  <section class="v">
+    <h2>A · 2 × 3, gleiche Größe</h2>
+    <p>Zwei Szenen dazu, Knöpfe bleiben so groß wie jetzt.</p>
+    <div class="spalte">
+      <div class="uhr">21:11</div><div class="datum">Di, 8. Dez</div><div class="wetter">3 °C, Bewölkt</div>
+      <div class="grid">
+        <div class="k"><svg viewBox="0 0 26 26" fill="none"><path d="M20 16A9 9 0 0 1 10 6a9 9 0 1 0 10 10z" stroke="#65cfcb" stroke-width="2"/></svg>Gute Nacht</div>
+        <div class="k"><svg viewBox="0 0 26 26" fill="none"><path d="M13 3v8M7.5 6.5a8 8 0 1 0 11 0" stroke="#65cfcb" stroke-width="2" stroke-linecap="round"/></svg>Alles aus</div>
+        <div class="k"><svg viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="9" stroke="#65cfcb" stroke-width="2"/><circle cx="13" cy="9" r="2" fill="#65cfcb"/></svg>Saugen</div>
+        <div class="k"><svg viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="9" stroke="#65cfcb" stroke-width="2"/><path d="M13 4a9 9 0 0 1 0 18z" fill="#65cfcb"/></svg>Modus: Auto</div>
+        <div class="k neu"><svg viewBox="0 0 26 26" fill="none"><path d="M4 17q9-8 18 0" stroke="#65cfcb" stroke-width="2" stroke-linecap="round"/><path d="M6 21h14" stroke="#65cfcb" stroke-width="2" stroke-linecap="round"/></svg>Entspannen</div>
+        <div class="k neu"><svg viewBox="0 0 26 26" fill="none"><path d="M4 7q4.5-2 9 1 4.5-3 9-1v13q-4.5-2-9 1-4.5-3-9-1Z M13 8v13" stroke="#65cfcb" stroke-width="2" stroke-linejoin="round"/></svg>Lesen</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="v">
+    <h2>B · 2 × 4, flachere Knöpfe</h2>
+    <p>Vier Szenen dazu. Knöpfe werden flacher, Symbol links, Text rechts.</p>
+    <div class="spalte">
+      <div class="uhr">21:11</div><div class="datum">Di, 8. Dez</div><div class="wetter">3 °C, Bewölkt</div>
+      <div class="grid kompakt">
+        <div class="k"><svg viewBox="0 0 26 26" fill="none"><path d="M20 16A9 9 0 0 1 10 6a9 9 0 1 0 10 10z" stroke="#65cfcb" stroke-width="2"/></svg>Gute Nacht</div>
+        <div class="k"><svg viewBox="0 0 26 26" fill="none"><path d="M13 3v8M7.5 6.5a8 8 0 1 0 11 0" stroke="#65cfcb" stroke-width="2" stroke-linecap="round"/></svg>Alles aus</div>
+        <div class="k"><svg viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="9" stroke="#65cfcb" stroke-width="2"/><circle cx="13" cy="9" r="2" fill="#65cfcb"/></svg>Saugen</div>
+        <div class="k"><svg viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="9" stroke="#65cfcb" stroke-width="2"/><path d="M13 4a9 9 0 0 1 0 18z" fill="#65cfcb"/></svg>Modus: Auto</div>
+        <div class="k neu"><svg viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="5" stroke="#65cfcb" stroke-width="2"/><path d="M13 2v3M13 21v3M2 13h3M21 13h3" stroke="#65cfcb" stroke-width="2" stroke-linecap="round"/></svg><span>Hell<small>Schlafzimmer</small></span></div>
+        <div class="k neu"><svg viewBox="0 0 26 26" fill="none"><path d="M4 17q9-8 18 0" stroke="#65cfcb" stroke-width="2" stroke-linecap="round"/><path d="M6 21h14" stroke="#65cfcb" stroke-width="2" stroke-linecap="round"/></svg><span>Entspannen<small>Schlafzimmer</small></span></div>
+        <div class="k neu"><svg viewBox="0 0 26 26" fill="none"><path d="M4 7q4.5-2 9 1 4.5-3 9-1v13q-4.5-2-9 1-4.5-3-9-1Z M13 8v13" stroke="#65cfcb" stroke-width="2" stroke-linejoin="round"/></svg><span>Lesen<small>Schlafzimmer</small></span></div>
+        <div class="k neu"><svg viewBox="0 0 26 26" fill="none"><circle cx="13" cy="15" r="6" stroke="#65cfcb" stroke-width="2"/><path d="M13 3v4" stroke="#65cfcb" stroke-width="2" stroke-linecap="round"/></svg><span>Nachtlicht<small>Schlafzimmer</small></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="v">
+    <h2>C · 2 × 2 plus Szenen-Leiste</h2>
+    <p>Knöpfe bleiben, darunter eine Leiste mit allen 11 Szenen zum Wischen.</p>
+    <div class="spalte">
+      <div class="uhr">21:11</div><div class="datum">Di, 8. Dez</div><div class="wetter">3 °C, Bewölkt</div>
+      <div class="grid">
+        <div class="k"><svg viewBox="0 0 26 26" fill="none"><path d="M20 16A9 9 0 0 1 10 6a9 9 0 1 0 10 10z" stroke="#65cfcb" stroke-width="2"/></svg>Gute Nacht</div>
+        <div class="k"><svg viewBox="0 0 26 26" fill="none"><path d="M13 3v8M7.5 6.5a8 8 0 1 0 11 0" stroke="#65cfcb" stroke-width="2" stroke-linecap="round"/></svg>Alles aus</div>
+        <div class="k"><svg viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="9" stroke="#65cfcb" stroke-width="2"/><circle cx="13" cy="9" r="2" fill="#65cfcb"/></svg>Saugen</div>
+        <div class="k"><svg viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="9" stroke="#65cfcb" stroke-width="2"/><path d="M13 4a9 9 0 0 1 0 18z" fill="#65cfcb"/></svg>Modus: Auto</div>
+      </div>
+      <div class="leiste-titel">Szenen Schlafzimmer</div>
+      <div class="leiste">
+        <span class="chip">Hell</span><span class="chip">Entspannen</span><span class="chip">Lesen</span><span class="chip">Gedimmt</span>
+        <span class="chip">Nachtlicht</span><span class="chip">Konzentrieren</span><span class="chip">Energie tanken</span>
+        <span class="chip">Savanne</span><span class="chip">Tropendämmerung</span><span class="chip">Nordlichter</span><span class="chip">Frühlingsblüten</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<p class="hinweis">Szenen für andere Räume (z. B. Wohnzimmer „Film“) gibt es noch nicht. Die würde ich erst vorschlagen und zeigen, bevor ich sie anlege.</p>
+</body>
+</html>

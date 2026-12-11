@@ -1,0 +1,578 @@
+{
+ "id": "homi_ruhemodus",
+ "alias": "Homi: Ruhemodus",
+ "description": "0-6 Uhr (oder ab 'Gute Nacht'): Tablet leise und dunkel, nur ein Weckwort, strengere Erkennung. Die Sperre der Sprachbefehle macht der Homi-Waechter auf PC 2. BUG-32: Im Ruhemodus nutzt das Tablet die Pipeline Ã¢ÂÂHomi NachtÃ¢ÂÂ (ohne lokale Befehle), damit auch SÃÂ¤tze wie Ã¢ÂÂLicht anÃ¢ÂÂ durch den WÃÂ¤chter gehen. Die Pipeline-Auswahl ist HA-seitig und schaltet immer. Kommt das Tablet (Satellit) wieder online, werden Lautstärke, Weckwort und Helligkeit passend zum Modus erneut gesetzt. Schlafzimmer-Tablet (seit 2026-12-08): nachts Pipeline Homi Nacht, Lautstärke 40 %, ohne Signalton, Bildschirm aus; tagsüber Homi, 80 %, Signalton an, Bildschirm an (Helligkeit 120).",
+ "triggers": [
+  {
+   "trigger": "time",
+   "at": "00:00:00",
+   "id": "start"
+  },
+  {
+   "trigger": "time",
+   "at": "06:00:00",
+   "id": "ende"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "input_boolean.homi_ruhemodus",
+   "to": "on",
+   "id": "an"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "input_boolean.homi_ruhemodus",
+   "to": "off",
+   "id": "aus"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "assist_satellite.hey_homi_assist_satellit",
+   "from": "unavailable",
+   "id": "tablet_wieder_da",
+   "for": {
+    "seconds": 10
+   }
+  },
+  {
+   "trigger": "state",
+   "entity_id": "assist_satellite.homi_schlafzimmer_assist_satellit",
+   "from": "unavailable",
+   "for": {
+    "seconds": 10
+   },
+   "id": "tablet2_wieder_da"
+  }
+ ],
+ "actions": [
+  {
+   "choose": [
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "start"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "input_boolean.turn_on",
+       "target": {
+        "entity_id": "input_boolean.homi_ruhemodus"
+       }
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "ende"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "input_boolean.turn_off",
+       "target": {
+        "entity_id": "input_boolean.homi_ruhemodus"
+       }
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "an"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "select.select_option",
+       "target": {
+        "entity_id": "select.hey_homi_assistent"
+       },
+       "data": {
+        "option": "Homi Nacht"
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "select.select_option",
+       "target": {
+        "entity_id": "select.hey_homi_aktivierungswort_2"
+       },
+       "data": {
+        "option": "no_wake_word"
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "number.set_value",
+       "target": {
+        "entity_id": "number.hey_homi_vs_wake_word_fine_tune"
+       },
+       "data": {
+        "value": -2
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "number.set_value",
+       "target": {
+        "entity_id": "number.hey_homi_assistant_volume"
+       },
+       "data": {
+        "value": 40
+       },
+       "continue_on_error": true
+      },
+      {
+       "if": [
+        {
+         "condition": "state",
+         "entity_id": "light.hey_homi_screen",
+         "state": "on"
+        }
+       ],
+       "then": [
+        {
+         "action": "light.turn_on",
+         "target": {
+          "entity_id": "light.hey_homi_screen"
+         },
+         "data": {
+          "brightness": 10
+         }
+        }
+       ],
+       "continue_on_error": true
+      },
+      {
+       "action": "select.select_option",
+       "target": {
+        "entity_id": "select.homi_schlafzimmer_assistent"
+       },
+       "data": {
+        "option": "Homi Nacht"
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "select.select_option",
+       "target": {
+        "entity_id": "select.homi_schlafzimmer_aktivierungswort_2"
+       },
+       "data": {
+        "option": "no_wake_word"
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "number.set_value",
+       "target": {
+        "entity_id": "number.homi_schlafzimmer_vs_wake_word_fine_tune"
+       },
+       "data": {
+        "value": -2
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "number.set_value",
+       "target": {
+        "entity_id": "number.homi_schlafzimmer_assistant_volume"
+       },
+       "data": {
+        "value": 40
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "switch.turn_off",
+       "target": {
+        "entity_id": "switch.homi_schlafzimmer_vs_chimes"
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "light.turn_off",
+       "target": {
+        "entity_id": "light.homi_schlafzimmer_screen"
+       },
+       "continue_on_error": true
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "aus"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "select.select_option",
+       "target": {
+        "entity_id": "select.hey_homi_assistent"
+       },
+       "data": {
+        "option": "Homi"
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "number.set_value",
+       "target": {
+        "entity_id": "number.hey_homi_vs_wake_word_fine_tune"
+       },
+       "data": {
+        "value": 0
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "number.set_value",
+       "target": {
+        "entity_id": "number.hey_homi_assistant_volume"
+       },
+       "data": {
+        "value": 100
+       },
+       "continue_on_error": true
+      },
+      {
+       "if": [
+        {
+         "condition": "state",
+         "entity_id": "light.hey_homi_screen",
+         "state": "on"
+        }
+       ],
+       "then": [
+        {
+         "action": "light.turn_on",
+         "target": {
+          "entity_id": "light.hey_homi_screen"
+         },
+         "data": {
+          "brightness": 225
+         }
+        }
+       ],
+       "continue_on_error": true
+      },
+      {
+       "action": "select.select_option",
+       "target": {
+        "entity_id": "select.homi_schlafzimmer_assistent"
+       },
+       "data": {
+        "option": "Homi"
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "number.set_value",
+       "target": {
+        "entity_id": "number.homi_schlafzimmer_vs_wake_word_fine_tune"
+       },
+       "data": {
+        "value": 0
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "number.set_value",
+       "target": {
+        "entity_id": "number.homi_schlafzimmer_assistant_volume"
+       },
+       "data": {
+        "value": 80
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "switch.turn_on",
+       "target": {
+        "entity_id": "switch.homi_schlafzimmer_vs_chimes"
+       },
+       "continue_on_error": true
+      },
+      {
+       "action": "light.turn_on",
+       "target": {
+        "entity_id": "light.homi_schlafzimmer_screen"
+       },
+       "data": {
+        "brightness": 120
+       },
+       "continue_on_error": true
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "tablet_wieder_da"
+      }
+     ],
+     "sequence": [
+      {
+       "if": [
+        {
+         "condition": "state",
+         "entity_id": "input_boolean.homi_ruhemodus",
+         "state": "on"
+        }
+       ],
+       "then": [
+        {
+         "action": "select.select_option",
+         "target": {
+          "entity_id": "select.hey_homi_assistent"
+         },
+         "data": {
+          "option": "Homi Nacht"
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "select.select_option",
+         "target": {
+          "entity_id": "select.hey_homi_aktivierungswort_2"
+         },
+         "data": {
+          "option": "no_wake_word"
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "number.set_value",
+         "target": {
+          "entity_id": "number.hey_homi_vs_wake_word_fine_tune"
+         },
+         "data": {
+          "value": -2
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "number.set_value",
+         "target": {
+          "entity_id": "number.hey_homi_assistant_volume"
+         },
+         "data": {
+          "value": 40
+         },
+         "continue_on_error": true
+        },
+        {
+         "if": [
+          {
+           "condition": "state",
+           "entity_id": "light.hey_homi_screen",
+           "state": "on"
+          }
+         ],
+         "then": [
+          {
+           "action": "light.turn_on",
+           "target": {
+            "entity_id": "light.hey_homi_screen"
+           },
+           "data": {
+            "brightness": 10
+           }
+          }
+         ],
+         "continue_on_error": true
+        }
+       ],
+       "else": [
+        {
+         "action": "select.select_option",
+         "target": {
+          "entity_id": "select.hey_homi_assistent"
+         },
+         "data": {
+          "option": "Homi"
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "number.set_value",
+         "target": {
+          "entity_id": "number.hey_homi_vs_wake_word_fine_tune"
+         },
+         "data": {
+          "value": 0
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "number.set_value",
+         "target": {
+          "entity_id": "number.hey_homi_assistant_volume"
+         },
+         "data": {
+          "value": 100
+         },
+         "continue_on_error": true
+        },
+        {
+         "if": [
+          {
+           "condition": "state",
+           "entity_id": "light.hey_homi_screen",
+           "state": "on"
+          }
+         ],
+         "then": [
+          {
+           "action": "light.turn_on",
+           "target": {
+            "entity_id": "light.hey_homi_screen"
+           },
+           "data": {
+            "brightness": 225
+           }
+          }
+         ],
+         "continue_on_error": true
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "tablet2_wieder_da"
+      }
+     ],
+     "sequence": [
+      {
+       "if": [
+        {
+         "condition": "state",
+         "entity_id": "input_boolean.homi_ruhemodus",
+         "state": "on"
+        }
+       ],
+       "then": [
+        {
+         "action": "select.select_option",
+         "target": {
+          "entity_id": "select.homi_schlafzimmer_assistent"
+         },
+         "data": {
+          "option": "Homi Nacht"
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "select.select_option",
+         "target": {
+          "entity_id": "select.homi_schlafzimmer_aktivierungswort_2"
+         },
+         "data": {
+          "option": "no_wake_word"
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "number.set_value",
+         "target": {
+          "entity_id": "number.homi_schlafzimmer_vs_wake_word_fine_tune"
+         },
+         "data": {
+          "value": -2
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "number.set_value",
+         "target": {
+          "entity_id": "number.homi_schlafzimmer_assistant_volume"
+         },
+         "data": {
+          "value": 40
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "switch.turn_off",
+         "target": {
+          "entity_id": "switch.homi_schlafzimmer_vs_chimes"
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "light.turn_off",
+         "target": {
+          "entity_id": "light.homi_schlafzimmer_screen"
+         },
+         "continue_on_error": true
+        }
+       ],
+       "else": [
+        {
+         "action": "select.select_option",
+         "target": {
+          "entity_id": "select.homi_schlafzimmer_assistent"
+         },
+         "data": {
+          "option": "Homi"
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "number.set_value",
+         "target": {
+          "entity_id": "number.homi_schlafzimmer_vs_wake_word_fine_tune"
+         },
+         "data": {
+          "value": 0
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "number.set_value",
+         "target": {
+          "entity_id": "number.homi_schlafzimmer_assistant_volume"
+         },
+         "data": {
+          "value": 80
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "switch.turn_on",
+         "target": {
+          "entity_id": "switch.homi_schlafzimmer_vs_chimes"
+         },
+         "continue_on_error": true
+        },
+        {
+         "action": "light.turn_on",
+         "target": {
+          "entity_id": "light.homi_schlafzimmer_screen"
+         },
+         "data": {
+          "brightness": 120
+         },
+         "continue_on_error": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "mode": "queued"
+}

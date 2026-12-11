@@ -1,0 +1,6 @@
+negative/stimme_001_0001.wav
+negative/stimme_001_0002.wav
+negative/stimme_001_0003.wav
+positive/stimme_001_0001.wav
+positive/stimme_001_0002.wav
+positive/stimme_001_0003.wav

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entwurf: Homi fährt auf Saugi</title>
+<style>
+:root { color-scheme: dark; --o-accent: #65cfcb; --o-line: rgba(101,207,203,.25); --o-core: #14323a; }
+body { margin: 0; min-height: 100vh; background: #101e28; color: #e4f3f2; font: 16px/1.4 system-ui, sans-serif; display: grid; place-items: center; }
+main { width: min(94vw, 440px); text-align: center; }
+h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; } p { color: #8fb0b3; margin: 0 0 14px; font-size: 14px; }
+.card { aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; border-radius: 50%;
+  background: radial-gradient(circle, var(--o-core) 0 34%, var(--o-line) 34% 34.4%, transparent 34.4% 54%, var(--o-line) 54% 54.3%, transparent 54.3%); }
+.feld { width: clamp(104px, 51%, 224px); overflow: visible; }
+.switch { display: inline-flex; gap: 6px; margin-top: 14px; padding: 4px; border: 1px solid var(--o-line); border-radius: 999px; }
+.switch button { font: 500 14px system-ui; color: #e4f3f2; background: transparent; border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+.switch button[aria-pressed="true"] { background: var(--o-accent); color: #03161a; font-weight: 700; }
+
+.ellipsis:has(.homi) { overflow: visible; }
+.homi { display: block; width: 100%; height: auto; overflow: visible; }
+.homi .body, .homi .eyes, .homi .mouth, .homi .waves path, .homi .z, .homi .dust circle, .homi .pupils,
+.homi .reaction-body, .homi .notes text, .homi .brise path { transform-box: fill-box; transform-origin: center; }
+.homi .lids, .homi .brows, .homi .z, .homi .dust, .homi .mouth-flat, .homi .mouth-o,
+.homi .bulb, .homi .moon, .homi .notes, .homi .brise, .homi .face-delight, .homi .face-yawn,
+.homi .scarf, .homi .umbrella, .homi .glasses, .homi .chef-hat, .homi .towel, .homi .bubbles,
+.homi .helmet, .homi .wrench, .homi .headset, .homi .office-glasses, .homi .keyboard { opacity: 0; }
+.homi.raum-kueche .chef-hat,
+.homi.raum-bad .towel, .homi.raum-bad .bubbles, .homi.raum-werkstatt .helmet, .homi.raum-werkstatt .wrench,
+.homi.raum-technik .headset, .homi.raum-buero .office-glasses, .homi.tippt .keyboard { opacity: 1; }
+.homi .print-progress { display: none; }
+.homi.raum-werkstatt.druckt .wrench { opacity: 0; }
+.homi.druckt .pupils { transform: translateX(3px); }
+.homi.druckt .eyes { transform: scale(1.12); }
+.homi.druckt .mouth-smile { opacity: 0; }
+.homi.druckt .mouth-o { opacity: 1; }
+.homi.druck-detail.druckt .print-progress { display: block; }
+.homi.druckt .print-spark { animation: h-zeichen 2.8s ease-in-out infinite; }
+.homi.druck-fertig .face-default { opacity: 0; }
+.homi.druck-fertig .face-delight { opacity: 1; }
+.homi-frame { position: relative; width: 100%; aspect-ratio: 1; }
+.homi-print-confetti { position: absolute; inset: 0; width: 100%; overflow: visible; pointer-events: none;
+    animation: h-druckjubel 1.5s ease-out both; }
+.homi-frame:not(.druck-detail) .homi-print-confetti .extra { display: none; }
+@keyframes h-druckjubel {
+    0% { opacity: 0; transform: translateY(3px) scale(.8); }
+    22% { opacity: 1; transform: translateY(-4px) scale(1); }
+    65% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-9px) scale(1.04); }
+}
+.homi.raum-homi { transform: translateY(7%); }
+.homi .popcorn, .homi .tv-reflection, .homi .sleep-mask, .homi .sleep-sky, .homi .z3 { display: none; }
+.homi.raum-wohnzimmer .popcorn, .homi.raum-wohnzimmer.fernsehen .tv-reflection,
+.homi.raum-schlafzimmer .sleep-mask, .homi.raum-schlafzimmer:not(.schlaf) .sleep-sky,
+.homi.raum-schlafzimmer.schlaf .z3 { display: inline; }
+.homi.raum-wohnzimmer .mouth { transform: translateY(-6px) scale(.8); }
+.homi.raum-wohnzimmer.fernsehen .eyes { transform: scale(1.13); }
+.homi.raum-wohnzimmer.fernsehen .tv-reflection { opacity: .24; filter: blur(2.5px); animation: h-tv 3.8s ease-in-out infinite; }
+.homi .popcorn-hop { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.homi.raum-wohnzimmer.fernsehen .popcorn-hop { animation: h-popcorn 5.2s ease-in-out infinite; }
+.homi.raum-schlafzimmer .sleep-sky { animation: h-schweben 4.8s ease-in-out infinite; }
+.homi.tippt .eyes { transform: scaleY(.88); }
+.homi.tippt .pupils { transform: translateY(2px); }
+.homi.tippt .keys-left { animation: h-taste .9s ease-in-out infinite; }
+.homi.tippt .keys-right { animation: h-taste .9s ease-in-out .45s infinite; }
+.homi.raum-bad .bubbles circle { animation: h-blase 3.2s ease-in-out infinite; }
+.homi.raum-bad .bubbles circle:nth-child(2) { animation-delay: .6s; }
+.homi.raum-bad .bubbles circle:nth-child(3) { animation-delay: 1.2s; }
+.homi.raum-homi.saugen .pupils { transform: translate(-3px, 2px); }
+.homi.ruhe .body { animation: h-atmen 4.5s ease-in-out infinite; }
+.homi.ruhe .eyes { animation: h-blinzeln 5.5s infinite; }
+.homi.ruhe .waves path { opacity: .25; }
+.homi.aktiv .body { animation: h-atmen 3.5s ease-in-out infinite; }
+.homi.aktiv .waves path:nth-child(1) { animation: h-funk 1.6s ease-out infinite; }
+.homi.aktiv .waves path:nth-child(2) { animation: h-funk 1.6s ease-out .3s infinite; }
+.homi.aktiv .pupils { animation: h-schauen 6s ease-in-out infinite; }
+.homi.aktiv .eyes { animation: h-blinzeln 4.5s infinite 1s; }
+/* Fester Drehpunkt des Saug-Wackelns, unabhängig von den Zubehörgrenzen. */
+.homi.saugen .body {
+    transform-box: view-box;
+    transform-origin: 39.29px 51.08px;
+    animation: h-wackeln .9s ease-in-out infinite;
+}
+.homi.saugen .dust { opacity: 1; }
+.homi.saugen .dust circle:nth-child(1) { animation: h-staub 1.4s ease-out infinite; }
+.homi.saugen .dust circle:nth-child(2) { animation: h-staub 1.4s ease-out .45s infinite; }
+.homi.saugen .dust circle:nth-child(3) { animation: h-staub 1.4s ease-out .9s infinite; }
+.homi.saugen .waves path { animation: h-funk 1.2s ease-out infinite; }
+.homi.schlaf .body { animation: h-atmen 6s ease-in-out infinite; }
+.homi.schlaf .eyes, .homi.schlaf .mouth-smile, .homi.schlaf .waves path { opacity: 0; }
+.homi.schlaf .lids { opacity: 1; }
+.homi.schlaf .mouth-o { opacity: 1; animation: h-schnarch 6s ease-in-out infinite; }
+.homi.schlaf .z { animation: h-zett 4s ease-out infinite; }
+.homi.schlaf .z.z2 { animation-delay: 2s; }
+.homi.raum-schlafzimmer.schlaf .sleep-mask { transform: translateY(13px); }
+.homi.raum-schlafzimmer.schlaf .lids { opacity: 0; }
+.homi.raum-schlafzimmer.schlaf .mouth-o { animation: none; transform: scale(.82, .44); }
+.homi.raum-schlafzimmer.schlaf .face-default, .homi.raum-schlafzimmer.schlaf .face-delight,
+.homi.raum-schlafzimmer.schlaf .face-yawn, .homi.raum-schlafzimmer.schlaf .reaction-body { animation: none; }
+.homi.raum-schlafzimmer.schlaf .z.z2 { animation-delay: -1.3s; }
+.homi.raum-schlafzimmer.schlaf .z.z3 { animation-delay: -2.6s; }
+.homi.hoeren .body { animation: h-atmen 2.4s ease-in-out infinite; }
+.homi.hoeren .eyes { transform: scale(1.18); }
+.homi.hoeren .waves path:nth-child(1) { animation: h-hoer 1s ease-in-out infinite; }
+.homi.hoeren .waves path:nth-child(2) { animation: h-hoer 1s ease-in-out .2s infinite; }
+.homi.hoeren .mouth-smile { opacity: 0; }
+.homi.hoeren .mouth-o { opacity: 1; }
+.homi .denk { opacity: 0; }
+.homi .denk circle { transform-box: fill-box; transform-origin: center; }
+.homi.stimme .sleep-mask, .homi.stimme .z, .homi.stimme .lids, .homi.stimme .warn,
+.homi.stimme .brows, .homi.stimme .mouth-flat, .homi.stimme .notes { opacity: 0; display: none; }
+.homi.stimme .eyes { opacity: 1; }
+.homi.denkt .body { animation: h-atmen 3s ease-in-out infinite; }
+.homi.denkt .pupils { transform: translate(2px, -3px); }
+.homi.denkt .mouth-smile { opacity: 0; }
+.homi.denkt .mouth-flat { opacity: 1; display: inline; }
+.homi.denkt .denk { opacity: 1; }
+.homi.denkt .denk circle { animation: h-denk 1.2s ease-in-out infinite both; }
+.homi.denkt .denk circle:nth-child(2) { animation-delay: .2s; }
+.homi.denkt .denk circle:nth-child(3) { animation-delay: .4s; }
+.homi.spricht .body { animation: h-atmen 2.8s ease-in-out infinite; }
+.homi.spricht .mouth-smile { opacity: 0; }
+.homi.spricht .mouth-o { opacity: 1; animation: h-sprechen .32s ease-in-out infinite alternate; }
+.homi.spricht .waves path:nth-child(1) { animation: h-funk 1s ease-out infinite; }
+.homi.spricht .waves path:nth-child(2) { animation: h-funk 1s ease-out .25s infinite; }
+.homi.sorge .body { animation: h-zucken 3s ease-in-out infinite; }
+.homi.sorge .brows, .homi.sorge .mouth-flat { opacity: 1; }
+.homi.sorge .mouth-smile, .homi.sorge .waves path { opacity: 0; }
+.homi.sorge .warn { animation: h-warn 1.6s ease-in-out infinite; }
+.homi.schal .scarf, .homi.schirm .umbrella, .homi.sonnenbrille .glasses,
+.homi.birne .bulb, .homi.musik .notes, .homi.musik-start .notes { opacity: 1; }
+.homi .bulb {
+    --bulb-fill: var(--homi-bulb-fill, #ffd26e);
+    --bulb-glow: var(--homi-bulb-glow, #ffce71);
+    --bulb-stroke: var(--homi-bulb-stroke, #e3a650);
+    --bulb-level: var(--homi-bulb-level, 0);
+}
+.homi .bulb-light { fill: #a4b5bc; stroke: #728b95; transition: fill .4s ease, stroke .4s ease; }
+.homi .bulb-glow { fill: var(--bulb-glow); opacity: var(--bulb-level); filter: blur(2px); transition: fill .4s ease, opacity .4s ease; }
+.homi.birne-an .bulb-light, .homi.licht-an .bulb-light { fill: var(--bulb-fill); stroke: var(--bulb-stroke); }
+.homi.birne-an .bulb { opacity: calc(.4 + .6 * var(--bulb-level)); }
+.homi.licht-an.birne-an .bulb { animation: h-birnenfarbe 1.8s linear; }
+.homi.licht-an:not(.birne-an) .bulb-glow { opacity: .8; }
+.homi.licht-an .reaction-body { animation: h-huepfen .85s ease-in-out both; }
+.homi.licht-an:not(.birne-an) .bulb, .homi.licht-aus .moon { animation: h-zeichen 1.8s ease-in-out both; }
+.homi.licht-an .face-delight, .homi.licht-aus .face-yawn { animation: h-zeichen 1.8s ease-in-out both; }
+.homi.licht-an .face-default, .homi.licht-aus .face-default { animation: h-gesicht 1.8s ease-in-out both; }
+.homi.brise .brise { opacity: .9; }
+.homi.brise .brise path { animation: h-brise 2.6s ease-in-out infinite both; }
+.homi.brise .brise path:nth-child(2) { animation-delay: .5s; }
+.homi.brise .brise path:nth-child(3) { animation-delay: 1s; }
+.homi.musik .notes text { animation: h-noten 2.4s ease-out infinite both; }
+.homi.musik .notes text:nth-child(2) { animation-delay: 1.2s; }
+.homi.raum-schlafzimmer.schlaf.musik .notes { transform: translate(-26px, -10px); }
+.homi.musik-start .notes text { animation: h-noten 1.6s ease-out both; }
+.homi.musik-start .notes text:nth-child(2) { animation-delay: .35s; }
+@keyframes h-atmen { 0%,100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-2px) scaleY(1.02); } }
+@keyframes h-blinzeln { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes h-funk { 0% { opacity: 0; transform: translate(-3px,3px) scale(.7); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(3px,-3px) scale(1.15); } }
+@keyframes h-schauen { 0%,20%,100% { transform: translateX(0); } 30%,50% { transform: translateX(2.5px); } 60%,80% { transform: translateX(-2.5px); } }
+@keyframes h-wackeln { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-1px); } }
+@keyframes h-staub { 0% { opacity: .8; transform: translate(0,0) scale(.5); } 100% { opacity: 0; transform: translate(-14px,-6px) scale(1.4); } }
+@keyframes h-zett { 0% { opacity: 0; transform: translate(0,0) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(10px,-22px) scale(1.2); } }
+@keyframes h-schnarch { 0%,100% { transform: scale(.8); } 50% { transform: scale(1.15); } }
+@keyframes h-hoer { 0%,100% { opacity: .35; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.2); } }
+@keyframes h-denk { 0%,100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.1); } }
+@keyframes h-sprechen { from { transform: scale(1.1, .35); } to { transform: scale(1.25, 1.25); } }
+@keyframes h-zucken { 0%,86%,100% { transform: translateX(0); } 89% { transform: translateX(-2px); } 92% { transform: translateX(2px); } 95% { transform: translateX(-1px); } }
+@keyframes h-warn { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes h-huepfen { 0%,100% { transform: translateY(0); } 38% { transform: translateY(-10px); } 72% { transform: translateY(2px); } }
+@keyframes h-birnenfarbe {
+    from, to {
+        --bulb-fill: var(--homi-reaction-fill, var(--homi-bulb-fill, #ffd26e));
+        --bulb-glow: var(--homi-reaction-glow, var(--homi-bulb-glow, #ffce71));
+        --bulb-stroke: var(--homi-reaction-stroke, var(--homi-bulb-stroke, #e3a650));
+        --bulb-level: var(--homi-reaction-level, var(--homi-bulb-level, 0));
+    }
+}
+@keyframes h-zeichen { 0%,100% { opacity: 0; } 12%,72% { opacity: 1; } }
+@keyframes h-gesicht { 0%,100% { opacity: 1; } 12%,72% { opacity: 0; } }
+@keyframes h-brise { 0%,100% { opacity: .25; transform: translateX(-2px); } 50% { opacity: 1; transform: translateX(3px); } }
+@keyframes h-noten { 0% { opacity: 0; transform: translateY(6px); } 24% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
+@keyframes h-tv {
+    0%,100% { opacity: .24; } 18%,73% { opacity: .17; } 40%,83% { opacity: .36; } 54% { opacity: .22; }
+}
+@keyframes h-popcorn {
+    0%,36%,100% { opacity: 0; transform: translate(0,0) rotate(0); }
+    39%,46% { opacity: 1; }
+    44% { transform: translate(9px,-10px) rotate(18deg); }
+    53% { opacity: 0; transform: translate(11px,3px) rotate(38deg); }
+}
+@keyframes h-schweben { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes h-taste { 0%,60%,100% { opacity: 1; transform: translateY(0); } 28% { opacity: .55; transform: translateY(1.5px); } }
+@keyframes h-blase { 0%,100% { opacity: .9; transform: translateY(1px); } 55% { opacity: .55; transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) {
+    .homi * { animation: none !important; }
+    .homi-print-confetti { display: none; animation: none; }
+    .homi .bulb-light, .homi .bulb-glow { transition: none; }
+    .homi.licht-an.birne-an .bulb { animation: h-birnenfarbe 1.8s linear !important; }
+    .homi.raum-homi.schlaf .z, .homi.raum-homi.sorge .warn { opacity: 1; }
+    .homi.licht-an:not(.birne-an) .bulb, .homi.licht-aus .moon, .homi.musik-start .notes text {
+        animation: h-zeichen 1.8s ease-in-out both !important;
+    }
+}
+
+.ride-stage { position: relative; width: 100%; aspect-ratio: 1; }
+.ride-floor { position: absolute; left: -30%; right: -30%; top: 95%; height: 2px; background: var(--o-line); border-radius: 2px; }
+.ride-rig { position: absolute; left: 50%; top: 8%; width: 110%; transform: translateX(-50%); animation: ride-fahren 9s ease-in-out infinite; }
+.ride-wenden { animation: ride-wenden 9s step-end infinite; }
+.ride-homi { position: relative; z-index: 1; width: 60%; margin-left: 5%; }
+.ride-homi .homi .dust { display: none; }
+.ride-robot { position: relative; display: block; width: 100%; height: auto; overflow: visible; margin-top: -15.8%; }
+.ride-rad { animation: ride-drehen .6s linear infinite; transform-box: fill-box; transform-origin: center; }
+.ride-buerste { animation: ride-drehen .35s linear infinite; transform-box: fill-box; transform-origin: 0 50%; }
+.ride-laser { animation: ride-blinken 1.2s ease-in-out infinite; }
+.ride-dust circle { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ride-staub 1.1s ease-out infinite; }
+.ride-dust circle:nth-child(2) { animation-delay: .35s; }
+.ride-dust circle:nth-child(3) { animation-delay: .7s; }
+@keyframes ride-fahren { 0%,100% { transform: translateX(-72%); } 50% { transform: translateX(-28%); } }
+@keyframes ride-wenden { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+@keyframes ride-drehen { to { transform: rotate(360deg); } }
+@keyframes ride-blinken { 50% { opacity: .25; } }
+@keyframes ride-staub { 0% { opacity: .8; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(-10px,-5px) scale(.3); } }
+@media (prefers-reduced-motion: reduce) { .ride-stage * { animation: none !important; } }
+</style></head><body><main>
+<h1>Homi fährt auf Saugi</h1><p>Wie auf der Geräteseite, solange ein Sauger saugt. Homi ist die normale Figur.</p>
+<div class="card"><div class="feld"><div class="ride-stage"><div class="ride-floor"></div><div class="ride-rig"><div class="ride-wenden"><div class="ride-homi"><svg viewBox="0 0 96 96" class="homi saugen" role="img" aria-label="Homi" ><g class="print-progress" fill="none" stroke-linecap="round"><circle cx="87" cy="65" r="8" stroke="var(--o-line)" stroke-width="2.5"/><circle cx="87" cy="65" r="8" pathLength="100" transform="rotate(-90 87 65)" stroke="var(--o-accent)" stroke-width="2.5" stroke-dasharray="var(--homi-print-progress, 0) 100"/><path class="print-spark" d="M86 46v6m-3-3h6m4 5v4m-2-2h4" stroke="var(--o-accent)" stroke-width="1.5"/></g><g class="reaction-body"><g class="body"><g class="umbrella" fill="none" stroke="#174c69" stroke-width="1.8" stroke-linecap="round"><path d="M5 18v23q0 5 5 4"/><path d="M-11 20a16 16 0 0 1 32 0q-4-4-8 0-4-4-8 0-4-4-8 0-4-4-8 0Z" fill="#83d7ea"/></g><path d="M48 6v10" stroke="#0e9aa7" stroke-width="3" stroke-linecap="round"/><circle cx="48" cy="6" r="4" fill="#0e9aa7"/><g class="waves" fill="none" stroke="#0e9aa7" stroke-width="2.5" stroke-linecap="round"><path d="M60 4q6 4 0 10"/><path d="M66 0q10 7 0 18"/></g><path d="M14 44 L48 16 L82 44 Q86 48 82 50 L14 50 Q10 48 14 44 Z" fill="#0b6f78"/><rect x="18" y="42" width="60" height="48" rx="16" fill="#0e9aa7"/><ellipse class="tv-reflection" cx="48" cy="63" rx="22" ry="13" fill="#a3dcff"/><g class="face-default"><g class="brows" stroke="#04121a" stroke-width="2.5" stroke-linecap="round"><path d="M30 51l10 3"/><path d="M66 51l-10 3"/></g><g class="eyes"><ellipse cx="37" cy="62" rx="6" ry="7" fill="#04121a"/><ellipse cx="59" cy="62" rx="6" ry="7" fill="#04121a"/><g class="pupils"><circle cx="39" cy="60" r="2" fill="#fff"/><circle cx="61" cy="60" r="2" fill="#fff"/></g></g><g class="lids" stroke="#04121a" stroke-width="3" stroke-linecap="round" fill="none"><path d="M31 63q6 4 12 0"/><path d="M53 63q6 4 12 0"/></g><path class="mouth mouth-smile" d="M41 75q7 6 14 0" stroke="#04121a" stroke-width="3" fill="none" stroke-linecap="round"/><path class="mouth mouth-flat" d="M42 78q6 -3 12 0" stroke="#04121a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse class="mouth mouth-o" cx="48" cy="77" rx="3.2" ry="3.6" fill="#04121a"/></g><g class="face-delight" fill="#04121a"><path d="M31 62q6-8 12 0m10 0q6-8 12 0" fill="none" stroke="#04121a" stroke-width="3" stroke-linecap="round"/><path class="mouth" d="M40 74q8 3 16 0c-1 10-15 10-16 0Z"/></g><g class="face-yawn" fill="#04121a"><path d="M31 62q6 5 12 0m10 0q6 5 12 0" fill="none" stroke="#04121a" stroke-width="3" stroke-linecap="round"/><ellipse class="mouth" cx="48" cy="76" rx="5" ry="6"/></g><circle cx="28" cy="73" r="4" fill="#f4a3a3"/><circle cx="68" cy="73" r="4" fill="#f4a3a3"/><g class="glasses" fill="#12323d" stroke="#d4f4f3" stroke-width="1.5"><path d="M41 59q7-4 14 0m-26-1-5-3m43 3 5-3" fill="none" stroke="#12323d" stroke-width="2"/><rect x="28" y="55" width="17" height="13" rx="4"/><rect x="51" y="55" width="17" height="13" rx="4"/><path d="m31 62 4-4m19 4 4-4" stroke="#7eaeb5" stroke-linecap="round"/></g><g class="scarf" fill="#f2b25c" stroke="#b87738" stroke-width="1.4" stroke-linejoin="round"><path d="M61 84q5-2 10 0l6 14-7 3Z"/><path d="M19 81q28 3 58-2l-1 8q-28 7-56 2Z"/><path d="m28 83 1 7m7-7 1 8m28-9 2 7" stroke="#ffe0a6"/></g><g class="popcorn"><g stroke="#e7b958" stroke-width=".8" stroke-linejoin="round"><path d="M38 81c-2-2 0-4 2-4 0-2 4-2 5 0 2-1 4 1 3 4Z" fill="#fff2bd"/><path d="M43 81c-1-2 1-4 3-4 0-2 4-3 5 0 2-1 4 2 2 4Z" fill="#fffaf0"/><path d="M51 81c-1-2 1-4 3-3 1-2 4-2 4 0 2 0 3 2 1 3Z" fill="#ffe6a0"/><path class="popcorn-hop" d="M53 80c-2-1-1-3 1-3 0-2 3-2 4 0 2 0 2 3 0 3-1 2-4 2-5 0Z" fill="#fff2bd"/></g><path d="M36.5 81h23l-2.7 11q-.4 2-2.4 2H41.6q-2 0-2.4-2Z" fill="#fff4e8"/><path d="M38 81h4.5l1 13h-2q-1.9 0-2.3-2Zm7.8 0h4.4l-.3 13h-3.8Zm7.7 0H58l-1.2 11q-.4 2-2.3 2h-2Z" fill="#ef5b5e"/><path d="M36.5 81h23l-2.7 11q-.4 2-2.4 2H41.6q-2 0-2.4-2Z" fill="none" stroke="#a83b50" stroke-width="1"/><path d="M36.5 81h23" stroke="#fffaf0" stroke-width="1.4" stroke-linecap="round"/><path d="M30 85q3.5-4 7-2 3 2 2 4.5-1.5 3-5.5 2L30 88m36-3q-3.5-4-7-2-3 2-2 4.5 1.5 3 5.5 2L66 88" fill="#42b7bf" stroke="#0b6f78" stroke-width="1.2" stroke-linecap="round"/></g><g class="sleep-mask"><path d="M25 49h-4m50 0h4" stroke="#413769" stroke-width="2.6" stroke-linecap="round"/><path d="M32 42h32c5 0 8 3 8 7s-3 6-7 6h-8c-4 0-5-3-9-3s-5 3-9 3h-8c-4 0-7-2-7-6s3-7 8-7Z" fill="#8778c7" stroke="#413769" stroke-width="1.3"/><path d="M31 45h34" stroke="#b7a9ec" stroke-width="1.1" stroke-linecap="round"/><path d="M32 49q4 4 8 0m16 0q4 4 8 0" fill="none" stroke="#f1e8ff" stroke-width="1.3" stroke-linecap="round"/></g><g class="chef-hat" stroke="#9bb6bd" stroke-width="1.5" stroke-linejoin="round"><path d="M30 33l-2-9c-10-4-4-16 5-15 2-9 17-11 22-2 10-4 18 7 11 14l-2 12Z" fill="#f3f6f2"/><path d="M30 28q17-4 35-1l-1 6q-17-2-34 2Z" fill="#d7e9e9"/><path d="M37 18l2 7m10-9v8m9-7-1 7" fill="none" stroke-linecap="round"/></g><g class="towel" stroke="#82b8bc" stroke-width="1.4" stroke-linejoin="round"><path d="M11 45q5-18 25-26 13-5 26 6l5 8q-8-4-16-2Q28 33 24 48l-4 34-13-5Z" fill="#d2efea"/><path d="M14 49q3-11 9-16m-12 37 10 4m-11 0 10 4" fill="none" stroke-linecap="round"/></g><g class="helmet" stroke="#b87b2c" stroke-width="1.6" stroke-linejoin="round"><path d="M20 36c1-14 11-22 26-22s26 8 28 21l5 1v6H15v-6Z" fill="#ffc76c"/><path d="M39 32l2-19q6-3 12 0l2 19m-34 4h52" fill="none" stroke-linecap="round"/></g><g class="wrench" transform="translate(0 62) scale(.72)"><path d="M25 6a7 7 0 0 0-8 9L6 26l4 4 11-11a7 7 0 0 0 9-8l-4 4-4-1-1-4Z" fill="#b9ccd4" stroke="#3b6373" stroke-width="2" stroke-linejoin="round"/></g><g class="headset" stroke="#294550" stroke-width="3" stroke-linecap="round"><path d="M18 57v-6a30 30 0 0 1 60 0v8m0 8v4q0 7-10 7h-5" fill="none"/><rect x="13" y="52" width="9" height="16" rx="4" fill="#7ccad0"/><rect x="74" y="52" width="9" height="16" rx="4" fill="#7ccad0"/><path d="M61 78h5" stroke-width="5"/></g><g class="office-glasses" fill="none" stroke="#173e54" stroke-width="2.3" stroke-linecap="round"><rect x="27" y="55" width="19" height="14" rx="4"/><rect x="50" y="55" width="19" height="14" rx="4"/><path d="M46 60q2-2 4 0M27 58l-5-3m47 3 5-3"/></g><g class="keyboard"><rect x="29" y="85" width="38" height="10" rx="3" fill="#294550" stroke="#b9dcdf" stroke-width="1.2"/><path class="keys-left" d="M34 89h2m2 0h2m-5 3h6" stroke="#c3e9e8" stroke-width="1.3" stroke-linecap="round"/><path class="keys-right" d="M53 89h2m2 0h2m-5 3h6" stroke="#c3e9e8" stroke-width="1.3" stroke-linecap="round"/><path class="keys-left" d="M34 84q4-6 10 0" fill="#63c7cc" stroke="#0b6f78" stroke-width="1.2"/><path class="keys-right" d="M52 84q4-6 10 0" fill="#63c7cc" stroke="#0b6f78" stroke-width="1.2"/></g></g></g><g class="bubbles" fill="#c6f4f4" fill-opacity=".26" stroke="#70c8d2" stroke-width="1.4"><circle cx="82" cy="39" r="6"/><circle cx="88" cy="26" r="4"/><circle cx="76" cy="19" r="3"/></g><g class="dust" fill="#9fb2b8"><circle cx="16" cy="88" r="4"/><circle cx="22" cy="91" r="3"/><circle cx="12" cy="92" r="3.5"/></g><text class="z" x="74" y="34" font-weight="600" font-size="13" style="fill:var(--o-accent)">z</text><text class="z z2" x="80" y="26" font-weight="600" font-size="10" style="fill:var(--o-accent)">z</text><text class="z z3" x="84" y="20" font-weight="600" font-size="8" style="fill:var(--o-accent)">z</text><g class="sleep-sky" stroke="#b38154" stroke-width=".8" stroke-linejoin="round"><path d="M23 29l1.2 3.8L28 34l-3.8 1.2L23 39l-1.2-3.8L18 34l3.8-1.2Z" fill="#ffdc8a"/><path d="M78 35.5a5 5 0 0 1-5.5-6 5 5 0 1 0 5.5 6Z" fill="#ffcf79"/></g><circle class="warn" cx="84" cy="80" r="6" fill="#e0782f" opacity="0"/><g class="bulb"><circle class="bulb-glow" cx="48" cy="-14" r="13"/><path class="bulb-light" d="M45-7c0-2-4-4-4-8a7 7 0 1 1 14 0c0 4-4 6-4 8Z" stroke-width="1.5"/><path d="M45-5h6m-5 3h4" fill="none" stroke="#7f98a3" stroke-width="1.5" stroke-linecap="round"/></g><path class="moon" d="M29 2a9 9 0 0 1-9-10A9 9 0 1 0 29 2Z" fill="#ffcf79" stroke="#dc9b56" stroke-width="1.2"/><g class="brise" fill="none" stroke="#8fd3dc" stroke-width="2" stroke-linecap="round"><path d="M5 47q6-3 12 0"/><path d="M3 57q7-3 14 0"/><path d="M6 67q5-3 10 0"/></g><g class="denk" fill="#c6f4f4" stroke="#0e9aa7" stroke-width="1.4"><circle cx="74" cy="30" r="2.6"/><circle cx="81" cy="22" r="3.6"/><circle cx="89" cy="12" r="4.8"/></g><g class="notes" style="fill:var(--o-accent)" font-family="system-ui,sans-serif" font-weight="700"><text x="76" y="28" font-size="16">♪</text><text x="88" y="17" font-size="19">♫</text></g></svg></div><svg class="ride-robot" viewBox="0 0 120 46" aria-hidden="true"><ellipse cx="60" cy="43.5" rx="54" ry="2.5" fill="#000" opacity=".25"/><g class="ride-dust" fill="#9fb2b8"><circle cx="3" cy="38" r="3"/><circle cx="-1" cy="34" r="2"/><circle cx="5" cy="31" r="1.6"/></g><g class="ride-rad"><circle cx="60" cy="39" r="4" fill="#2b3237"/><path d="M60 36v6M57 39h6" stroke="#6b7a80" stroke-width="1"/></g><path d="M5 25q0-11 14-11h82q14 0 14 11v4q0 10-12 10H17q-12 0-12-10Z" fill="#eef2f3"/><path d="M5 29h110q0 10-12 10H17Q5 39 5 29Z" fill="#c9d3d6"/><path d="M14 16.5q4-2.5 9-2.5h74q5 0 9 2.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M6 22.5h108M95 22.5V38.8" stroke="#b7c3c7" stroke-width=".8" fill="none"/><rect x="100" y="25" width="10" height="3.5" rx="1.75" fill="#2f3a40"/><path d="M70 15v-4q0-2.5 3-2.5h12q3 0 3 2.5v4Z" fill="#eef2f3"/><rect x="70.6" y="11.2" width="16.8" height="1.8" fill="#2f3a40"/><circle class="ride-laser" cx="85" cy="12.1" r=".7" fill="#ff6b5b"/><g class="ride-buerste"><path d="M108 41l6-2M108 41l5 3M108 41l2-5" stroke="#8a9ca1" stroke-width="1.2" stroke-linecap="round"/></g></svg></div></div></div></div></div>
+<div class="switch" role="group" aria-label="Homi"><button type="button" aria-pressed="true" data-m="saugen">Saugt</button><button type="button" aria-pressed="false" data-m="spricht stimme">Homi spricht</button></div>
+</main><script>
+document.querySelectorAll('.switch button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelector('.ride-homi svg').setAttribute('class', 'homi ' + b.dataset.m);
+  document.querySelectorAll('.switch button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+}));
+</script></body></html>

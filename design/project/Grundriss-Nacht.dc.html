@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Entwurf F Homi Grundriss</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; padding: 36px 40px; background: {{bg}}; font-family: 'Bricolage Grotesque', system-ui, sans-serif; color: {{ink}}; display: flex; gap: 36px">
+<div style="width: 250px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 96px; font-weight: 500; line-height: 0.9; letter-spacing: -3px">{{uhr}}</span>
+<span style="font-size: 19px; color: {{soft}}; margin-top: 8px">Sonntag, 6. Dezember</span>
+<span style="font-size: 19px; color: {{soft}}">1 Grad, teils bewölkt</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<button style="height: 60px; border-radius: 30px; border: 2px solid {{ink}}; background: transparent; color: {{ink}}; font-size: 18px; font-weight: 500; text-align: left; padding: 0 24px">Gute Nacht</button>
+<button style="height: 60px; border-radius: 30px; border: 2px solid {{ink}}; background: transparent; color: {{ink}}; font-size: 18px; font-weight: 500; text-align: left; padding: 0 24px">Alles aus</button>
+<button style="height: 60px; border-radius: 30px; border: 2px solid {{ink}}; background: transparent; color: {{ink}}; font-size: 18px; font-weight: 500; text-align: left; padding: 0 24px">Saugen</button>
+</div>
+</div>
+<div style="flex-grow: 1; display: flex; align-items: center; justify-content: center">
+<svg width="660" height="700" viewBox="0 0 660 700" role="img" aria-label="Grundriss der Wohnung mit Geräten">
+<!-- Räume -->
+<g>
+<rect x="10" y="10" width="420" height="300" fill="{{lit}}"></rect>
+<rect x="430" y="10" width="220" height="180" fill="{{room}}"></rect>
+<rect x="430" y="190" width="220" height="120" fill="{{room}}"></rect>
+<rect x="10" y="310" width="640" height="80" fill="{{hall}}"></rect>
+<rect x="10" y="390" width="300" height="300" fill="{{lit}}"></rect>
+<rect x="310" y="390" width="200" height="300" fill="{{lit}}"></rect>
+<rect x="510" y="390" width="140" height="160" fill="{{room}}"></rect>
+<rect x="510" y="550" width="140" height="140" fill="{{room}}"></rect>
+</g>
+<!-- Lichtkegel der Deckenlampen -->
+<g fill="{{glow}}">
+<circle cx="150" cy="150" r="64"></circle>
+<circle cx="300" cy="150" r="64"></circle>
+<circle cx="160" cy="470" r="70"></circle>
+<circle cx="350" cy="560" r="46"></circle>
+<circle cx="420" cy="620" r="46"></circle>
+<circle cx="470" cy="540" r="46"></circle>
+</g>
+<!-- Möbel, Draufsicht -->
+<g fill="none" stroke="{{furnLit}}" stroke-width="2" stroke-linejoin="round">
+<rect x="64" y="236" width="220" height="56" rx="8"></rect>
+<path d="M80 236v40h188v-40"></path>
+<rect x="128" y="176" width="110" height="44" rx="6"></rect>
+<rect x="296" y="20" width="112" height="14" rx="3"></rect>
+<rect x="70" y="520" width="170" height="160" rx="6"></rect>
+<rect x="84" y="640" width="64" height="30" rx="8"></rect>
+<rect x="162" y="640" width="64" height="30" rx="8"></rect>
+<path d="M70 620h170"></path>
+<rect x="26" y="636" width="36" height="40" rx="4"></rect>
+<rect x="248" y="636" width="36" height="40" rx="4"></rect>
+<rect x="324" y="400" width="172" height="46" rx="4"></rect>
+<circle cx="410" cy="476" r="18"></circle>
+</g>
+<g fill="none" stroke="{{furn}}" stroke-width="2" stroke-linejoin="round">
+<rect x="600" y="20" width="40" height="160" rx="3"></rect>
+<circle cx="620" cy="52" r="9"></circle>
+<circle cx="620" cy="82" r="9"></circle>
+<rect x="606" y="118" width="28" height="34" rx="6"></rect>
+<rect x="588" y="200" width="52" height="100" rx="20"></rect>
+<rect x="440" y="198" width="34" height="40" rx="14"></rect>
+<rect x="520" y="512" width="120" height="30" rx="3"></rect>
+<rect x="606" y="606" width="34" height="74" rx="3"></rect>
+<path d="M612 620h22M612 636h22M612 652h22"></path>
+</g>
+<!-- Wände -->
+<g fill="none" stroke="{{wall}}" stroke-width="6" stroke-linejoin="round" stroke-linecap="square">
+<rect x="10" y="10" width="640" height="680"></rect>
+<path d="M430 10v70M430 140v170"></path>
+<path d="M430 190h220"></path>
+<path d="M10 310h310M390 310h110M560 310h90"></path>
+<path d="M10 390h100M180 390h200M440 390h105M605 390h45"></path>
+<path d="M310 390v300M510 390v300"></path>
+<path d="M510 550h50M610 550h40"></path>
+</g>
+<!-- Türen mit Anschlag -->
+<g fill="none" stroke="{{wall}}" stroke-width="1.5" opacity="0.7">
+<path d="M390 310V240A70 70 0 0 0 320 310"></path>
+<path d="M500 310V250A60 60 0 0 1 560 310"></path>
+<path d="M110 390v-70A70 70 0 0 1 180 390"></path>
+<path d="M380 390v-60A60 60 0 0 1 440 390"></path>
+<path d="M545 390v-60A60 60 0 0 1 605 390"></path>
+<path d="M430 80h60A60 60 0 0 1 430 140"></path>
+<path d="M560 550v50A50 50 0 0 0 610 550"></path>
+</g>
+<!-- Raumnamen -->
+<g font-family="Bricolage Grotesque, sans-serif">
+<text x="36" y="52" font-size="24" font-weight="700" fill="{{litInk}}">Wohnzimmer</text>
+<text x="456" y="46" font-size="20" font-weight="700" fill="{{ink}}">Küche</text>
+<text x="490" y="226" font-size="20" font-weight="700" fill="{{ink}}">Bad</text>
+<text x="36" y="430" font-size="24" font-weight="700" fill="{{litInk}}">Schlafzimmer</text>
+<text x="326" y="674" font-size="22" font-weight="700" fill="{{litInk}}">Büro</text>
+<text x="528" y="422" font-size="17" font-weight="700" fill="{{ink}}">Werkstatt</text>
+<text x="528" y="582" font-size="17" font-weight="700" fill="{{ink}}">Technik</text>
+</g>
+<!-- Geräte: an = Homi-Türkis, aus = hohl, Problem = orange -->
+<g stroke-width="3">
+<circle cx="352" cy="52" r="11" fill="{{on}}" stroke="{{onRing}}"></circle>
+<circle cx="150" cy="150" r="9" fill="{{on}}" stroke="{{onRing}}"></circle>
+<circle cx="300" cy="150" r="9" fill="{{on}}" stroke="{{onRing}}"></circle>
+<circle cx="470" cy="160" r="11" fill="{{offFill}}" stroke="{{offRing}}"></circle>
+<circle cx="490" cy="280" r="11" fill="{{offFill}}" stroke="{{offRing}}"></circle>
+<circle cx="160" cy="470" r="9" fill="{{on}}" stroke="{{onRing}}"></circle>
+<circle cx="44" cy="610" r="10" fill="{{offFill}}" stroke="{{offRing}}"></circle>
+<circle cx="350" cy="560" r="9" fill="{{on}}" stroke="{{onRing}}"></circle>
+<circle cx="420" cy="620" r="9" fill="{{on}}" stroke="{{onRing}}"></circle>
+<circle cx="470" cy="540" r="9" fill="{{on}}" stroke="{{onRing}}"></circle>
+<circle cx="470" cy="620" r="9" fill="{{offFill}}" stroke="{{offRing}}"></circle>
+<circle cx="626" cy="452" r="11" fill="#e0782f" stroke="{{onRing}}"></circle>
+<circle cx="560" cy="640" r="11" fill="{{on}}" stroke="{{onRing}}"></circle>
+</g>
+<!-- Homi im Flur -->
+<g transform="translate(296 306) scale(0.86)">
+<path d="M48 6v10" stroke="#0e9aa7" stroke-width="3" stroke-linecap="round"></path>
+<circle cx="48" cy="6" r="4" fill="#0e9aa7"></circle>
+<path d="M14 44 L48 16 L82 44 Q86 48 82 50 L14 50 Q10 48 14 44 Z" fill="#0b6f78"></path>
+<rect x="18" y="42" width="60" height="48" rx="16" fill="#0e9aa7"></rect>
+<ellipse cx="37" cy="62" rx="6" ry="7" fill="#04121a"></ellipse>
+<ellipse cx="59" cy="62" rx="6" ry="7" fill="#04121a"></ellipse>
+<circle cx="39" cy="60" r="2" fill="#fff"></circle>
+<circle cx="61" cy="60" r="2" fill="#fff"></circle>
+<path d="M41 75q7 6 14 0" stroke="#04121a" stroke-width="3" fill="none" stroke-linecap="round"></path>
+</g>
+</svg>
+</div>
+<div style="width: 250px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 26px; font-weight: 700">Gerade an</h2>
+<div style="display: flex; flex-direction: column; gap: 2px; font-size: 18px">
+<div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1.5px solid {{rule}}"><span>Fernsi</span><span style="color: {{soft}}">Wohnzimmer</span></div>
+<div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1.5px solid {{rule}}"><span>Decke 1 und 2</span><span style="color: {{soft}}">28 %</span></div>
+<div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1.5px solid {{rule}}"><span>Schlafzimmer</span><span style="color: {{soft}}">100 %</span></div>
+<div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1.5px solid {{rule}}"><span>Büro</span><span style="color: {{soft}}">3 Lampen</span></div>
+</div>
+<span style="font-size: 16px; color: {{soft}}">Punkt im Plan antippen schaltet das Gerät.</span>
+</div>
+<button style="height: 120px; border-radius: 28px; border: 0; background: #0e9aa7; color: #ffffff; font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 14px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>Homi, hör zu</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"modus":{"editor":"select","default":"Nacht","options":["Tag","Nacht"]},"$preview":{"width":1280,"height":800}}'>
+const MODES = {
+  Tag:   { bg: '#e6ecee', ink: '#173640', soft: '#56707a', wall: '#173640', room: '#f7f9f9', lit: '#fbefc9', glow: '#ffe08a', hall: '#dce4e7', furn: '#9fb2b8', furnLit: '#c2a865', rule: '#c4d0d4', litInk: '#173640', on: '#0e9aa7', onRing: '#ffffff', offFill: '#ffffff', offRing: '#8aa0a8', uhr: '14:30' },
+  Nacht: { bg: '#0e2328', ink: '#e9f0ee', soft: '#8ea7ab', wall: '#6d969b', room: '#163a42', lit: '#4a4128', glow: '#7a6530', hall: '#0b1d21', furn: '#3f6a70', furnLit: '#9c8447', rule: '#24434a', litInk: '#f6e7bd', on: '#27c0cb', onRing: '#0e2328', offFill: '#0e2328', offRing: '#5d8389', uhr: '22:45' }
+};
+class Component extends DCLogic {
+  renderVals() {
+    return MODES[this.props.modus] ?? MODES.Tag;
+  }
+}
+</script>
+</body>
+</html>

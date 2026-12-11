@@ -1,0 +1,105 @@
+# Entwurf für automations.yaml. Alle fünf Platzhalter ersetzen.
+# Die beiden Anwesenheitssensoren stammen aus dem Entwurf zu #62.
+- id: entwurf_63_mikrofone_nach_anwesenheit
+  alias: Tablet-Mikrofone nach Anwesenheit schalten
+  mode: restart
+  triggers:
+    - trigger: state
+      entity_id: &anwesenheit
+        - binary_sensor.platzhalter_anwesenheit_a
+        - binary_sensor.platzhalter_anwesenheit_b
+      to: null
+    - trigger: homeassistant
+      event: start
+    - trigger: state
+      entity_id: &mikrofone
+        - switch.platzhalter_tablet_a_vs_mute
+        - switch.platzhalter_tablet_b_vs_mute
+      from: ["unknown", "unavailable"]
+      to: ["on", "off"]
+  variables:
+    anwesenheit: *anwesenheit
+    mikrofone: *mikrofone
+  actions:
+    - variables:
+        belegung: "{{ [states(anwesenheit[0]), states(anwesenheit[1])] }}"
+        soll_stumm: "{{ belegung == ['off', 'off'] }}"
+        schaltbare_mikrofone: >-
+          {% set vorher = 'off' if soll_stumm else 'on' %}
+          {{ mikrofone | select('is_state', vorher) | list
+             if soll_stumm or 'on' in belegung else [] }}
+    - condition: template
+      value_template: "{{ schaltbare_mikrofone | count > 0 }}"
+    - action: "{{ 'switch.turn_on' if soll_stumm else 'switch.turn_off' }}"
+      target:
+        entity_id: "{{ schaltbare_mikrofone }}"
+
+# Auf derselben lokalen To-do-Liste die bisherige Start-Mitschrift ersetzen,
+# damit derselbe Start nur einen Eintrag erzeugt.
+# https://kiosksatellite.com/docs/events/#voice-satellite
+- id: entwurf_63_mitschrift_start
+  alias: Aktivierungswort in der Mitschrift erfassen
+  mode: queued
+  triggers:
+    - trigger: event
+      event_type: esphome.kiosk_satellite_voice
+      event_data:
+        event_type: started
+        reason: voice
+        wake_word: Hey Homi
+  variables:
+    mikrofone: *mikrofone
+    tablet: >-
+      {% set quelle = trigger.event.data.get('device_id') %}
+      {% if quelle and quelle == device_id(mikrofone[0]) %}A
+      {%- elif quelle and quelle == device_id(mikrofone[1]) %}B
+      {%- endif %}
+  conditions:
+    - condition: template
+      value_template: "{{ tablet in ['A', 'B'] }}"
+  actions:
+    - action: todo.add_item
+      target:
+        entity_id: &mitschrift todo.platzhalter_weckwort_mitschrift
+      data:
+        item: '{{ as_local(trigger.event.time_fired).strftime("%Y-%m-%d %H:%M:%S") }} · Tablet {{ tablet }} · Hey Homi'
+        description: |-
+          Sprache folgte · unbekannt
+          Erkannter Text · —
+          Start (UTC) · {{ trigger.event.time_fired.isoformat() }}
+
+# Vorgeschlagenes Ereignis eines noch nötigen Adapters für den Assist-Debug.
+# Vorlage: aktivierungswort/training/weckwort_mitschrift.py (Debug list/get).
+# Je Tablet über satellite_id aus run-start nachsehen. Nur den ersten Lauf der
+# Auslösung ergänzen, sobald die Zuordnung zum Eintrag eindeutig belegt ist.
+# Bei überlappenden Runden genügt Zeitnähe nicht. Eine gemeinsame Runden-ID
+# könnte die Zuordnung sichern. Jede Run-ID höchstens einem Eintrag zuweisen.
+# Aus stt-vad-start bzw. bestätigtem Stille-Abbruch Sprache ableiten. Bei fehlendem
+# VAD-Nachweis null, auch wenn STT Text liefert. Text separat aus stt-end übernehmen.
+# Der Adapter sendet eintrag (UID aus todo.get_items), start_utc (aus dem Eintrag),
+# sprache_folgte (true/false/null) und text (String oder null).
+- id: entwurf_63_mitschrift_ergebnis
+  alias: Spracherkennung in der Mitschrift ergänzen
+  mode: queued
+  triggers:
+    - trigger: event
+      event_type: homi_weckwort_ergebnis
+  conditions:
+    - condition: template
+      value_template: >-
+        {% set daten = trigger.event.data %}
+        {{ daten.get('eintrag') is string and daten.eintrag | trim != ''
+           and daten.get('start_utc') is string and daten.start_utc | trim != '' }}
+  actions:
+    - action: todo.update_item
+      target:
+        entity_id: *mitschrift
+      data:
+        item: "{{ trigger.event.data.eintrag }}"
+        description: |-
+          {% set daten = trigger.event.data %}
+          {% set sprache = daten.get('sprache_folgte') %}
+          {% set text = daten.get('text') %}
+          Sprache folgte · {{ 'ja' if sprache is sameas true else 'nein' if sprache is sameas false else 'unbekannt' }}
+          Erkannter Text · {{ (text.split() | join(' ') or '—') if text is string else '—' }}
+          Start (UTC) · {{ daten.start_utc }}

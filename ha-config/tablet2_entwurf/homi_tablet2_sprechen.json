@@ -1,0 +1,75 @@
+{
+ "id": "homi_tablet2_sprechen",
+ "alias": "Homi Tablet Schlafzimmer: Gesicht beim Sprechen",
+ "description": "Beim Aktivierungswort Vollbild-Homi, 6 s nach dem Gespräch zurück zur vorherigen Seite.",
+ "triggers": [
+  {
+   "to": "listening",
+   "entity_id": "sensor.homi_schlafzimmer_voice_satellite",
+   "trigger": "state"
+  }
+ ],
+ "actions": [
+  {
+   "variables": {
+    "optionen": "{{ state_attr('select.homi_schlafzimmer_dashboard_view','options') }}",
+    "seite": "{{ states('sensor.homi_schlafzimmer_current_page').split('127.0.0.1:2325/')[-1].split('?')[0] }}"
+   }
+  },
+  {
+   "then": [
+    {
+     "data": {
+      "option": "dashboard-homi/gesicht"
+     },
+     "target": {
+      "entity_id": "select.homi_schlafzimmer_dashboard_view"
+     },
+     "action": "select.select_option"
+    }
+   ],
+   "if": [
+    {
+     "condition": "template",
+     "value_template": "{{ 'gesicht' not in seite }}"
+    }
+   ]
+  },
+  {
+   "continue_on_timeout": true,
+   "timeout": {
+    "minutes": 3
+   },
+   "wait_for_trigger": [
+    {
+     "for": {
+      "seconds": 6
+     },
+     "to": "idle",
+     "entity_id": "sensor.homi_schlafzimmer_voice_satellite",
+     "trigger": "state"
+    }
+   ]
+  },
+  {
+   "then": [
+    {
+     "data": {
+      "option": "{{ seite if seite in optionen else 'dashboard-homi/homi' }}"
+     },
+     "target": {
+      "entity_id": "select.homi_schlafzimmer_dashboard_view"
+     },
+     "action": "select.select_option"
+    }
+   ],
+   "if": [
+    {
+     "condition": "template",
+     "value_template": "{{ 'gesicht' not in seite }}"
+    }
+   ]
+  }
+ ],
+ "mode": "restart"
+}

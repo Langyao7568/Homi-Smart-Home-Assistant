@@ -1,0 +1,47 @@
+--- a/stimme/zuhoeren/schutz.py
++++ b/stimme/zuhoeren/schutz.py
+@@ -16,6 +16,9 @@
+     r"danke f(ü|ue)rs zuschauen|copyright|www\.|\.com\b|swr 20\d\d|zdf, 20\d\d",
+     re.IGNORECASE,
+ )
++
++
++_FUELL_LAUTE = frozenset({"äh", "ähh", "ähm", "ähmm", "ähem", "öh", "öhm", "ehm"})
+ 
+ 
+ def woerter(text: str) -> list[str]:
+@@ -101,6 +104,11 @@
+     for v in versuche:
+         text = dekodiere(v).strip()
+         erg.versuche += 1
++        worte = woerter(text)
++        if worte and all(wort in _FUELL_LAUTE for wort in worte):
++            # Reine Zögerlaute wie eine leere Erkennung behandeln.
++            erg.grund_leer = "nur Fülllaute"
++            return erg
+         grund = pruefe(text, sprechdauer_s, prompt)
+         if grund is None:
+             erg.text = text
+--- a/stimme/zuhoeren/test_schutz.py
++++ b/stimme/zuhoeren/test_schutz.py
+@@ -78,6 +78,20 @@
+     assert erg.verworfen and erg.verworfen[0].startswith("nur Vokabel-Hinweis")
+ 
+ 
++@pytest.mark.parametrize("text", ["Äh …", "öh, Ehm!", "Äh, äh, äh"])
++def test_nur_fuelllaute_gibt_leer_ohne_neuen_versuch(text):
++    antworten = iter([text])
++    erg = mit_schutz(lambda v: next(antworten), 0.5, PROMPT)
++    assert (erg.text, erg.versuche, erg.grund_leer) == ("", 1, "nur Fülllaute")
++
++
++@pytest.mark.parametrize("text", ["Ja.", "Nein.", "Hm.", "Mhm.", "Okay.", "Äh, ja.", "Ähm, Licht aus!"])
++def test_kurze_antworten_und_befehle_bleiben_erhalten(text):
++    antworten = iter([text])
++    erg = mit_schutz(lambda v: next(antworten), 0.5, PROMPT)
++    assert (erg.text, erg.versuche) == (text, 1)
++
++
+ def test_mit_schutz_alles_verworfen_gibt_leer():
+     erg = mit_schutz(lambda v: "Untertitelung des ZDF, 2020", 1.0, PROMPT)
+     assert erg.text == ""

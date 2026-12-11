@@ -1,0 +1,134 @@
+﻿[
+    {
+        "satz":  "Wie spät ist es?",
+        "antwort":  "Es ist 23:23",
+        "typ":  "action_done",
+        "lokal":  true,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  0,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Welcher Tag ist heute?",
+        "antwort":  "Es ist Montag der 7. Dezember 2026",
+        "typ":  "action_done",
+        "lokal":  true,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  0,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Ist das Licht im Büro an?",
+        "antwort":  "Nein, das Licht im Büro ist momentan aus.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "homeassistant__GetLiveContext({\"area\":\"Büro\",\"domain\":[\"light\"]})",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1.7,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Welche Lampen sind gerade an?",
+        "antwort":  "Momentan ist nur die Druckraumbeleuchtung in der Werkstatt an. Alle anderen Lampen sind ausgeschaltet.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "homeassistant__GetLiveContext({\"domain\":[\"light\"]})",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1.5,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Wie warm ist es im Schlafzimmer?",
+        "antwort":  "22,7 Grad",
+        "typ":  "query_answer",
+        "lokal":  true,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  0,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Wie ist die Luftfeuchtigkeit im Schlafzimmer?",
+        "antwort":  "Die Luftfeuchtigkeit im Schlafzimmer beträgt aktuell 40 Prozent.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "homeassistant__GetLiveContext({\"area\":\"Schlafzimmer\",\"domain\":[\"sensor\"],\"name\":\"Luftfeuchtigkeit\"})",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1.2,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Wie ist das Wetter?",
+        "antwort":  "-3,1 Grad und teilweise bewölkt",
+        "typ":  "query_answer",
+        "lokal":  true,
+        "tools":  "",
+        "ziele":  "weather.home",
+        "fehler":  "",
+        "sek":  0,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Wie wird das Wetter morgen?",
+        "antwort":  "Das Wetter für morgen ist leider nicht direkt abrufbar. Ich kann dir aber sagen, dass es aktuell leicht bewölkt ist.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "homeassistant__GetLiveContext({\"domain\":[\"weather\"]})",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1.3,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Ist der Fernseher an?",
+        "antwort":  "Nein, der Fernsi ist gerade ausgeschaltet.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "homeassistant__GetLiveContext({\"name\":\"Fernsi\"})",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Wo ist Saugi gerade?",
+        "antwort":  "Saros befindet sich gerade in der Ladestation im Bad.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "homeassistant__GetLiveContext({\"name\":\"Saros\"})",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  1,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Erzähl mir einen kurzen Witz.",
+        "antwort":  "Warum gehen Ameisen nie ins Kino? Weil sie nur lieber Popcorn essen.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  0.7,
+        "geaendert":  ""
+    },
+    {
+        "satz":  "Wer bist du?",
+        "antwort":  "Ich bin Homi, dein freundliches Hausmaskottchen. Ich helfe dir gerne dabei, die Geräte in unserem Zuhause zu steuern.",
+        "typ":  "action_done",
+        "lokal":  false,
+        "tools":  "",
+        "ziele":  "",
+        "fehler":  "",
+        "sek":  0.7,
+        "geaendert":  ""
+    }
+]

@@ -1,0 +1,70 @@
+{
+  "id": 1,
+  "type": "result",
+  "success": true,
+  "result": {
+    "pipelines": [
+      {
+        "conversation_engine": "conversation.home_assistant",
+        "conversation_language": "en",
+        "language": "en",
+        "name": "Home Assistant",
+        "stt_engine": null,
+        "stt_language": null,
+        "tts_engine": null,
+        "tts_language": null,
+        "tts_voice": null,
+        "wake_word_entity": null,
+        "wake_word_id": null,
+        "prefer_local_intents": false,
+        "id": "PIPELINE_HOME_ASSISTANT"
+      },
+      {
+        "conversation_engine": "conversation.homi",
+        "conversation_language": "de",
+        "language": "de",
+        "name": "Homi",
+        "stt_engine": "stt.faster_whisper",
+        "stt_language": "de",
+        "tts_engine": "tts.homi_stimme",
+        "tts_language": "de",
+        "tts_voice": "homi-de1",
+        "wake_word_entity": null,
+        "wake_word_id": null,
+        "prefer_local_intents": true,
+        "id": "PIPELINE_HOMI"
+      },
+      {
+        "conversation_engine": "conversation.homi",
+        "conversation_language": "de",
+        "language": "de",
+        "name": "Homi Nacht",
+        "stt_engine": "stt.faster_whisper",
+        "stt_language": "de",
+        "tts_engine": "tts.homi_stimme",
+        "tts_language": "de",
+        "tts_voice": "homi-de1",
+        "wake_word_entity": null,
+        "wake_word_id": null,
+        "prefer_local_intents": false,
+        "id": "PIPELINE_HOMI_NACHT"
+      },
+      {
+        "conversation_engine": "conversation.home_assistant",
+        "conversation_language": "de",
+        "language": "de",
+        "name": "Vollständiger lokaler Assistent",
+        "stt_engine": "stt.faster_whisper",
+        "stt_language": "de",
+        "tts_engine": "tts.piper",
+        "tts_language": "de_DE",
+        "tts_voice": "de_DE-eva_k-x_low",
+        "wake_word_entity": null,
+        "wake_word_id": null,
+        "prefer_local_intents": false,
+        "id": "PIPELINE_LOKAL"
+      }
+    ],
+    "preferred_pipeline": "PIPELINE_HOMI"
+  }
+}

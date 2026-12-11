@@ -1,0 +1,97 @@
+{
+ "id": "homi_tablet2_sprechsignal",
+ "alias": "Homi Tablet Schlafzimmer: Sprechsignal (Mund)",
+ "description": "BUG-41: Bei speaking/announcement: Synthese-Start (input_datetime.homi_synthese_start, kommt ca. 0,05-0,1 s vor dem Ereignis) in den letzten 6 s = neuer Satz: auf Ton-Webhook warten (Rueckfall 8 s), dann input_number.homi_mund_verzogerung (Start 500 ms). Sonst nach 0,15 s = Satz aus TTS-Zwischenspeicher: Mund sofort, ohne Verzoegerung (Nutzer 8.12.: neu mit 0,5 s passt, Cache mit 0,9 s zu spaet). Aus bei Gespraechsende.",
+ "triggers": [
+  {
+   "event_type": "esphome.kiosk_satellite_voice",
+   "id": "ereignis",
+   "trigger": "event",
+   "event_data": {
+    "device_id": "2d54af92b42a7d47ad7fc761192c8d01"
+   }
+  },
+  {
+   "to": "idle",
+   "id": "ruhe",
+   "entity_id": "sensor.homi_schlafzimmer_voice_satellite",
+   "trigger": "state"
+  }
+ ],
+ "conditions": [],
+ "actions": [
+  {
+   "default": [
+    {
+     "target": {
+      "entity_id": "input_boolean.homi_spricht_schlafzimmer"
+     },
+     "action": "input_boolean.turn_off"
+    }
+   ],
+   "choose": [
+    {
+     "sequence": [
+      {
+       "wait_template": "{{ (now().timestamp() - as_timestamp(states('input_datetime.homi_synthese_start'), 0)) < 6 }}",
+       "timeout": {
+        "milliseconds": 150
+       },
+       "continue_on_timeout": true
+      },
+      {
+       "if": [
+        {
+         "condition": "template",
+         "value_template": "{{ (now().timestamp() - as_timestamp(states('input_datetime.homi_synthese_start'), 0)) < 6 }}"
+        }
+       ],
+       "then": [
+        {
+         "wait_for_trigger": [
+          {
+           "trigger": "webhook",
+           "webhook_id": "homi-ton-e3d69d48e737a399",
+           "allowed_methods": [
+            "POST"
+           ],
+           "local_only": true
+          }
+         ],
+         "timeout": {
+          "seconds": 8
+         },
+         "continue_on_timeout": true
+        },
+        {
+         "delay": {
+          "milliseconds": "{{ states('input_number.homi_mund_verzogerung') | int(500) }}"
+         }
+        }
+       ]
+      },
+      {
+       "condition": "state",
+       "entity_id": "sensor.homi_schlafzimmer_voice_satellite",
+       "state": "responding"
+      },
+      {
+       "action": "input_boolean.turn_on",
+       "target": {
+        "entity_id": "input_boolean.homi_spricht_schlafzimmer"
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "condition": "template",
+       "value_template": "{{ trigger.id == 'ereignis' and trigger.event.data.event_type in ['speaking', 'announcement'] }}"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "max": 10,
+ "mode": "parallel"
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homis Stimme</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundlich, verspielt, ruhig
+   IDEA: Homi hört sich Stimmen an, wie ein Vorsprechen
+   PICTURE: Homi mit Funkwellen, daneben die Stimmenkarten
+   COLOUR and TYPE: Meer-Türkis wie das Dashboard, Space Grotesk
+   LAYOUT: Kopf mit Homi, dann Raster aus Abspielkarten */
+:root{color-scheme:light dark;--bg:light-dark(#eaf1f4,#0f2a33);--ink:light-dark(#0d2430,#e8f6f8);--muted:light-dark(#5a7380,#8fa9b3);--card:light-dark(#ffffff,#163a45);--line:light-dark(rgba(14,154,167,.25),rgba(120,200,210,.22));--acc:light-dark(#0aa3ae,#5cc6cd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Space Grotesk',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+header svg{width:120px;height:120px;flex:none}
+h1{margin:0;font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:600;text-wrap:balance}
+h2{margin:36px 0 6px;font-size:22px;font-weight:600}
+p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:16px}
+.v{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.v b{font-weight:600;font-size:17px}.v span{color:var(--muted);font-size:14px}
+audio{width:100%;height:40px}
+.note{font-size:14px;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="band">
+<header>
+<svg viewBox="0 0 96 96" role="img" aria-label="Homi"><path d="M48 6v10" stroke="#0e9aa7" stroke-width="3" stroke-linecap="round"/><circle cx="48" cy="6" r="4" fill="#0e9aa7"/><path d="M60 4q6 4 0 10M66 0q10 7 0 18" stroke="#0e9aa7" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M14 44 L48 16 L82 44 Q86 48 82 50 L14 50 Q10 48 14 44 Z" fill="#0b6f78"/><rect x="18" y="42" width="60" height="48" rx="16" fill="#0e9aa7"/><ellipse cx="37" cy="62" rx="6" ry="7" fill="#04121a"/><ellipse cx="59" cy="62" rx="6" ry="7" fill="#04121a"/><circle cx="39" cy="60" r="2" fill="#fff"/><circle cx="61" cy="60" r="2" fill="#fff"/><circle cx="28" cy="73" r="4" fill="#f4a3a3"/><circle cx="68" cy="73" r="4" fill="#f4a3a3"/><path d="M41 75q7 6 14 0" stroke="#04121a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+<div><h1>Welche Stimme passt zu Homi?</h1><p>Alle Stimmen sagen denselben Satz: „Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?“</p></div>
+</header>
+<h2>DE 1 spricht neue Sätze</h2>
+<p>Test: So klingt Homi mit DE 1, wenn er beliebige Antworten spricht.</p>
+<div class="g" id="klon"></div>
+<h2>Zwischen D und E</h2>
+<p>Neu: der freche Mix D mit einem Hauch digitaler Roboterstimme aus Mix E.</p>
+<div class="g" id="de"></div>
+<h2>Mischung aus 1 und 7</h2>
+<p>Kleiner Roboter trifft frechen Helfer, diesmal ausdrücklich mit hochdeutscher Aussprache.</p>
+<div class="g" id="mix"></div>
+<h2>Für Homi gestaltet</h2>
+<p>Neu: acht Stimmen, die dein lokales Qwen3-TTS nach Beschreibung erzeugt hat.</p>
+<div class="g" id="design"></div>
+<h2>Weitere Stimmen</h2>
+<p>16 Sprecher aus einem deutschen Stimmenpaket.</p>
+<div class="g" id="mls"></div>
+<h2>Erste Runde</h2>
+<p>Die acht Stimmen von vorhin, zum Vergleich.</p>
+<div class="g" id="erst"></div>
+<p class="note">Alle Stimmen laufen lokal in Home Assistant, nichts geht ins Internet.</p>
+</div>
+<script>
+{
+const klon = [['Licht aus','„Okay, das Licht im Wohnzimmer ist jetzt aus.“'],['Saugi','„Saugi ist gerade unterwegs und putzt die Küche. Soll ich ihn danach in die Station schicken?“']];
+document.getElementById('klon').innerHTML = klon.map(([n, d], i) => `<div class="v"><b>${n}</b><span>${d}</span><audio controls preload="none" src="klon-${i + 1}.wav"></audio></div>`).join('');
+const de = [['DE 1','D mit leichtem Digital-Klang'],['DE 2','gleiche Mischung, andere Färbung'],['DE 3','gleiche Mischung, dritte Färbung'],['DE 4','mehr digital'],['DE 5','mehr frech'],['DE 6','genau in der Mitte']];
+document.getElementById('de').innerHTML = de.map(([n, d], i) => `<div class="v"><b>${n}</b><span>${d}</span><audio controls preload="none" src="de-${i + 1}.wav"></audio></div>`).join('');
+const mix = [['Mix A','Grundmischung'],['Mix B','Grundmischung, andere Färbung'],['Mix C','Grundmischung, dritte Färbung'],['Mix D','frecher und schneller'],['Mix E','mehr Roboter, leicht digital'],['Mix F','weicher und wärmer']];
+document.getElementById('mix').innerHTML = mix.map(([n, d], i) => `<div class="v"><b>${n}</b><span>${d}</span><audio controls preload="none" src="mix-${i + 1}.wav"></audio></div>`).join('');
+const design = [['Kleiner Roboter','hell, neugierig, verspielt'],['Cartoon-Figur','hoch, sprudelnd, energiegeladen'],['Sanfter Junge','weich, freundlich, ruhig'],['Fröhliches Mädchen','süß, lebhaft, hell'],['Digitaler Freund','freundlich mit leichtem Digital-Glanz'],['Weich und neutral','jugendlich, warm, weder männlich noch weiblich'],['Frecher Helfer','schnell, frech, lustig'],['Kinder-TV','warm, gemütlich, beruhigend']];
+document.getElementById('design').innerHTML = design.map(([n, d], i) => `<div class="v"><b>${i + 1}. ${n}</b><span>${d}</span><audio controls preload="none" src="homi-${i + 1}.wav"></audio></div>`).join('');
+const mls = Array.from({length: 16}, (_, i) => `<div class="v"><b>Stimme ${i + 1}</b><audio controls preload="none" src="mls-${i}.mp3"></audio></div>`).join('');
+document.getElementById('mls').innerHTML = mls;
+const erst = [['Thorsten','männlich, klar','Thorsten'],['Thorsten fröhlich','männlich, gut gelaunt','Thorstenfrhlich'],['Thorsten staunend','männlich, neugierig','Thorstenstaunend'],['Kerstin','weiblich, freundlich','Kerstin'],['Eva','weiblich, hell','Eva'],['Ramona','weiblich, ruhig','Ramona'],['Karlsson','männlich, tief','Karlsson'],['Pavoque','männlich, sachlich','Pavoque']];
+document.getElementById('erst').innerHTML = erst.map(([n, d, f]) => `<div class="v"><b>${n}</b><span>${d}</span><audio controls preload="none" src="stimme-${f}.mp3"></audio></div>`).join('');
+}
+</script>
+</body>
+</html>

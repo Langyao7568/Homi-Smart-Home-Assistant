@@ -1,0 +1,54 @@
+2026-12-06 23:01:29,887 INFO 0/19 Clips, 0 neu in 1.0 s, 0.00 Clips/min, geschätzte Restzeit unbekannt
+2026-12-07 06:26:25,423 INFO 0/19 Clips, 0 neu in 3.7 s, 0.00 Clips/min, geschätzte Restzeit unbekannt
+2026-12-07 06:26:40,193 WARNING SoX could not be found!
+
+    If you do not have SoX, proceed here:
+     - - - http://sox.sourceforge.net/ - - -
+
+    If you do (or think that you should) have SoX, double-check your
+    path variables.
+    
+2026-12-07 06:26:41,131 INFO GPU: AMD Radeon RX 7900 XTX, PyTorch 2.9.1+rocm7.2.1, bfloat16, Batch 1
+2026-12-07 06:26:41,138 INFO speaker_encoder_config is None. Initializing talker model with default values
+2026-12-07 06:26:41,139 INFO talker_config is None. Initializing talker model with default values
+2026-12-07 06:26:41,139 INFO speaker_encoder_config is None. Initializing talker model with default values
+2026-12-07 06:26:41,139 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:26:41,139 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:26:44,962 INFO encoder_config is None. Initializing encoder with default values
+2026-12-07 06:26:44,963 INFO decoder_config is None. Initializing decoder with default values
+2026-12-07 06:26:46,300 INFO Qwen3-TTS-12Hz-1.7B-VoiceDesign geladen in 5.2 s
+2026-12-07 06:26:47,089 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:26:53,100 INFO VoiceDesign-Referenz fertig: stimme_001
+2026-12-07 06:26:53,105 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:26:55,824 INFO VoiceDesign-Referenz fertig: stimme_002
+2026-12-07 06:26:55,828 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:26:59,250 INFO VoiceDesign-Referenz fertig: stimme_003
+2026-12-07 06:26:59,405 INFO VoiceDesign-Phase: 3 Referenzen in 18.3 s
+2026-12-07 06:26:59,412 INFO talker_config is None. Initializing talker model with default values
+2026-12-07 06:26:59,412 INFO speaker_encoder_config is None. Initializing talker model with default values
+2026-12-07 06:26:59,412 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:26:59,413 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:03,193 INFO encoder_config is None. Initializing encoder with default values
+2026-12-07 06:27:03,194 INFO decoder_config is None. Initializing decoder with default values
+2026-12-07 06:27:04,421 INFO Qwen3-TTS-12Hz-1.7B-Base geladen in 5.0 s
+2026-12-07 06:27:04,934 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:05,753 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:06,545 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:07,229 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:07,917 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:08,713 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:10,117 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:10,770 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:11,402 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:12,034 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:13,516 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:14,202 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:15,447 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:16,602 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:17,511 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:18,407 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:19,466 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:20,734 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:22,355 INFO code_predictor_config is None. Initializing code_predictor model with default values
+2026-12-07 06:27:23,710 INFO Base-Synthese: 19 Clips in 19.3 s, 59.10 Clips/min
+2026-12-07 06:27:23,723 INFO 19/19 Clips, 19 neu in 62.0 s, 18.38 Clips/min, geschätzte Restzeit 00:00:00

@@ -1,0 +1,50 @@
+[
+ {
+  "nummer": 1,
+  "name": "Mix A",
+  "beschreibung": "A small friendly robot mascot with a bright, slightly high, childlike voice, playful and a little mischievous, quick and lively tempo, smiling while speaking. Native German speaker with clear standard German pronunciation (Hochdeutsch), absolutely no foreign or Russian accent.",
+  "seed": 2001,
+  "datei": "mix-1.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 2,
+  "name": "Mix B",
+  "beschreibung": "A small friendly robot mascot with a bright, slightly high, childlike voice, playful and a little mischievous, quick and lively tempo, smiling while speaking. Native German speaker with clear standard German pronunciation (Hochdeutsch), absolutely no foreign or Russian accent.",
+  "seed": 2002,
+  "datei": "mix-2.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 3,
+  "name": "Mix C",
+  "beschreibung": "A small friendly robot mascot with a bright, slightly high, childlike voice, playful and a little mischievous, quick and lively tempo, smiling while speaking. Native German speaker with clear standard German pronunciation (Hochdeutsch), absolutely no foreign or Russian accent.",
+  "seed": 2003,
+  "datei": "mix-3.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 4,
+  "name": "Mix D – frecher",
+  "beschreibung": "A cheeky little robot sidekick, high and bright voice, funny and mischievous, energetic and fast, cheerful. Native German speaker with clear standard German pronunciation (Hochdeutsch), absolutely no foreign or Russian accent.",
+  "seed": 2004,
+  "datei": "mix-4.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 5,
+  "name": "Mix E – mehr Roboter",
+  "beschreibung": "A cute small robot with a bright, slightly high voice and a light digital crispness, playful, curious and a little cheeky, lively tempo. Native German speaker with clear standard German pronunciation (Hochdeutsch), absolutely no foreign or Russian accent.",
+  "seed": 2005,
+  "datei": "mix-5.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ },
+ {
+  "nummer": 6,
+  "name": "Mix F – weicher",
+  "beschreibung": "A friendly little robot buddy with a warm, bright, slightly high voice, playful and teasing in a kind way, relaxed but lively. Native German speaker with clear standard German pronunciation (Hochdeutsch), absolutely no foreign or Russian accent.",
+  "seed": 2006,
+  "datei": "mix-6.wav",
+  "text": "Hallo, ich bin Homi! Im Wohnzimmer ist das Licht an, und Saugi schläft in seiner Station. Soll ich gute Nacht sagen?"
+ }
+]

@@ -1,0 +1,3 @@
+/starte_v6.sh text eol=lf
+/wsl_*.sh text eol=lf
+/wsl_prozessmuster.txt text eol=lf

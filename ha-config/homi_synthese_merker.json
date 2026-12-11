@@ -1,0 +1,29 @@
+{
+ "id": "homi_synthese_merker",
+ "alias": "Homi: Synthese-Start merken",
+ "description": "BUG-41: Stimmdienst meldet den Eingang jeder Syntheseanfrage. Zeitpunkt merken, damit das Sprechsignal neue Saetze (auf Ton warten) von Saetzen aus dem TTS-Zwischenspeicher (Mund sofort) unterscheidet.",
+ "mode": "queued",
+ "max": 10,
+ "triggers": [
+  {
+   "trigger": "webhook",
+   "webhook_id": "homi-synthese-7c41f2a9e05b",
+   "allowed_methods": [
+    "POST"
+   ],
+   "local_only": true
+  }
+ ],
+ "conditions": [],
+ "actions": [
+  {
+   "action": "input_datetime.set_datetime",
+   "target": {
+    "entity_id": "input_datetime.homi_synthese_start"
+   },
+   "data": {
+    "timestamp": "{{ now().timestamp() }}"
+   }
+  }
+ ]
+}

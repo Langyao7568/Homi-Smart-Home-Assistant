@@ -1,0 +1,140 @@
+{
+ "id": "homi_tablet2_waechter",
+ "alias": "Homi Tablet Schlafzimmer: Akku und Erreichbarkeit melden",
+ "description": "BUG-39: Warnung bei Akku < 30 % ohne Laden und bei Homi > 5 min nicht erreichbar. Meldung in HA-Glocke, Akku-Warnung zusätzlich aufs Tablet.",
+ "triggers": [
+  {
+   "trigger": "numeric_state",
+   "entity_id": "sensor.homi_schlafzimmer_battery",
+   "below": 30,
+   "for": {
+    "minutes": 2
+   },
+   "id": "akku"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "binary_sensor.homi_schlafzimmer_charging",
+   "to": "off",
+   "for": {
+    "minutes": 2
+   },
+   "id": "akku"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "assist_satellite.homi_schlafzimmer_assist_satellit",
+   "to": "unavailable",
+   "for": {
+    "minutes": 5
+   },
+   "id": "weg"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "assist_satellite.homi_schlafzimmer_assist_satellit",
+   "from": "unavailable",
+   "id": "da"
+  },
+  {
+   "trigger": "state",
+   "entity_id": "binary_sensor.homi_schlafzimmer_charging",
+   "to": "on",
+   "id": "laedt"
+  }
+ ],
+ "conditions": [],
+ "actions": [
+  {
+   "choose": [
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "akku"
+      },
+      {
+       "condition": "numeric_state",
+       "entity_id": "sensor.homi_schlafzimmer_battery",
+       "below": 30
+      },
+      {
+       "condition": "state",
+       "entity_id": "binary_sensor.homi_schlafzimmer_charging",
+       "state": "off"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "persistent_notification.create",
+       "data": {
+        "notification_id": "homi_tablet2_akku",
+        "title": "Schlafzimmer-Tablet: Akku niedrig",
+        "message": "Akku {{ states('sensor.homi_schlafzimmer_battery') | int(0) }} % und das Tablet lädt nicht. Bitte Netzteil/Kabel prüfen, sonst fällt Homi aus."
+       }
+      },
+      {
+       "action": "notify.TABLET_SCHLAFZIMMER",
+       "continue_on_error": true,
+       "data": {
+        "title": "Schlafzimmer-Tablet: Akku niedrig",
+        "message": "Akku {{ states('sensor.homi_schlafzimmer_battery') | int(0) }} %, lädt nicht. Bitte ans Netzteil."
+       }
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "weg"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "persistent_notification.create",
+       "data": {
+        "notification_id": "homi_tablet2_weg",
+        "title": "Homi nicht erreichbar",
+        "message": "Der Sprachteil des Tablets ist seit {{ as_timestamp(states[\"assist_satellite.homi_schlafzimmer_assist_satellit\"].last_changed) | timestamp_custom('%H:%M') }} Uhr nicht erreichbar (Akku zuletzt {{ states('sensor.homi_schlafzimmer_battery') | int('unbekannt') }} %). Kiosk-App öffnen bzw. Strom prüfen."
+       }
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "da"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "persistent_notification.dismiss",
+       "data": {
+        "notification_id": "homi_tablet2_weg"
+       }
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "trigger",
+       "id": "laedt"
+      }
+     ],
+     "sequence": [
+      {
+       "action": "persistent_notification.dismiss",
+       "data": {
+        "notification_id": "homi_tablet2_akku"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "mode": "queued"
+}

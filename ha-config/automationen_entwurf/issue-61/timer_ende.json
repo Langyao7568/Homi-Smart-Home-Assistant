@@ -1,0 +1,37 @@
+{
+  "id": "homi_tablet_timer_ende",
+  "alias": "Homi Tablet: Timer abgelaufen",
+  "description": "2026-12-10 (Issue #61): Beim Ablauf des Tablet-Timers das Homi-Gesicht auf dem Büro-Tablet öffnen und den Ablauf ansagen.",
+  "triggers": [
+    {
+      "trigger": "event",
+      "event_type": "timer.finished",
+      "event_data": {
+        "entity_id": "timer.homi_tablet_timer"
+      }
+    }
+  ],
+  "conditions": [],
+  "actions": [
+    {
+      "action": "select.select_option",
+      "target": {
+        "entity_id": "select.hey_homi_dashboard_view"
+      },
+      "data": {
+        "option": "dashboard-homi/gesicht"
+      },
+      "continue_on_error": true
+    },
+    {
+      "action": "assist_satellite.announce",
+      "target": {
+        "entity_id": "assist_satellite.hey_homi_assist_satellit"
+      },
+      "data": {
+        "message": "Dein Timer ist abgelaufen."
+      }
+    }
+  ],
+  "mode": "single"
+}

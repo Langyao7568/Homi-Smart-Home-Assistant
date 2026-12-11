@@ -1,0 +1,29 @@
+﻿{
+    "light.buro_hue_color_lamp_1":  {
+                                        "ct":  6535,
+                                        "color_mode":  "color_temp",
+                                        "xy":  [
+                                                   0.325,
+                                                   0.333
+                                               ],
+                                        "brightness":  77
+                                    },
+    "light.buro_buro_mitte":  {
+                                  "ct":  null,
+                                  "color_mode":  "xy",
+                                  "xy":  [
+                                             0.3117,
+                                             0.3277
+                                         ],
+                                  "brightness":  77
+                              },
+    "light.buro_hue_color_lamp_2":  {
+                                        "ct":  6535,
+                                        "color_mode":  "color_temp",
+                                        "xy":  [
+                                                   0.325,
+                                                   0.333
+                                               ],
+                                        "brightness":  77
+                                    }
+}

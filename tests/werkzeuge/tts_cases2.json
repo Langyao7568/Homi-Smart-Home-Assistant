@@ -1,0 +1,20 @@
+[
+ {"id": "C2b2", "text": "Es ist 1:05 Uhr.", "cache": false},
+ {"id": "C2d", "text": "Jetzt ist es genau 1:05 Uhr in der Nacht."},
+ {"id": "C2e", "text": "Es ist 1 Uhr."},
+ {"id": "C6d", "text": "Ich habe 1 Lampe im Büro eingeschaltet."},
+ {"id": "C6e", "text": "Das Licht ist im 1. Stock noch an."},
+ {"id": "C6f", "text": "Die X1C_00M00A2B0808899 Druckraumbeleuchtung ist an."},
+ {"id": "C10a", "text": ""},
+ {"id": "C10b", "text": "   "},
+ {"id": "C10c", "text": "…"},
+ {"id": "C10d", "text": "😀"},
+ {"id": "C10e", "text": "?!"},
+ {"id": "C10f", "text": "A"},
+ {"id": "C14k", "text": "Alles klar, gern.", "repeat": 5},
+ {"id": "C14m", "text": "Ich habe das Licht im Wohnzimmer für dich ausgeschaltet.", "repeat": 5},
+ {"id": "C14l", "text": "Im Schlafzimmer sind es gerade angenehme einundzwanzig Grad. Die Luftfeuchte liegt bei fünfzig Prozent, das ist genau richtig.", "repeat": 5},
+ {"id": "C14c", "text": "Dieser Satz wird zweimal mit Zwischenspeicher abgerufen.", "repeat": 2, "cache": true},
+ {"id": "C15", "parallel": ["Erste Anfrage: Das Licht im Büro ist an.", "Zweite Anfrage: Der Fernseher im Wohnzimmer ist aus."]},
+ {"id": "C8b", "text": "Dies ist ein sehr langer Satz ohne jedes Satzzeichen der immer weiter geht und dabei vom Wohnzimmer über die Küche bis ins Schlafzimmer wandert und dann noch das Büro und das Bad und die Werkstatt erwähnt bevor er nach vielen vielen Wörtern endlich zu einem Ende kommt und Homi wieder Luft holen darf"}
+]

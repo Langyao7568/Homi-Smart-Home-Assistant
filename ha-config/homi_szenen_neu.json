@@ -1,0 +1,62 @@
+{
+ "homi_wohnzimmer_film": {
+  "name": "Wohnzimmer Film",
+  "icon": "mdi:movie-open-outline",
+  "entities": {
+   "light.wohnzimmer_wohnzimmer_1": {
+    "state": "on",
+    "brightness": 38,
+    "color_mode": "color_temp",
+    "color_temp_kelvin": 2200
+   },
+   "light.wohnzimmer_wohnzimmer_2": {
+    "state": "on",
+    "brightness": 38,
+    "color_mode": "color_temp",
+    "color_temp_kelvin": 2200
+   }
+  }
+ },
+ "homi_wohnzimmer_gemuetlich": {
+  "name": "Wohnzimmer Gemütlich",
+  "icon": "mdi:sofa-outline",
+  "entities": {
+   "light.wohnzimmer_wohnzimmer_1": {
+    "state": "on",
+    "brightness": 128,
+    "color_mode": "color_temp",
+    "color_temp_kelvin": 2700
+   },
+   "light.wohnzimmer_wohnzimmer_2": {
+    "state": "on",
+    "brightness": 128,
+    "color_mode": "color_temp",
+    "color_temp_kelvin": 2700
+   }
+  }
+ },
+ "homi_buero_arbeiten": {
+  "name": "Büro Arbeiten",
+  "icon": "mdi:desk-lamp",
+  "entities": {
+   "light.buro_buro_mitte": {
+    "state": "on",
+    "brightness": 255,
+    "color_mode": "color_temp",
+    "color_temp_kelvin": 4500
+   },
+   "light.buro_hue_color_lamp_1": {
+    "state": "on",
+    "brightness": 255,
+    "color_mode": "color_temp",
+    "color_temp_kelvin": 4500
+   },
+   "light.buro_hue_color_lamp_2": {
+    "state": "on",
+    "brightness": 255,
+    "color_mode": "color_temp",
+    "color_temp_kelvin": 4500
+   }
+  }
+ }
+}

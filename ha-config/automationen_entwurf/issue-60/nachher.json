@@ -1,0 +1,107 @@
+{
+  "id": "homi_drucker_waechter",
+  "alias": "Homi: Drucker-Wächter",
+  "description": "Nr. 4 (2026-12-09): X1C/X2D fehlgeschlagen, pausiert (z. B. Filament leer), Druckfehler oder HMS-Fehler -> Skript homi_drucker_meldung. Druckraumlicht wird bewusst NICHT geschaltet. Je Drucker höchstens eine Meldung in 2 min (Sperre je Drucker in input_text.homi_drucker_sperre, BUG-45); der andere Drucker wird nicht mehr verschluckt. Fix 2026-12-09: Übergang von 'offline' (Drucker/HA neu verbunden) zählt nicht. Fix Issue #60.",
+  "triggers": [
+    {
+      "trigger": "state",
+      "entity_id": "sensor.DRUCKER_X1C_druckstatus",
+      "to": "failed",
+      "id": "X1C|failed"
+    },
+    {
+      "trigger": "state",
+      "entity_id": "sensor.DRUCKER_X1C_druckstatus",
+      "to": "pause",
+      "id": "X1C|pause"
+    },
+    {
+      "trigger": "state",
+      "entity_id": "binary_sensor.DRUCKER_X1C_druckfehler",
+      "to": "on",
+      "id": "X1C|druckfehler"
+    },
+    {
+      "trigger": "state",
+      "entity_id": "binary_sensor.DRUCKER_X1C_hms_fehler",
+      "to": "on",
+      "id": "X1C|hms",
+      "for": {
+        "seconds": 30
+      }
+    },
+    {
+      "trigger": "state",
+      "entity_id": "sensor.DRUCKER_X2D_druckstatus",
+      "to": "failed",
+      "id": "X2D|failed"
+    },
+    {
+      "trigger": "state",
+      "entity_id": "sensor.DRUCKER_X2D_druckstatus",
+      "to": "pause",
+      "id": "X2D|pause"
+    },
+    {
+      "trigger": "state",
+      "entity_id": "binary_sensor.DRUCKER_X2D_druckfehler",
+      "to": "on",
+      "id": "X2D|druckfehler"
+    },
+    {
+      "trigger": "state",
+      "entity_id": "binary_sensor.DRUCKER_X2D_hms_fehler",
+      "to": "on",
+      "id": "X2D|hms",
+      "for": {
+        "seconds": 30
+      }
+    }
+  ],
+  "conditions": [
+    {
+      "condition": "template",
+      "value_template": "{{ trigger.from_state is not none and trigger.from_state.state not in ['unknown','unavailable','offline'] }}"
+    }
+  ],
+  "actions": [
+    {
+      "variables": {
+        "drucker": "{{ trigger.id.split('|')[0] }}",
+        "art": "{{ trigger.id.split('|')[1] }}",
+        "grund": "{%- if art == 'hms' -%}\n  {%- set anzahl = state_attr(trigger.entity_id, 'Count') | int(0) -%}\n  {%- set raenge = {'serious': 1, 'fatal': 2} -%}\n  {%- set schwerster = namespace(rang=0, nummer=0) -%}\n  {%- for nummer in range(1, anzahl + 1) -%}\n    {%- set schweregrad = state_attr(trigger.entity_id, nummer ~ '-Severity') | string | trim | lower -%}\n    {%- set rang = raenge.get(schweregrad, 0) -%}\n    {%- if rang > schwerster.rang -%}\n      {%- set schwerster.rang = rang -%}\n      {%- set schwerster.nummer = nummer -%}\n    {%- endif -%}\n  {%- endfor -%}\n  {%- if schwerster.nummer -%}\n    {%- set fehler = state_attr(trigger.entity_id, schwerster.nummer ~ '-Error') | default('', true) | string -%}\n    {%- set satz = ' '.join(fehler.split()) | regex_replace('(?<=[.!?])\\\\s.*$', '') -%}\n    {{- ('meldet: ' ~ satz) if satz else 'meldet einen HMS-Fehler' -}}\n  {%- endif -%}\n{%- else -%}\n  {{- {'failed':'hat den Druck abgebrochen','pause':'hat den Druck pausiert, vielleicht ist das Filament leer','druckfehler':'meldet einen Druckfehler'}[art] -}}\n{%- endif -%}"
+      }
+    },
+    {
+      "condition": "template",
+      "value_template": "{{ art != 'hms' or grund != '' }}"
+    },
+    {
+      "variables": {
+        "sperre": "{{ states('input_text.homi_drucker_sperre') | from_json(default={}) }}"
+      }
+    },
+    {
+      "condition": "template",
+      "value_template": "{{ (now().timestamp() - (sperre.get(drucker, 0) | float(0))) > 120 }}"
+    },
+    {
+      "action": "input_text.set_value",
+      "target": {
+        "entity_id": "input_text.homi_drucker_sperre"
+      },
+      "data": {
+        "value": "{{ dict(sperre, **{drucker: now().timestamp() | round(0) | int}) | to_json }}"
+      }
+    },
+    {
+      "action": "script.homi_drucker_meldung",
+      "data": {
+        "drucker": "{{ drucker }}",
+        "grund": "{{ grund }}"
+      }
+    }
+  ],
+  "mode": "queued",
+  "max": 10
+}
