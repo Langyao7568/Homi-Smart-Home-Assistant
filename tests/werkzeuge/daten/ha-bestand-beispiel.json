@@ -14,6 +14,11 @@
     {"label_id": "liebling", "name": "Homi-Favorit"}
   ],
   "entities": [
+    {"entity_id": "sensor.probe_stern_voice_satellite", "name": "Stern", "area_id": "buero", "labels": [], "device_id": "stern", "domain": "sensor"},
+    {"entity_id": "sensor.probe_mond_voice_satellite", "name": "Mond", "area_id": "schlafzimmer", "labels": [], "device_id": "mond", "domain": "sensor"},
+    {"entity_id": "sensor.probe_sonne_voice_satellite", "name": "Sonne", "area_id": "wohnzimmer", "labels": [], "device_id": "sonne", "domain": "sensor"},
+    {"entity_id": "sensor.probe_drucker_a_name_der_aufgabe", "name": "Aufgabe", "area_id": "werkstatt", "labels": [], "device_id": "drucker_a", "domain": "sensor"},
+    {"entity_id": "sensor.probe_drucker_b_name_der_aufgabe", "name": "Aufgabe", "area_id": "werkstatt", "labels": [], "device_id": "drucker_b", "domain": "sensor"},
     {"entity_id": "media_player.probe_fernsi", "name": "Bildschirm", "area_id": "wohnzimmer", "labels": ["zeigen", "liebling"], "device_id": "bild", "manufacturer": "Beispiel", "model": "Fernseher", "device_class": "tv", "domain": "media_player"},
     {"entity_id": "light.probe_wohnzimmer_1", "aliases": ["Decke 1"], "name": "Deckenlicht vorn", "area_id": "wohnzimmer", "labels": ["zeigen"], "device_id": null, "manufacturer": null, "model": null, "device_class": null, "domain": "light"},
     {"entity_id": "light.probe_wohnzimmer_2", "aliases": ["Decke 2"], "name": "Deckenlicht hinten", "area_id": "wohnzimmer", "labels": ["zeigen"], "device_id": null, "manufacturer": null, "model": null, "device_class": null, "domain": "light"},

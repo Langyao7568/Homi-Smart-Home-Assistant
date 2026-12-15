@@ -25,21 +25,43 @@ kurzname = "c"
 rolle = "kind"
 person_entitaet = "person.beispiel_c"
 notify_dienst = "notify.beispiel_c"
+meldungen = false
 
 [[satelliten]]
 kurzname = "buero"
 rolle = "erwachsener"
 notify_dienst = "notify.beispiel_buero"
+nummer = 1
+geraetepraefix = "probe_stern"
+timer_entitaet = "timer.probe_stern"
 
 [[satelliten]]
 kurzname = "schlafzimmer"
 rolle = "erwachsener"
 notify_dienst = "notify.beispiel_schlafzimmer"
+nummer = 2
+geraetepraefix = "probe_mond"
+timer_entitaet = "timer.probe_mond"
 
 [[satelliten]]
 kurzname = "gastzimmer"
 rolle = "gast"
 notify_dienst = "notify.beispiel_gastzimmer"
+nummer = 3
+geraetepraefix = "probe_sonne"
+timer_entitaet = "timer.probe_sonne"
+
+[automationen]
+seiten_basis = "ha.example/"
+wecker = "schlafzimmer"
+wecklicht = "light.probe_schlafzimmer_schlafzimmer"
+lichter_aus = ["light.probe_wohnzimmer_1", "light.probe_schlafzimmer_schlafzimmer"]
+abendlicht = ["light.probe_wohnzimmer_1"]
+szenen = ["scene.probe_buero_arbeiten"]
+szenenlichter = ["light.probe_buro_buro_mitte"]
+zweiter_sauger = "vacuum.probe_putzhilfe"
+saugfragen = ["09:15:00", "10:15:00"]
+saugzeiten = ["10:00:00", "17:00:00"]
 
 [regeln]
 geschuetzte_entitaeten = ["switch.probe_wlan_haupt_24_ghz", "switch.probe_wlan_haupt_5_ghz"]
@@ -80,4 +102,4 @@ PC1_HOST = "pc1.example"
 PC2_HOST = "pc2.example"
 DRUCKER_X1C_HOST = "drucker-a.example"
 DRUCKER_X2D_HOST = "drucker-b.example"
-SAUGER_ENTITAET = "vacuum.beispiel"
+SAUGER_ENTITAET = "vacuum.probe_saugi"

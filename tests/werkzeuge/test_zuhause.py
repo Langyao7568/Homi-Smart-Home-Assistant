@@ -16,6 +16,10 @@ def test_beispiel_zuhause():
     assert zuhause.persoenlichkeit == Persoenlichkeit(
         "Homi", "Hey Homi", "tts.beispiel", "homi", "Ja, Homi. Stern und Blink.")
     assert [m.rolle for m in zuhause.menschen] == ["erwachsener", "erwachsener", "kind"]
+    assert [m.meldungen for m in zuhause.menschen] == [True, True, False]
+    assert zuhause.satelliten[0].geraetepraefix == "probe_stern"
+    assert zuhause.satelliten[0].timer_entitaet == "timer.probe_stern"
+    assert zuhause.automationen.wecker == zuhause.satelliten[1].kurzname
     assert {s.kurzname: s.rolle for s in zuhause.satelliten} == {
         "buero": "erwachsener", "schlafzimmer": "erwachsener", "gastzimmer": "gast",
     }
@@ -43,6 +47,18 @@ def test_raeume_sind_optional(tmp_path):
     datei = tmp_path / "ohne.toml"
     datei.write_text(BEISPIEL.read_text(encoding="utf-8").split("[[raeume]]")[0], encoding="utf-8")
     assert lade_zuhause(datei).raeume == ()
+
+
+def test_ohne_handy_und_ohne_tabletregeln(tmp_path):
+    inhalt = BEISPIEL.read_text(encoding="utf-8").replace('notify_dienst = "notify.beispiel_c"', "")
+    inhalt = inhalt.split("[automationen]")[0] + "[regeln]" + inhalt.split("[regeln]")[1]
+    datei = tmp_path / "alt.toml"
+    datei.write_text("\n".join(z for z in inhalt.splitlines()
+                               if not z.startswith(("nummer", "geraetepraefix", "timer_entitaet"))), encoding="utf-8")
+    haus = lade_zuhause(datei)
+    assert haus.menschen[-1].notify_dienst is None and not haus.menschen[-1].meldungen
+    assert all(s.nummer is None for s in haus.satelliten)
+    assert haus.automationen.wecker is None
 
 
 @pytest.mark.parametrize(("name", "typ"), [
@@ -84,6 +100,18 @@ def test_rollen_fuer_mensch_und_satellit(tmp_path, rolle):
     ("[[menschen]]", "[[andere]]", "menschen"),
     ("[[satelliten]]", "[[andere]]", "satelliten"),
     ('person_entitaet = "person.beispiel_a"', "", "person_entitaet"),
+    ('"person.beispiel_b"', '"sensor.privat"', "person_entitaet"),
+    ('notify_dienst = "notify.beispiel_a"', "", "notify_dienst"),
+    ('"notify.beispiel_a"', '"script.privat"', "notify_dienst"),
+    ("meldungen = false", 'meldungen = "privat"', "meldungen"),
+    ("nummer = 1", "nummer = false", "nummer"),
+    ("nummer = 2", "nummer = 1", "Doppelte Tablet"),
+    ('"probe_stern"', '"privat.x"', "geraetepraefix"),
+    ('"probe_stern"', '"probe_mond"', "Doppelte Tablet"),
+    ('"timer.probe_stern"', '"timer.probe_mond"', "Doppelte Tablet"),
+    ('"timer.probe_stern"', '"sensor.privat"', "timer_entitaet"),
+    ('"09:15:00"', '"25:00:00"', "saugfragen"),
+    ('"scene.probe_buero_arbeiten"', '"light.privat"', "szenen"),
     ('notify_dienst = "notify.beispiel_buero"', "", "notify_dienst"),
     ('rolle = "kind"', 'rolle = "Kind"', r"menschen.*unbekannte Rolle"),
     ('rolle = "gast"', 'rolle = "privat"', r"satelliten.*unbekannte Rolle"),

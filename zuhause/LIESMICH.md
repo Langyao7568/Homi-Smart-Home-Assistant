@@ -215,6 +215,51 @@ jedes Geräteknotens bestimmt die Zuordnung zum bisherigen Dashboard-Namen.
    `python werkzeuge/dashboard_vergleich.py ha-config/lokal/backup-dashboard-homi-vor-issue70-etappe2.json`
    vergleichen.
 
+## Automationen erzeugen und prüfen
+
+Bei `[[menschen]]` zählt `person_entitaet` für die Anwesenheit der Bewohner.
+Mit `meldungen = false` entfällt der Handyversand einschließlich der Einkaufsliste
+beim Verlassen. Dann darf `notify_dienst` fehlen. Gäste bleiben bei beidem außen vor.
+
+Bei `[[satelliten]]` kennzeichnen eine feste positive `nummer` und das
+`geraetepraefix` ein Tablet. Das HA-Abbild liefert Gerät und Raum über den
+Sprachsensor. Die kleinste Nummer ist das Haupttablet für Ansagen und Meldungen.
+Jede `timer_entitaet` bekommt eine eigene Ablaufregel. Die Akku-Pflege verwendet
+den Kurznamen oder eine bisherige `pflege_id`. Nummern beim Umsortieren behalten.
+
+Unter `[automationen]` stehen der Kurzname des Wecker-Tablets, Lichtziele,
+Szenen und optional der Saugplan für das vorhandene Saugerpaar. `seiten_basis`
+ist der Teil der Tablet-Adresse direkt vor dem Dashboard-Pfad, mit abschließendem
+Schrägstrich. Siehe [Beispiel](beispiel.toml). Historische HA-Beschreibungen
+lassen sich privat nach ID unter `[automationen.beschreibungen]` erhalten.
+Die vorhandenen Sammelskripte für Meldungen und Saugfragen bleiben nur aktiv,
+wenn `skript_empfaenger` die zugehörigen Handy-Dienste in derselben Reihenfolge
+wie die aktiven Empfänger enthält. Sonst sendet Homi direkt an diese Empfänger.
+
+Diese drei Schritte laufen offline. Alle Ein- und Ausgaben bleiben privat.
+
+1. `python werkzeuge/automationen_erzeugen.py` liest die Beschreibung und
+   `zuhause/ha-bestand.json` und ersetzt `zuhause/automationen.json`.
+2. `python werkzeuge/automationen_vergleich.py zuhause/automationen-live.json`
+   erzeugt im Speicher neu und vergleicht jede erzeugte ID mit dem HA-Export.
+   Nur die Reihenfolge von Objektschlüsseln ist egal. Abweichungen ergeben
+   Rückgabecode 1 und eine Liste von IDs und Pfaden. Mit
+   `--datei zuhause/automationen.json` wird die gespeicherte Ausgabe geprüft.
+3. `python werkzeuge/automationen_einspielen.py --dry-run --live-datei zuhause/automationen-live.json`
+   prüft die gespeicherte Ausgabe gegen den Export, ohne HA zu kontaktieren.
+
+Nur Claude führt den Live-Abgleich nach Freigabe aus. Ohne `--live-datei`
+liest das Einspielwerkzeug HA per REST mit `HA_TOKEN` aus der Umgebung.
+Standard ist der Probelauf. `--ausfuehren` sichert nur geänderte Automationen
+unter `zuhause/sicherung/`, liest sie unmittelbar vor jedem Schreiben erneut
+und prüft anschließend den Sollstand. Fehlende IDs führen zum Abbruch.
+Es werden keine Automationen angelegt oder gelöscht. Entfallene Regeln daher
+getrennt prüfen, etwa nach dem Abschalten von Handy-Meldungen.
+Für den Rückweg auch nach einem Teilabbruch
+`python werkzeuge/automationen_einspielen.py --zurueck SICHERUNG` mit dem
+ausgegebenen Pfad aufrufen. Bei fremden Änderungen bricht der Rückweg ab.
+Die vorherige private TOML-Datei separat sichern und bei Bedarf wiederherstellen.
+
 ## Umstieg und Rückweg
 
 Im Projektordner erzeugt `python werkzeuge/zuhause_aus_lokal.py` die private Datei

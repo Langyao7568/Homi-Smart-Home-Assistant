@@ -4,7 +4,7 @@ import os
 import re
 import tomllib
 import warnings
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 
@@ -27,7 +27,8 @@ class Mensch:
     kurzname: str
     rolle: str
     person_entitaet: str
-    notify_dienst: str
+    notify_dienst: str | None = None
+    meldungen: bool = True
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,28 @@ class Satellit:
     kurzname: str
     rolle: str
     notify_dienst: str
+    geraetepraefix: str | None = None
+    nummer: int | None = None
+    timer_entitaet: str | None = None
+    pflege_id: str | None = None
+
+
+@dataclass(frozen=True)
+class Automationen:
+    seiten_basis: str = ""
+    wecker: str | None = None
+    wecklicht: str | None = None
+    wecksaetze: tuple[str, ...] = ("Guten Morgen.", "Zeit zum Aufstehen.")
+    wetter: str = "weather.home"
+    lichter_aus: tuple[str, ...] = ()
+    abendlicht: tuple[str, ...] = ()
+    szenen: tuple[str, ...] = ()
+    szenenlichter: tuple[str, ...] = ()
+    zweiter_sauger: str | None = None
+    saugfragen: tuple[str, ...] = ()
+    saugzeiten: tuple[str, ...] = ()
+    skript_empfaenger: tuple[str, ...] = ()
+    beschreibungen: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -98,6 +121,7 @@ class Zuhause:
     regeln: Regeln
     anschluss: Anschluss
     raeume: tuple[Raum, ...] = ()
+    automationen: Automationen = field(default_factory=Automationen)
 
 
 def zuhause_pfad(basis: Path = Path(__file__).resolve().parents[1]) -> Path:
@@ -118,7 +142,21 @@ def _tabelle(wert, ort: str) -> dict:
     return wert
 
 
-def _eintraege(daten: dict, abschnitt: str, klasse):
+def _verweis(tabelle, feld, ort, domaene):
+    wert = _text(tabelle, feld, ort)
+    # Die alten Beispielwerte aus homi.lokal.json enthalten Großbuchstaben.
+    if not re.fullmatch(rf"{domaene}\.[a-zA-Z0-9_]+", wert):
+        raise ValueError(f"{ort}.{feld} braucht einen Verweis auf {domaene}.")
+    return wert
+
+
+def _kennung(wert, ort):
+    if not isinstance(wert, str) or not re.fullmatch("[a-z0-9_]+", wert):
+        raise ValueError(f"Ungültige Kennung in {ort}.")
+    return wert
+
+
+def _eintraege(daten: dict, abschnitt: str):
     eintraege = daten.get(abschnitt)
     if not isinstance(eintraege, list) or not eintraege:
         raise ValueError(f"Mindestens ein Eintrag [[{abschnitt}]] ist erforderlich.")
@@ -126,15 +164,49 @@ def _eintraege(daten: dict, abschnitt: str, klasse):
     for nummer, eintrag in enumerate(eintraege, 1):
         ort = f"{abschnitt}[{nummer}]"
         tabelle = _tabelle(eintrag, ort)
-        werte = {feld.name: _text(tabelle, feld.name, ort) for feld in fields(klasse)}
-        if werte["rolle"] not in ROLLEN:
+        rolle = _text(tabelle, "rolle", ort)
+        if rolle not in ROLLEN:
             raise ValueError(f"{ort} hat eine unbekannte Rolle. Erlaubt sind {', '.join(ROLLEN)}.")
-        werte["kurzname"] = werte["kurzname"].strip()
-        kurzname = werte["kurzname"].upper()
-        if kurzname in kurznamen:
+        kurzname = _text(tabelle, "kurzname", ort).strip()
+        if kurzname.upper() in kurznamen:
             raise ValueError(f"Doppelter Kurzname in {ort}.")
-        kurznamen.add(kurzname)
-        yield klasse(**werte)
+        kurznamen.add(kurzname.upper())
+        yield ort, tabelle, kurzname, rolle
+
+
+def _menschen(daten):
+    for ort, t, kurzname, rolle in _eintraege(daten, "menschen"):
+        meldungen = t.get("meldungen", rolle != "gast")
+        if not isinstance(meldungen, bool):
+            raise ValueError(f"{ort}.meldungen muss true oder false sein.")
+        person = _verweis(t, "person_entitaet", ort, "person")
+        dienst = (_verweis(t, "notify_dienst", ort, "notify")
+                  if meldungen or "notify_dienst" in t else None)
+        yield Mensch(kurzname, rolle, person, dienst, meldungen)
+
+
+def _satelliten(daten):
+    nummern, praefixe, timer = set(), set(), set()
+    pflege = {"pruefen"}
+    for ort, t, kurzname, rolle in _eintraege(daten, "satelliten"):
+        dienst = _verweis(t, "notify_dienst", ort, "notify")
+        if not {"nummer", "geraetepraefix", "timer_entitaet", "pflege_id"} & t.keys():
+            yield Satellit(kurzname, rolle, dienst)
+            continue
+        nr = t.get("nummer")
+        if type(nr) is not int or nr < 1:
+            raise ValueError(f"{ort}.nummer muss eine positive ganze Zahl sein.")
+        prefix = _kennung(t.get("geraetepraefix"), f"{ort}.geraetepraefix")
+        kennung = _kennung(t.get("pflege_id", kurzname), f"{ort}.pflege_id")
+        zeit = _verweis(t, "timer_entitaet", ort, "timer") if "timer_entitaet" in t else None
+        ausloeser = {kennung, kennung + "_laedt"}
+        if nr in nummern or prefix in praefixe or ausloeser & pflege or (zeit and zeit in timer):
+            raise ValueError(f"Doppelte Tablet-Zuordnung in {ort}.")
+        nummern.add(nr)
+        praefixe.add(prefix)
+        pflege.update(ausloeser)
+        timer.add(zeit)
+        yield Satellit(kurzname, rolle, dienst, prefix, nr, zeit, kennung)
 
 
 def _raeume(daten: dict):
@@ -171,18 +243,53 @@ def raumtyp_raten(name: str) -> str:
     return "sonstiges"
 
 
-def _liste(tabelle: dict, feld: str, *, pflicht=False) -> tuple[str, ...]:
+def _liste(tabelle: dict, feld: str, *, pflicht=False, ort="regeln") -> tuple[str, ...]:
     werte = tabelle.get(feld, None if pflicht else [])
     if not isinstance(werte, list) or not all(isinstance(w, str) and w.strip() for w in werte):
-        raise ValueError(f"regeln.{feld} muss eine Liste ausgefüllter Texte sein.")
+        raise ValueError(f"{ort}.{feld} muss eine Liste ausgefüllter Texte sein.")
     return tuple(werte)
 
 
-def _zuordnung(regeln: dict, feld: str) -> dict[str, str]:
-    werte = _tabelle(regeln.get(feld, {}), f"regeln.{feld}")
+def _zuordnung(regeln: dict, feld: str, ort="regeln") -> dict[str, str]:
+    werte = _tabelle(regeln.get(feld, {}), f"{ort}.{feld}")
     if not all(k.strip() and isinstance(v, str) and v.strip() for k, v in werte.items()):
-        raise ValueError(f"regeln.{feld} braucht ausgefüllte Schlüssel und Texte.")
+        raise ValueError(f"{ort}.{feld} braucht ausgefüllte Schlüssel und Texte.")
     return werte
+
+
+def _automationen(t):
+    ort = "automationen"
+    werte = {}
+    for feld in ("lichter_aus", "abendlicht", "szenen", "szenenlichter"):
+        liste = _liste(t, feld, ort=ort)
+        domaene = "scene" if feld == "szenen" else "light"
+        if any(not _entitaet(e, f"{ort}.{feld}").startswith(domaene + ".") for e in liste):
+            raise ValueError(f"{ort}.{feld} braucht Verweise auf {domaene}.")
+        werte[feld] = liste
+    if bool(werte["szenen"]) != bool(werte["szenenlichter"]):
+        raise ValueError("automationen.szenen und szenenlichter gemeinsam angeben.")
+    for feld, domaene in (("wecklicht", "light"), ("wetter", "weather"), ("zweiter_sauger", "vacuum")):
+        if feld in t:
+            werte[feld] = _verweis(t, feld, ort, domaene)
+    for feld in ("wecker", "seiten_basis"):
+        if feld in t:
+            werte[feld] = _text(t, feld, ort)
+    if "wecksaetze" in t:
+        werte["wecksaetze"] = _liste(t, "wecksaetze", ort=ort)
+        if len(werte["wecksaetze"]) < 2:
+            raise ValueError("automationen.wecksaetze braucht mindestens zwei Sätze zum Wechseln.")
+    for feld in ("saugfragen", "saugzeiten"):
+        zeiten = _liste(t, feld, ort=ort)
+        if any(not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d", z) for z in zeiten):
+            raise ValueError(f"{ort}.{feld} braucht Uhrzeiten im Format HH:MM:SS.")
+        werte[feld] = zeiten
+    if werte["saugfragen"] or werte["saugzeiten"]:
+        if not werte["saugfragen"] or len(werte["saugzeiten"]) != 2 or not werte.get("zweiter_sauger"):
+            raise ValueError("Für den Saugplan zweiter_sauger, saugfragen und zwei saugzeiten angeben.")
+    dienste = _liste(t, "skript_empfaenger", ort=ort)
+    if any(not re.fullmatch(r"notify\.[a-z0-9_]+", dienst) for dienst in dienste):
+        raise ValueError("automationen.skript_empfaenger braucht Verweise auf notify.")
+    return Automationen(**werte, skript_empfaenger=dienste, beschreibungen=_zuordnung(t, "beschreibungen", ort))
 
 
 def _domaenen(regeln: dict, feld: str) -> tuple[str, ...]:
@@ -286,8 +393,9 @@ def lade_zuhause(pfad: Path | None = None) -> Zuhause:
             erkennungshinweis=(_text(persoenlichkeit, "erkennungshinweis", "persoenlichkeit")
                                if "erkennungshinweis" in persoenlichkeit else None),
         ),
-        menschen=tuple(_eintraege(daten, "menschen", Mensch)),
-        satelliten=tuple(_eintraege(daten, "satelliten", Satellit)),
+        menschen=tuple(_menschen(daten)),
+        satelliten=tuple(_satelliten(daten)),
+        automationen=_automationen(_tabelle(daten.get("automationen", {}), "automationen")),
         raeume=tuple(_raeume(daten)),
         regeln=_regeln(regeln),
         anschluss=Anschluss(**{
