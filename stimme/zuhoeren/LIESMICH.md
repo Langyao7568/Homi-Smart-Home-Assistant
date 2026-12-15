@@ -36,6 +36,32 @@ Ein Wyoming-Spracherkennungsdienst für Home Assistant. Er nutzt Whisper large-v
 
 **CPU-Rückfall im selben Dienst – Bewertung:** Er ist sinnvoll, weil HA nur einen Wyoming-Dienst je Pipeline kennt. Er kostet nur Platte; RAM belegt er erst beim ersten Ausfall (1,8 GB, ca. 3 s Ladezeit). Mit `-CpuVorladen` ist er sofort bereit, belegt die 1,8 GB aber dauerhaft. Auf der CPU dauert ein Befehl ca. 3 s, also etwa wie heute im Add-on.
 
+## Aufnahmen mitschneiden
+
+Für einen Testsatz mit echten Tablet-Anfragen können wir eine Woche lang die an den Dienst gesendeten Anfragen sammeln und die erkannten Texte von Hand korrigieren. **Standardmäßig ist der Mitschnitt aus.** Home Assistant und die Tablets bleiben unverändert.
+
+**Vorher alle Mitbewohner informieren.** Sprache und erkannter Text können private Inhalte und Namen enthalten. WAV, JSON und CSV bleiben lokal auf dem Betriebsrechner, außerhalb des Repos und synchronisierter Ordner. Den Zugriff auf den Aufnahmeordner beschränken. Der Dienst übernimmt keine Geräte-, Netzwerk- oder Personenkennungen. Das bestehende Dienstlog enthält weiterhin die erkannten Texte.
+
+**Einschalten nach Freigabe** in PowerShell auf PC 2 mit aktualisiertem Dienstordner. Die Aufgabe `Homi Zuhoeren` darf dabei nicht parallel auf demselben Port laufen. Der folgende manuelle Start gilt für die laufende Sitzung und ändert die Aufgabe nicht.
+
+```powershell
+& 'C:\Homi\zuhoeren\dienst\start.ps1' -AufnahmenOrdner 'C:\Homi\zuhoeren\aufnahmen' -AufnahmenMax 2000 -AufnahmenTage 14
+```
+
+**Ausschalten nach der Sammelwoche** mit Strg+C und regulärem Neustart über die Aufgabe `Homi Zuhoeren` oder mit `start.ps1` ohne `-AufnahmenOrdner`. Ein leerer Ordnerparameter schaltet den Mitschnitt ebenfalls aus. Die Tagesgrenze beendet den Mitschnitt nicht automatisch.
+
+Nach der Antwort an HA schreibt der Dienst im Hintergrund je Anfrage `JJJJMMTT-hhmmss-mmm.wav` (16 kHz, Mono, 16 Bit, Eingang der Erkennung) und die gleichnamige JSON-Datei. Sie enthält Ortszeit mit UTC-Versatz bei AudioStop, Audiodauer und Erkennungszeit in Sekunden, Text, Sprache (`de`) und Weg (`gpu`, `cpu` bei reinem CPU-Betrieb, `rückfall` bei GPU-Ausfall, `vad` bei fehlender Sprache oder `fehler`). Aufwärmen und Selbstprüfungen werden nicht erfasst. Schreibfehler stehen im Log.
+
+**Rotation** läuft bei aktivem Mitschnitt beim Start, nach jeder Aufnahme und stündlich. Im eigens dafür vorgesehenen Ordner bleiben höchstens 2000 Aufnahmen der letzten 14 Tage. Maßgeblich ist die Änderungszeit der Dateien. Die ältesten WAV/JSON-Paare werden zuerst gelöscht. Die entsprechenden Serveroptionen heißen `--aufnahmen-ordner`, `--aufnahmen-max` und `--aufnahmen-tage`.
+
+**Auswerten** auf PC 2 mit der lokalen Python-Umgebung
+
+```powershell
+& 'C:\Homi\zuhoeren\.venv\Scripts\python.exe' 'C:\Homi\zuhoeren\dienst\aufnahmen_auswerten.py' 'C:\Homi\zuhoeren\aufnahmen'
+```
+
+Das Werkzeug zeigt Anzahl, Gesamtdauer und Median der Erkennungszeit und erstellt im Aufnahmeordner eine neue `testsatz-<Nummer>.aufnahmen.csv` (UTF-8, Komma). `leer` kennzeichnet fehlenden Text, `kurz` sonst eine Audiodauer unter einer Sekunde. Nach dem Anhören den tatsächlichen Wortlaut in `richtig` eintragen. Frühere CSV-Dateien bleiben erhalten. **Nach Abschluss WAV, JSON und CSV lokal löschen.** Die Rotation erfasst keine CSV und läuft bei ausgeschaltetem Mitschnitt nicht weiter.
+
 ## Tests (PC 1)
 ```powershell
 # ohne Modell, ohne GPU

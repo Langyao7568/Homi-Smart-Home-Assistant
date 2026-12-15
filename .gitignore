@@ -46,6 +46,11 @@ stimme/leicht/piper-daten/
 stimme/leicht/zwischenstaende/
 
 # Echte Sprachaufnahmen bleiben privat
+stimme/zuhoeren/aufnahmen*/
+*.aufnahmen.csv
+# Auch bei frei gewähltem Aufnahmeordner (JJJJMMTT-hhmmss-mmm)
+[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9].wav
+[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9].json
 aktivierungswort/echt/*
 !aktivierungswort/echt/LIESMICH.md
 

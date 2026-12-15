@@ -21,6 +21,7 @@ import time
 import wave
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from datetime import datetime
 from functools import partial
 from pathlib import Path
 from typing import Callable, Optional, Protocol
@@ -36,11 +37,12 @@ from wyoming.server import AsyncEventHandler, AsyncServer
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from aufnahmen import Aufnahmen  # noqa: E402
+from erkenner import RATE, SPRACHE  # noqa: E402
 from schutz import Ergebnis  # noqa: E402
 
 _LOGGER = logging.getLogger("homi-zuhoeren")
 
-RATE = 16000
 PROMPT = "Homi, Saugi, Saros, Dyson, Sonos."  # wie im HA-Add-on
 DEFAULT_URI = "tcp://0.0.0.0:10300"
 AUFWAERM_DATEI = HERE / "aufwaermen.wav"
@@ -105,6 +107,7 @@ class Dienst:
     _cpu: Optional[Erkenner] = None
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     _neustart: Optional[asyncio.Task] = None
+    aufnahmen: Optional[Aufnahmen] = None
 
     def __post_init__(self) -> None:
         if self.gpu is None:
@@ -240,21 +243,32 @@ class ZuhoerHandler(AsyncEventHandler):
         pcm = b"".join(self._puffer)
         self._puffer = []
         audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
+        aufnahmen = self._dienst.aufnahmen
+        zeitstempel = datetime.now() if aufnahmen is not None else None
         start = time.perf_counter()
         try:
             erg, geraet = await self._dienst.erkenne(audio)
         except Exception as fehler:
+            zeit = time.perf_counter() - start
             _LOGGER.exception("Erkennung fehlgeschlagen (%.1f s Audio)", len(audio) / RATE)
-            await self.write_event(Error(text=f"Spracherkennung fehlgeschlagen: {fehler}", code="homi-zuhoeren").event())
-            return
-        _LOGGER.info(
-            "%.2f s Audio -> %.2f s (%s, %d Versuch%s)%s: %s", len(audio) / RATE, time.perf_counter() - start,
-            geraet, erg.versuche, "" if erg.versuche == 1 else "e",
-            f" [{erg.grund_leer}]" if erg.grund_leer else "", erg.text,
-        )
-        for v in erg.verworfen:
-            _LOGGER.warning("verworfen: %s", v)
-        await self.write_event(Transcript(text=erg.text, language="de").event())
+            antwort = Error(text=f"Spracherkennung fehlgeschlagen: {fehler}", code="homi-zuhoeren")
+            text, geraet = "", "fehler"
+        else:
+            zeit = time.perf_counter() - start
+            _LOGGER.info(
+                "%.2f s Audio -> %.2f s (%s, %d Versuch%s)%s: %s", len(audio) / RATE, zeit,
+                geraet, erg.versuche, "" if erg.versuche == 1 else "e",
+                f" [{erg.grund_leer}]" if erg.grund_leer else "", erg.text,
+            )
+            for v in erg.verworfen:
+                _LOGGER.warning("verworfen: %s", v)
+            text = erg.text
+            antwort = Transcript(text=text, language=SPRACHE)
+
+        await self.write_event(antwort.event())
+        if aufnahmen is not None and zeitstempel is not None:
+            weg = "rückfall" if geraet == "cpu" and self._dienst.gpu is not None else geraet
+            aufnahmen.einreihen(pcm, zeitstempel, text, weg, zeit)
 
 
 def _baue_dienst(args: argparse.Namespace) -> tuple[Dienst, np.ndarray]:
@@ -294,6 +308,11 @@ async def _serve(args: argparse.Namespace) -> None:
     with ThreadPoolExecutor(1) as laden:
         dienst, aufwaerm = await loop.run_in_executor(laden, _baue_dienst, args)
     server = AsyncServer.from_uri(args.uri)
+    rotation = None
+    if args.aufnahmen_ordner:
+        dienst.aufnahmen = Aufnahmen(Path(args.aufnahmen_ordner), args.aufnahmen_max, args.aufnahmen_tage)
+        rotation = asyncio.create_task(dienst.aufnahmen.regelmaessig_rotieren())
+        _LOGGER.info("Lokale Testaufnahmen aktiv (max. %d Stück, %d Tage)", args.aufnahmen_max, args.aufnahmen_tage)
     pruefer = None
     if args.selbstpruefung_min > 0 and dienst.gpu is not None:
         pruefer = asyncio.create_task(dienst.pruefe_regelmaessig(aufwaerm, args.selbstpruefung_min * 60))
@@ -308,7 +327,11 @@ async def _serve(args: argparse.Namespace) -> None:
     finally:
         if pruefer is not None:
             pruefer.cancel()
+        if rotation is not None:
+            rotation.cancel()
         await server.stop()
+        if dienst.aufnahmen is not None:
+            dienst.aufnahmen.schliessen()
         if dienst.gpu is not None:
             dienst.gpu.stoppen()
 
@@ -327,8 +350,13 @@ def main() -> int:
     p.add_argument("--cpu-threads", type=int, default=8)
     p.add_argument("--cpu-vorladen", action="store_true", help="CPU-Rückfall schon beim Start laden (+1,8 GB RAM)")
     p.add_argument("--selbstpruefung-min", type=float, default=10.0, help="0 = aus")
+    p.add_argument("--aufnahmen-ordner", help="Lokaler Ordner für WAV und JSON (Standard: aus)")
+    p.add_argument("--aufnahmen-max", type=int, default=2000, help="Maximale Anzahl Aufnahmen (Standard: 2000)")
+    p.add_argument("--aufnahmen-tage", type=int, default=14, help="Aufbewahrung in Tagen (Standard: 14)")
     p.add_argument("--log-file", type=Path)
     args = p.parse_args()
+    if args.aufnahmen_ordner and (args.aufnahmen_max < 1 or args.aufnahmen_tage < 1):
+        p.error("--aufnahmen-max und --aufnahmen-tage müssen positiv sein")
 
     handlers: list[logging.Handler] = [logging.StreamHandler()]
     if args.log_file is not None:

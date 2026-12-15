@@ -1,8 +1,13 @@
 """Dienst- und Protokolltests mit vorgetäuschten Erkennern (ohne Modell, ohne GPU)."""
 import asyncio
+import csv
+import json
+import os
+import re
 import sys
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -17,6 +22,8 @@ from wyoming.info import Describe, Info
 from wyoming.server import AsyncServer
 
 import server
+from aufnahmen import Aufnahmen
+from aufnahmen_auswerten import auswerten
 from schutz import Ergebnis
 
 SEKUNDE = np.zeros(16000, np.float32)
@@ -175,10 +182,11 @@ async def _mit_server(d, ablauf):
         await srv.stop()
 
 
-async def _transkribiere(client, rate=22050, width=2, channels=2, sekunden=1.0):
+async def _transkribiere(client, rate=22050, width=2, channels=2, sekunden=1.0, pcm=None):
     await client.write_event(Transcribe(language="de").event())
     await client.write_event(AudioStart(rate=rate, width=width, channels=channels).event())
-    pcm = b"\x00" * int(rate * sekunden) * width * channels
+    if pcm is None:
+        pcm = b"\x00" * int(rate * sekunden) * width * channels
     for i in range(0, len(pcm), 4096):
         await client.write_event(AudioChunk(rate=rate, width=width, channels=channels, audio=pcm[i:i + 4096]).event())
     await client.write_event(AudioStop().event())
@@ -218,3 +226,171 @@ def test_protokoll_fehler_statt_blockieren():
         g.freigabe.set()
     assert Error.is_type(antwort.type)
     assert "Spracherkennung fehlgeschlagen" in Error.from_event(antwort).text
+
+
+# --- Private Testaufnahmen --------------------------------------------------------------------
+
+def test_aufnahmen_standardmaessig_aus(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    d = dienst(Fake("gpu"))
+    assert d.aufnahmen is None
+    assert Transcript.is_type(lauf(_mit_server(d, _transkribiere)).type)
+    assert not list(tmp_path.iterdir())
+
+
+def test_aufnahme_genau_wie_beim_erkenner(tmp_path):
+    empfangen = []
+
+    class Merker(Fake):
+        def erkenne(self, audio, sprechdauer):
+            empfangen.append(audio)
+            return super().erkenne(audio, sprechdauer)
+
+    async def ablauf(client):
+        stereo = np.arange(-22050, 22050, dtype=np.int16).tobytes()
+        return await _transkribiere(client, pcm=stereo)
+
+    ordner = tmp_path / "aufnahmen"
+    aufnahmen = Aufnahmen(ordner, 2000, 14)
+    d = dienst(Merker("gpu"), aufnahmen=aufnahmen)
+    antwort = lauf(_mit_server(d, ablauf))
+    aufnahmen.schliessen()
+    wav, = ordner.glob("*.wav")
+    assert re.fullmatch(r"\d{8}-\d{6}-\d{3}\.wav", wav.name)
+    assert np.any(empfangen[0])
+    np.testing.assert_array_equal(server.lese_wav(wav), empfangen[0])
+    daten = json.loads(wav.with_suffix(".json").read_text(encoding="utf-8"))
+    assert datetime.fromisoformat(daten["zeitstempel"]).strftime("%Y%m%d-%H%M%S-%f")[:-3] == wav.stem
+    assert daten["zeit"] >= 0
+    assert daten == {
+        "zeitstempel": daten["zeitstempel"], "dauer": len(empfangen[0]) / 16000,
+        "text": Transcript.from_event(antwort).text, "weg": "gpu", "zeit": daten["zeit"], "sprache": "de",
+    }
+
+
+@pytest.mark.parametrize("weg", ["cpu", "rückfall", "vad", "fehler"])
+def test_aufnahme_wege(tmp_path, weg):
+    aufnahmen = Aufnahmen(tmp_path, 2000, 14)
+    gpu = None if weg == "cpu" else Fake("gpu", fehler=RuntimeError("Testfehler"))
+    cpu = None if weg == "fehler" else Fake("cpu")
+    d = dienst(gpu, cpu, vad=lambda a: 0 if weg == "vad" else 1, aufnahmen=aufnahmen)
+    antwort = lauf(_mit_server(d, _transkribiere))
+    aufnahmen.schliessen()
+    pfad, = tmp_path.glob("*.json")
+    daten = json.loads(pfad.read_text(encoding="utf-8"))
+    assert daten["weg"] == weg
+    assert daten["text"] == ("" if weg in ("vad", "fehler") else cpu.text)
+    erwartet = Error if weg == "fehler" else Transcript
+    assert erwartet.is_type(antwort.type)
+
+
+def test_antwort_vor_schreiben_und_naechste_anfrage_blockiert_nicht(tmp_path, monkeypatch):
+    aufnahmen = Aufnahmen(tmp_path, 2000, 14)
+    d = dienst(Fake("gpu"), aufnahmen=aufnahmen)
+    reihenfolge = []
+    freigabe = threading.Event()
+    begonnen = threading.Event()
+    senden = server.ZuhoerHandler.write_event
+
+    async def antwort(handler, event):
+        await senden(handler, event)
+        reihenfolge.append("gesendet")
+
+    def schreiben(*args):
+        reihenfolge.append("schreiben")
+        begonnen.set()
+        if not freigabe.wait(5):
+            reihenfolge.append("Zeitlimit")
+
+    monkeypatch.setattr(server.ZuhoerHandler, "write_event", antwort)
+    monkeypatch.setattr(aufnahmen, "_speichere", schreiben)
+
+    async def ablauf(client):
+        assert Transcript.is_type((await _transkribiere(client)).type)
+        assert await asyncio.to_thread(begonnen.wait, 2)
+        assert Transcript.is_type((await _transkribiere(client)).type)
+
+    try:
+        lauf(_mit_server(d, ablauf))
+    finally:
+        freigabe.set()
+        aufnahmen.schliessen()
+    assert reihenfolge == ["gesendet", "schreiben", "gesendet", "schreiben"]
+
+
+def test_schreibfehler_stoert_nicht(tmp_path, monkeypatch, caplog):
+    aufnahmen = Aufnahmen(tmp_path, 2000, 14)
+    d = dienst(Fake("gpu"), aufnahmen=aufnahmen)
+    original = Path.open
+    voll = True
+
+    def einmal_voll(pfad, *args, **kwargs):
+        nonlocal voll
+        if voll and pfad.parent == tmp_path and pfad.suffix == ".json":
+            voll = False
+            raise OSError("Platte voll")
+        return original(pfad, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", einmal_voll)
+
+    async def ablauf(client):
+        for _ in range(2):
+            assert Transcript.is_type((await _transkribiere(client)).type)
+
+    lauf(_mit_server(d, ablauf))
+    aufnahmen.schliessen()
+    assert "Platte voll" in caplog.text
+    wav, = tmp_path.glob("*.wav")
+    assert list(tmp_path.glob("*.json")) == [wav.with_suffix(".json")]
+
+
+def test_rotation_anzahl_und_gleiche_millisekunde(tmp_path):
+    aufnahmen = Aufnahmen(tmp_path, 2, 14)
+    jetzt = datetime.now().astimezone()
+    for text in ("eins", "zwei", "drei"):
+        aufnahmen.einreihen(b"\0\0", jetzt, text, "gpu", 0.1)
+    aufnahmen.schliessen()
+    daten = sorted(tmp_path.glob("*.json"))
+    assert [json.loads(p.read_text(encoding="utf-8"))["text"] for p in daten] == ["zwei", "drei"]
+    assert sorted(tmp_path.glob("*.wav")) == [p.with_suffix(".wav") for p in daten]
+
+
+def test_rotation_alter_nur_aufnahmen(tmp_path):
+    alt = time.time() - 15 * 86400
+    for name in ("20200101-000000-000.wav", "20200101-000000-000.json", "fremd.wav", "fremd.json"):
+        pfad = tmp_path / name
+        pfad.touch()
+        os.utime(pfad, (alt, alt))
+    aufnahmen = Aufnahmen(tmp_path, 2000, 14)
+    aufnahmen.einreihen(b"\0\0", datetime.now().astimezone(), "neu", "gpu", 0.2)
+    aufnahmen.schliessen()
+    assert not list(tmp_path.glob("20200101-*"))
+    assert len(list(tmp_path.glob("fremd.*"))) == 2
+    assert len(list(tmp_path.iterdir())) == 4
+
+
+def test_auswertung(tmp_path, capsys):
+    aufnahmen = Aufnahmen(tmp_path, 2000, 14)
+    jetzt = datetime.now().astimezone()
+    for text, zeit, samples in (("", 0.1, 16000), ("Ja.", 0.5, 8000), ("Homi, Küche!", 0.2, 24000)):
+        aufnahmen.einreihen(b"\0\0" * samples, jetzt, text, "gpu", zeit)
+    aufnahmen.schliessen()
+    csv_pfad = auswerten(tmp_path)
+    ausgabe = capsys.readouterr().out
+    assert "Anzahl: 3" in ausgabe and "Gesamtdauer: 3.00 s" in ausgabe and "0.200 s" in ausgabe
+    with csv_pfad.open(encoding="utf-8", newline="") as datei:
+        zeilen = list(csv.DictReader(datei))
+    assert [z["markierung"] for z in zeilen] == ["leer", "kurz", ""]
+    assert all(z["richtig"] == "" and (tmp_path / z["datei"]).exists() for z in zeilen)
+    assert zeilen[-1]["text"] == "Homi, Küche!"
+    assert auswerten(tmp_path) != csv_pfad
+
+
+def test_auswertung_ohne_vollstaendige_aufnahmen(tmp_path, capsys):
+    (tmp_path / "20200101-000000-000.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "20200101-000000-001.wav").touch()
+    (tmp_path / "20200101-000000-001.json").write_text("{", encoding="utf-8")
+    csv_pfad = auswerten(tmp_path)
+    ausgabe = capsys.readouterr()
+    assert "Anzahl: 0" in ausgabe.out and ausgabe.err.count("Überspringe") == 2
+    assert csv_pfad.read_text(encoding="utf-8").splitlines() == ["datei,dauer,text,weg,zeit,markierung,richtig"]

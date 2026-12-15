@@ -1,6 +1,8 @@
 # Umstellung von Homis Stimme auf Piper e551: Plan
 
-Stand 9.12.2026. Noch nichts umgestellt; `tts.homi_stimme` läuft weiter mit G3 auf PC 2.
+**Stand 15.12.2026: umgestellt (Weg B).** Seit 9.12. läuft der Homi-Stimmdienst auf PC 2 mit `--engine piper` und dem Paket aus `leicht\paket-e441\` (SHA256 571c84c1…). Der Nutzer hat am 15.12. entschieden, diese Fassung zu behalten (ursprünglich war Hörprobe b, e551, gewählt). Die Mundsteuerung läuft über den Helfer `input_number.homi_mund_nachlauf`. Rückweg zu G3 wie unten.
+
+Ursprünglicher Plan vom 9.12.:
 
 ## Modellpaket (fertig, geprüft auf PC 1)
 

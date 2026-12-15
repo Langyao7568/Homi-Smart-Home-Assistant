@@ -13,7 +13,11 @@ param(
     # Minuten zwischen Selbstprüfungen der GPU (0 = aus).
     [double]$SelbstpruefungMin = 10,
     # Nur CPU (z. B. zum Vergleich oder wenn ROCm fehlt).
-    [switch]$NurCpu
+    [switch]$NurCpu,
+    # Nur für lokale Testsätze. Ohne Ordner werden keine Anfragen gespeichert.
+    [string]$AufnahmenOrdner = '',
+    [int]$AufnahmenMax = 2000,
+    [int]$AufnahmenTage = 14
 )
 
 $ErrorActionPreference = 'Stop'
@@ -63,6 +67,13 @@ if (-not $CpuRueckfall -and -not $NurCpu) {
 }
 if ($CpuVorladen) {
     $serverArguments += '--cpu-vorladen'
+}
+if (-not [string]::IsNullOrWhiteSpace($AufnahmenOrdner)) {
+    $serverArguments += @(
+        '--aufnahmen-ordner', $AufnahmenOrdner
+        '--aufnahmen-max', $AufnahmenMax
+        '--aufnahmen-tage', $AufnahmenTage
+    )
 }
 & $python -B $server @serverArguments
 exit $LASTEXITCODE
