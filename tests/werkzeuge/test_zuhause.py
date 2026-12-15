@@ -1,0 +1,69 @@
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "werkzeuge"))
+from zuhause import ROLLEN, Persoenlichkeit, lade_zuhause, zuhause_pfad
+
+
+BEISPIEL = REPO / "zuhause" / "beispiel.toml"
+
+
+def test_beispiel_zuhause():
+    zuhause = lade_zuhause(BEISPIEL)
+    assert zuhause.persoenlichkeit == Persoenlichkeit("Homi", "Hey Homi", "tts.beispiel")
+    assert [m.rolle for m in zuhause.menschen] == ["erwachsener", "erwachsener", "kind"]
+    assert {s.kurzname: s.rolle for s in zuhause.satelliten} == {
+        "buero": "erwachsener", "schlafzimmer": "erwachsener", "gastzimmer": "gast",
+    }
+    assert zuhause.anschluss.ha_url == "https://ha.example"
+    assert zuhause.regeln.haupt_wlan_ausschalten_erlaubt is False
+    assert zuhause.regeln.alles_aus_domaenen == ("light",)
+    assert zuhause.regeln.raum_an_aus_domaenen == ("light", "cover", "fan", "media_player")
+
+
+def test_pfad(monkeypatch, tmp_path):
+    monkeypatch.delenv("HOMI_ZUHAUSE", raising=False)
+    assert zuhause_pfad() == REPO / "zuhause" / "zuhause.toml"
+    datei = tmp_path / "test.toml"
+    datei.write_bytes(BEISPIEL.read_bytes())
+    monkeypatch.setenv("HOMI_ZUHAUSE", str(datei))
+    assert lade_zuhause() == lade_zuhause(BEISPIEL)
+
+
+@pytest.mark.parametrize("rolle", ["erwachsener", "kind", "gast"])
+def test_rollen_fuer_mensch_und_satellit(tmp_path, rolle):
+    assert set(ROLLEN) == {"erwachsener", "kind", "gast"}
+    inhalt = BEISPIEL.read_text(encoding="utf-8").replace('"erwachsener"', f'"{rolle}"')
+    datei = tmp_path / "test.toml"
+    datei.write_text(inhalt, encoding="utf-8")
+    zuhause = lade_zuhause(datei)
+    assert zuhause.menschen[0].rolle == zuhause.satelliten[0].rolle == rolle
+
+
+@pytest.mark.parametrize(("alt", "neu", "meldung"), [
+    ("[persoenlichkeit]", "[anderes]", "persoenlichkeit"),
+    ('name = "Homi"', "", "persoenlichkeit.name"),
+    ('stimme = "tts.beispiel"', 'stimme = " "', "persoenlichkeit.stimme"),
+    ("[[menschen]]", "[[andere]]", "menschen"),
+    ("[[satelliten]]", "[[andere]]", "satelliten"),
+    ('person_entitaet = "person.beispiel_a"', "", "person_entitaet"),
+    ('notify_dienst = "notify.beispiel_buero"', "", "notify_dienst"),
+    ('rolle = "kind"', 'rolle = "Kind"', r"menschen.*unbekannte Rolle"),
+    ('rolle = "gast"', 'rolle = "privat"', r"satelliten.*unbekannte Rolle"),
+    ('kurzname = "b"', 'kurzname = "a"', "Doppelter Kurzname.*menschen"),
+    ('kurzname = "gastzimmer"', 'kurzname = "buero"', "Doppelter Kurzname.*satelliten"),
+    ("false", "0", "haupt_wlan_ausschalten_erlaubt"),
+    ('["light"]', '"light"', "alles_aus_domaenen"),
+    ('"media_player"', "1", "raum_an_aus_domaenen"),
+    ('"pc1.example"', "42", "anschluss.PC1_HOST"),
+    ("[regeln]", "[privat", "TOML.*Zeile"),
+])
+def test_fehler_ohne_private_werte(tmp_path, alt, neu, meldung):
+    datei = tmp_path / "test.toml"
+    datei.write_text(BEISPIEL.read_text(encoding="utf-8").replace(alt, neu), encoding="utf-8")
+    with pytest.raises(ValueError, match=meldung) as fehler:
+        lade_zuhause(datei)
+    assert "privat" not in str(fehler.value)

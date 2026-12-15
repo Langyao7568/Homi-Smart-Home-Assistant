@@ -8,6 +8,8 @@ __pycache__/
 .pytest_cache/
 *.pyc
 OLLAMA_BELEGT.txt
+/demo/laufzeit/
+/demo/ergebnisse/
 
 # Logs (Codex-Läufe, Debug)
 *.log
@@ -26,6 +28,7 @@ ha-config/backup-dashboard-*.json
 
 # Secrets
 /homi.lokal.json
+/zuhause/zuhause.toml
 .env
 *.env
 *.vor-*

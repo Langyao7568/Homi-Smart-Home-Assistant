@@ -1,0 +1,53 @@
+# Erfundenes Zuhause in einem Haus mit zwei Etagen.
+# Etagen und Räume kennt Home Assistant.
+
+[persoenlichkeit]
+name = "Homi"
+weckwort = "Hey Homi"
+stimme = "tts.beispiel"
+
+[[menschen]]
+kurzname = "a"
+rolle = "erwachsener"
+person_entitaet = "person.beispiel_a"
+notify_dienst = "notify.beispiel_a"
+
+[[menschen]]
+kurzname = "b"
+rolle = "erwachsener"
+person_entitaet = "person.beispiel_b"
+notify_dienst = "notify.beispiel_b"
+
+[[menschen]]
+kurzname = "c"
+rolle = "kind"
+person_entitaet = "person.beispiel_c"
+notify_dienst = "notify.beispiel_c"
+
+[[satelliten]]
+kurzname = "buero"
+rolle = "erwachsener"
+notify_dienst = "notify.beispiel_buero"
+
+[[satelliten]]
+kurzname = "schlafzimmer"
+rolle = "erwachsener"
+notify_dienst = "notify.beispiel_schlafzimmer"
+
+[[satelliten]]
+kurzname = "gastzimmer"
+rolle = "gast"
+notify_dienst = "notify.beispiel_gastzimmer"
+
+[regeln]
+haupt_wlan_ausschalten_erlaubt = false
+alles_aus_domaenen = ["light"]
+raum_an_aus_domaenen = ["light", "cover", "fan", "media_player"]
+
+[anschluss]
+HA_URL = "https://ha.example"
+PC1_HOST = "pc1.example"
+PC2_HOST = "pc2.example"
+DRUCKER_X1C_HOST = "drucker-a.example"
+DRUCKER_X2D_HOST = "drucker-b.example"
+SAUGER_ENTITAET = "vacuum.beispiel"
