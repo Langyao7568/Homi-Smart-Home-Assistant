@@ -29,6 +29,8 @@ ha-config/backup-dashboard-*.json
 # Secrets
 /homi.lokal.json
 /zuhause/zuhause.toml
+/zuhause/anweisung.txt
+/zuhause/regeln.json
 /zuhause/ha-bestand.json
 /zuhause/dashboard-umzug.json
 /zuhause/sicherung/

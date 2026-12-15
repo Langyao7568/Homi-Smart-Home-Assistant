@@ -3,6 +3,7 @@
 import os
 import re
 import tomllib
+import warnings
 from dataclasses import dataclass, fields
 from pathlib import Path
 
@@ -43,10 +44,40 @@ class Raum:
 
 
 @dataclass(frozen=True)
+class Nacht:
+    entitaet: str
+    marke: str
+    erlaubt: tuple[str, ...]
+    nachtlicht: str
+    von: int
+    bis: int
+
+
+@dataclass(frozen=True)
 class Regeln:
-    haupt_wlan_ausschalten_erlaubt: bool
+    geschuetzte_entitaeten: tuple[str, ...]
     alles_aus_domaenen: tuple[str, ...]
     raum_an_aus_domaenen: tuple[str, ...]
+    gesperrte_begriffe: tuple[str, ...]
+    max_einschalten: int
+    skript_schalter: tuple[str, ...]
+    druckerbegriffe: tuple[str, ...]
+    gruppe_zu_bereich: dict[str, str]
+    nacht: Nacht | None
+    spitznamen: tuple[str, ...]
+    raumbeispiele: dict[str, str]
+    wortlaut: dict[str, str]
+    haupt_wlan_ausschalten_erlaubt: bool | None = None
+    bisheriges_format: bool = False
+
+
+def geschuetzte_ids(regeln: Regeln | None, entitaeten: list[dict]) -> tuple[str, ...]:
+    """Alte Beschreibungen und Dashboard ohne Beschreibung behalten den WLAN-Schutz."""
+    if regeln and regeln.haupt_wlan_ausschalten_erlaubt is not False:
+        return regeln.geschuetzte_entitaeten
+    return tuple(e["entity_id"] for e in entitaeten if e["domain"] == "switch"
+                 and re.search(r"wlan_haupt_(?:24|5)_ghz|wlan haupt (?:2[.,]4|5)",
+                               f"{e['entity_id']} {e['name']}", re.I))
 
 
 @dataclass(frozen=True)
@@ -140,11 +171,83 @@ def raumtyp_raten(name: str) -> str:
     return "sonstiges"
 
 
-def _domaenen(regeln: dict, feld: str) -> tuple[str, ...]:
-    werte = regeln.get(feld)
-    if not isinstance(werte, list) or not werte or not all(isinstance(w, str) and w.strip() for w in werte):
-        raise ValueError(f"regeln.{feld} muss eine nicht leere Liste von Domänen sein.")
+def _liste(tabelle: dict, feld: str, *, pflicht=False) -> tuple[str, ...]:
+    werte = tabelle.get(feld, None if pflicht else [])
+    if not isinstance(werte, list) or not all(isinstance(w, str) and w.strip() for w in werte):
+        raise ValueError(f"regeln.{feld} muss eine Liste ausgefüllter Texte sein.")
     return tuple(werte)
+
+
+def _zuordnung(regeln: dict, feld: str) -> dict[str, str]:
+    werte = _tabelle(regeln.get(feld, {}), f"regeln.{feld}")
+    if not all(k.strip() and isinstance(v, str) and v.strip() for k, v in werte.items()):
+        raise ValueError(f"regeln.{feld} braucht ausgefüllte Schlüssel und Texte.")
+    return werte
+
+
+def _domaenen(regeln: dict, feld: str) -> tuple[str, ...]:
+    werte = _liste(regeln, feld)
+    if not werte or not all(re.fullmatch("[a-z][a-z0-9_]*", w) for w in werte):
+        raise ValueError(f"regeln.{feld} muss eine nicht leere Liste von Domänen sein.")
+    return werte
+
+
+def _entitaet(wert: str, ort: str) -> str:
+    if not re.fullmatch(r"[a-z][a-z0-9_]*\.[a-z0-9_]+", wert):
+        raise ValueError(f"Ungültige Entitäts-ID in {ort}.")
+    return wert
+
+
+def _nacht(regeln: dict) -> Nacht | None:
+    if "nacht" not in regeln:
+        return None
+    t = _tabelle(regeln["nacht"], "regeln.nacht")
+    von, bis = t.get("von", 0), t.get("bis", 6)
+    if type(von) is not int or type(bis) is not int or not 0 <= von <= bis <= 24:
+        raise ValueError("regeln.nacht braucht ganze Stunden mit 0 <= von <= bis <= 24.")
+    return Nacht(
+        entitaet=_entitaet(_text(t, "entitaet", "regeln.nacht"), "regeln.nacht.entitaet"),
+        marke=_text(t, "marke", "regeln.nacht"),
+        erlaubt=_liste(t, "erlaubt", pflicht=True),
+        nachtlicht=_text(t, "nachtlicht", "regeln.nacht"),
+        von=von, bis=bis,
+    )
+
+
+def _regeln(t: dict) -> Regeln:
+    alt = t.get("haupt_wlan_ausschalten_erlaubt")
+    if alt is not None:
+        if not isinstance(alt, bool):
+            raise ValueError("regeln.haupt_wlan_ausschalten_erlaubt muss true oder false sein.")
+        if "geschuetzte_entitaeten" in t:
+            raise ValueError("Bitte nur geschuetzte_entitaeten oder haupt_wlan_ausschalten_erlaubt angeben.")
+        warnings.warn("regeln.haupt_wlan_ausschalten_erlaubt ist veraltet. Bitte geschuetzte_entitaeten "
+                      "angeben. Bei false wird das Haupt-WLAN aus dem HA-Abbild geschützt.", stacklevel=3)
+    ids = _liste(t, "geschuetzte_entitaeten", pflicht=alt is None)
+    for eid in ids:
+        _entitaet(eid, "regeln.geschuetzte_entitaeten")
+    bisher = alt is not None and t.keys() <= {
+        "haupt_wlan_ausschalten_erlaubt", "raum_an_aus_domaenen", "alles_aus_domaenen",
+    }
+    maximum = t.get("max_einschalten", 3)
+    if type(maximum) is not int or maximum < 0:
+        raise ValueError("regeln.max_einschalten muss eine nicht negative ganze Zahl sein.")
+    return Regeln(
+        geschuetzte_entitaeten=ids,
+        haupt_wlan_ausschalten_erlaubt=alt,
+        alles_aus_domaenen=_domaenen(t, "alles_aus_domaenen"),
+        raum_an_aus_domaenen=_domaenen(t, "raum_an_aus_domaenen"),
+        bisheriges_format=bisher,
+        gesperrte_begriffe=_liste(t, "gesperrte_begriffe", pflicht=not bisher),
+        max_einschalten=maximum,
+        skript_schalter=_liste(t, "skript_schalter"),
+        druckerbegriffe=_liste(t, "druckerbegriffe"),
+        gruppe_zu_bereich=_zuordnung(t, "gruppe_zu_bereich"),
+        nacht=_nacht(t),
+        spitznamen=_liste(t, "spitznamen"),
+        raumbeispiele=_zuordnung(t, "raumbeispiele"),
+        wortlaut=_zuordnung(t, "wortlaut"),
+    )
 
 
 def lade_zuhause(pfad: Path | None = None) -> Zuhause:
@@ -172,9 +275,6 @@ def lade_zuhause(pfad: Path | None = None) -> Zuhause:
     if gesicht != "homi":
         raise ValueError('persoenlichkeit.gesicht ist nicht verfügbar. Unterstützt wird nur "homi".')
     regeln = _tabelle(daten.get("regeln"), "regeln")
-    wlan = regeln.get("haupt_wlan_ausschalten_erlaubt")
-    if not isinstance(wlan, bool):
-        raise ValueError("regeln.haupt_wlan_ausschalten_erlaubt muss true oder false sein.")
 
     anschluss = _tabelle(daten.get("anschluss", {}), "anschluss")
     return Zuhause(
@@ -189,11 +289,7 @@ def lade_zuhause(pfad: Path | None = None) -> Zuhause:
         menschen=tuple(_eintraege(daten, "menschen", Mensch)),
         satelliten=tuple(_eintraege(daten, "satelliten", Satellit)),
         raeume=tuple(_raeume(daten)),
-        regeln=Regeln(
-            haupt_wlan_ausschalten_erlaubt=wlan,
-            alles_aus_domaenen=_domaenen(regeln, "alles_aus_domaenen"),
-            raum_an_aus_domaenen=_domaenen(regeln, "raum_an_aus_domaenen"),
-        ),
+        regeln=_regeln(regeln),
         anschluss=Anschluss(**{
             feld.name: _text(anschluss, feld.name.upper(), "anschluss")
             for feld in fields(Anschluss) if feld.name.upper() in anschluss

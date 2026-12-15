@@ -15,7 +15,7 @@ from tempfile import NamedTemporaryFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "werkzeuge"))
 from ha_bestand import BESTAND, DASHBOARD, FAVORIT
-from zuhause import STANDARD_NAME, lade_zuhause, raumtyp_raten
+from zuhause import STANDARD_NAME, geschuetzte_ids, lade_zuhause, raumtyp_raten
 from pruefe_oeffentlich import finde_befunde
 
 BASE = "/dashboard-homi"
@@ -787,20 +787,11 @@ RAUMSYMBOLE = {
     "werkstatt": I_TOOL, "technik": I_TECH, "buero": I_DESK, "sonstiges": I_SCENE,
 }
 
-# Etappe 4: Übergangstabelle nur für den Haupt-WLAN-Schutz und die Szenensymbole.
-# Die Anzeigenamen stammen auch hier ausschließlich aus Home Assistant.
-UEBERGANG = {
-    "switch": [
-        (r"wlan_haupt_24_ghz|wlan haupt 2[.,]4", {"safe": True}),
-        (r"wlan_haupt_5_ghz|wlan haupt 5", {"safe": True}),
-    ],
-    "scene": [
-        (r"_film$", {"icon": I_DIM}), (r"_gemue?tlich$", {"icon": I_SOFA}),
-        (r"_lesen$", {"icon": I_BOOK}), (r"_gedimmt$", {"icon": I_DIM}),
-        (r"_entspannen$", {"icon": I_LEAF}), (r"_nachtlicht$", {"icon": I_MOON}),
-        (r"_arbeiten$", {"icon": I_DESK}), (r"_zocken$", {"icon": I_GAME}),
-        (r"_feierabend$", {"icon": I_SUNSET}),
-    ],
+# Darstellung, keine Regel. Der Szenenname bestimmt Orbit-Symbol und Reihenfolge.
+SZENENSYMBOLE = {
+    "film": I_DIM, "gemütlich": I_SOFA, "lesen": I_BOOK, "gedimmt": I_DIM,
+    "entspannen": I_LEAF, "nachtlicht": I_MOON, "arbeiten": I_DESK, "zocken": I_GAME,
+    "feierabend": I_SUNSET,
 }
 
 
@@ -960,7 +951,7 @@ def anzeigename(e, raum):
     return name
 
 
-def geraeteknoten(e, weitere, raum):
+def geraeteknoten(e, weitere, raum, geschuetzt=()):
     eid, art = e["entity_id"], e["domain"]
     familie = geraetefamilie(e)
     kennung = " ".join((eid, familie, e["name"])).casefold()
@@ -992,10 +983,12 @@ def geraeteknoten(e, weitere, raum):
 
     dev["kind"] = art
     dev["parts"] = zubehoer(art, familie, weitere)
-    for rang, (muster, extra) in enumerate(UEBERGANG.get(art, [])):
-        if any(re.search(muster, wert, re.I) for wert in (eid, familie, e["name"])):
-            dev.update(rang=rang, **extra)
-            break
+    if art == "scene":
+        szene = dev["name"].casefold().replace("_", " ").split()
+        if szene and szene[-1] in SZENENSYMBOLE:
+            dev.update(icon=SZENENSYMBOLE[szene[-1]], rang=list(SZENENSYMBOLE).index(szene[-1]))
+    if eid in geschuetzt:
+        dev.update(safe=True, rang=geschuetzt.index(eid))
     return dev
 
 
@@ -1022,7 +1015,8 @@ def eindeutig(basis, verwendet):
     return wert
 
 
-def dashboard_daten(bestand, beschreibung):
+def dashboard_daten(bestand, beschreibung, regeln=None):
+    geschuetzt = geschuetzte_ids(regeln, bestand["entities"])
     label = {l["label_id"]: l["name"] for l in bestand["labels"]}
     raumnamen = {b["area_id"]: b["name"] for b in bestand["areas"]}
     pro_geraet = defaultdict(list)
@@ -1038,7 +1032,7 @@ def dashboard_daten(bestand, beschreibung):
         marken = {label.get(lid) for lid in e["labels"]}
         if not marken.intersection((DASHBOARD, FAVORIT)):
             continue
-        dev = geraeteknoten(e, pro_geraet.get(e.get("device_id"), []), raumnamen.get(e.get("area_id")))
+        dev = geraeteknoten(e, pro_geraet.get(e.get("device_id"), []), raumnamen.get(e.get("area_id")), geschuetzt)
         if DASHBOARD in marken:
             auswahl[e.get("area_id")].append(dev)
         if FAVORIT in marken:
@@ -1762,7 +1756,7 @@ def scene_card(scene, label, icon, sub="Schlafzimmer"):
     }
 
 
-def actions_grid():
+def actions_grid(rooms, regeln):
     modus = {
         "type": "custom:button-card", "template": "orbit_action", "entity": "input_select.homi_modus",
         "name": "Modus",
@@ -1771,13 +1765,22 @@ def actions_grid():
         "custom_fields": {"ic": I_MODE, "sub": "[[[ return states['input_select.homi_modus']?.state ?? ''; ]]]"},
     }
     alles_aus = action_card("script.homi_alle_schlafen", "Alles aus", I_POWER)
+    schutz = regeln.geschuetzte_entitaeten if regeln else ()
+    if regeln and (regeln.alles_aus_domaenen != ("light",) or any(e.startswith("light.") for e in schutz)):
+        # Das bisherige HA-Skript schaltet alle Lichter. Abweichende Ziele explizit aufzählen.
+        ziele = [d["e"] for r in rooms for d in r["devices"]
+                 if not d.get("safe") and d["e"].split(".")[0] in regeln.alles_aus_domaenen]
+        alles_aus.pop("entity")
+        alles_aus["tap_action"] = ({"action": "perform-action", "perform_action": "homeassistant.turn_off",
+                                    "target": {"entity_id": ziele}} if ziele else {"action": "none"})
     saugen = action_card("script.homi_jetzt_saugen", "Saugen", I_VAC)
     gute_nacht = action_card("script.homi_gute_nacht", "Gute Nacht", I_NIGHT)
     szenen = [scene_card(e, n, i) for e, n, i in SZENEN_LINKS]
     szenen += [scene_card("scene.schlafzimmer_gedimmt", "Gedimmt", I_GEDIMMT_KLEIN),
                scene_card("scene.schlafzimmer_gedimmt", "", "")]
     buero = [(e, n, sub, i.replace("{C}", "var(--o-accent)"), "scene.turn_on") for e, n, sub, i in SZENEN_BUERO]
-    buero.append((["light.wohnzimmer_wohnzimmer_1", "light.wohnzimmer_wohnzimmer_2"], "Licht aus", "Wohnzimmer", I_POWER, "light.turn_off"))
+    lichter = [e for e in ("light.wohnzimmer_wohnzimmer_1", "light.wohnzimmer_wohnzimmer_2") if e not in schutz]
+    buero.append((lichter, "Licht aus", "Wohnzimmer", I_POWER, "light.turn_off"))
     buero += [(e, n, sub, i.replace("{C}", "var(--o-accent)"), "scene.turn_on") for e, n, sub, i in SZENEN_BUERO_2]
 
     def wahl(schlafzimmer, standard):
@@ -1790,6 +1793,8 @@ def actions_grid():
         card["custom_fields"] = {"ic": wahl(card["custom_fields"]["ic"], ic), "sub": wahl("Schlafzimmer", sub)}
         card["tap_action"] = {"action": "perform-action", "perform_action": wahl("scene.turn_on", act),
                               "target": {"entity_id": wahl(card["entity"], e)}}
+        if not e:
+            card["tap_action"]["action"] = wahl("perform-action", "none")
 
     flat_styles = {**FLAT_ACTION_STYLES, "card": FLAT_ACTION_STYLES["card"] + [
         {"min-height": "56px"}, {"box-sizing": "border-box"},
@@ -3732,13 +3737,13 @@ def aktiv_text(dev):
     return name
 
 
-def overview_view(assistent, rooms, favoriten, drucker):
+def overview_view(assistent, rooms, favoriten, drucker, regeln):
     nodes = [room_node(r, top=(i == 0)) for i, r in enumerate(rooms)]
     slots = [[d["e"] for d in r["devices"] if d["kind"] != "scene"] for r in rooms]
     all_ents = [e for sl in slots for e in sl if e not in drucker]
     watch = watched_entities(d for r in rooms for d in r["devices"])
     orbit = orbit_card(nodes, slots, mood_center_js(assistent, all_ents, watch, printer_ents=drucker))
-    left = actions_grid()
+    left = actions_grid(rooms, regeln)
     items = [{"e": d["e"], "n": aktiv_text(d), "r": r["name"]}
              for r in rooms for d in r["devices"] if d["kind"] != "scene" and not d.get("safe")]
     active = {"type": "custom:button-card", "template": "orbit_active", "variables": {"items": items}}
@@ -4200,7 +4205,7 @@ FACE_JS = (
     "if (Number.isFinite(tEnd)) { if (tEnd !== tMerk) localStorage.setItem('homiTimerEnd', String(tEnd)); }"
     "else if (tMerk && (tm?.state !== 'idle' || Date.now() < tMerk - 1500 || Date.now() - tMerk > 60000)) localStorage.setItem('homiTimerEnd', '0');"
     "const ringing = tm?.state === 'idle' && tMerk > 0 && Date.now() >= tMerk - 1500 && Date.now() - tMerk < 5000;"
-    "try { if (ringing && !homiT2 && states['input_boolean.homi_ruhemodus']?.state !== 'on' && window.homiBellFor !== tMerk) { window.homiBellFor = tMerk; const ac = window.homiAudio ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.()?.catch(() => {}); const rest = Math.max(0.5, (tMerk + 5000 - Date.now()) / 1000); const start = ac.currentTime + 0.05; for (let offset = 0; offset + 0.05 <= rest - 0.3; offset += 0.55) { const at = start + offset; for (const [frequency, peak] of [[1318.5, 0.22], [1975.5, 0.10], [2637, 0.05]]) { const oscillator = ac.createOscillator(); const gain = ac.createGain(); oscillator.type = 'sine'; oscillator.frequency.value = frequency; gain.gain.setValueAtTime(0.0001, at); gain.gain.exponentialRampToValueAtTime(peak, at + 0.01); gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.5); oscillator.connect(gain); gain.connect(ac.destination); oscillator.start(at); oscillator.stop(at + 0.55); } } } } catch {}"
+    "try { if (ringing && !homiT2 && __RUHEMODUS_BEDINGUNG__window.homiBellFor !== tMerk) { window.homiBellFor = tMerk; const ac = window.homiAudio ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.()?.catch(() => {}); const rest = Math.max(0.5, (tMerk + 5000 - Date.now()) / 1000); const start = ac.currentTime + 0.05; for (let offset = 0; offset + 0.05 <= rest - 0.3; offset += 0.55) { const at = start + offset; for (const [frequency, peak] of [[1318.5, 0.22], [1975.5, 0.10], [2637, 0.05]]) { const oscillator = ac.createOscillator(); const gain = ac.createGain(); oscillator.type = 'sine'; oscillator.frequency.value = frequency; gain.gain.setValueAtTime(0.0001, at); gain.gain.exponentialRampToValueAtTime(peak, at + 0.01); gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.5); oscillator.connect(gain); gain.connect(ac.destination); oscillator.start(at); oscillator.stop(at + 0.55); } } } } catch {}"
     "const tDur = (tm?.attributes?.duration ?? '').split(':').reduce((a, b) => a * 60 + Number(b), 0);"
     "const tLeft = Number.isFinite(tEnd) ? Math.max(0, Math.round((tEnd - Date.now()) / 1000)) : 0;"
     "const tzeit = Number.isFinite(tEnd) ? Math.floor(tLeft / 60) + ':' + String(tLeft % 60).padStart(2, '0') : '';"
@@ -4312,9 +4317,11 @@ ha-list-item-option { --disabled-text-color: var(--o-muted); }
             "back_path": "%s/homi" % BASE, "cards": [screen_card]}
 
 
-def face_view(assistent, devices):
+def face_view(assistent, devices, ruhemodus):
     """Vollbild-Homi für das Tablet: Bildschirmschoner und Sprachbegleitung, Tippen führt zurück."""
     daten = face_daten(devices)
+    bedingung = f"states['{ruhemodus}']?.state !== 'on' && " if ruhemodus else ""
+    gesicht = FACE_JS.replace("__RUHEMODUS_BEDINGUNG__", bedingung)
     card = {
         "type": "custom:button-card", "template": "orbit_layout", "entity": VOICE_SENSOR,
         "variables": daten,
@@ -4329,7 +4336,7 @@ def face_view(assistent, devices):
             "grid": [{"grid-template-areas": "'face'"}, {"place-items": "center"}],
             "custom_fields": {"face": [{"width": "100%"}, {"height": "100%"}, {"overflow": "visible"}]},
         },
-        "custom_fields": {"face": mit_name(FACE_JS, assistent)},
+        "custom_fields": {"face": mit_name(gesicht, assistent)},
         "extra_styles": LAYOUT_STYLES + FACE_CSS,
     }
     return {"title": f"{assistent} Gesicht", "path": "gesicht", "type": "panel", "subview": True,
@@ -4338,7 +4345,13 @@ def face_view(assistent, devices):
 
 def erzeuge(bestand, beschreibung=None, *, oeffentlich=False):
     assistent = beschreibung.persoenlichkeit.name if beschreibung else STANDARD_NAME
-    rooms, favoriten = dashboard_daten(bestand, beschreibung.raeume if beschreibung else ())
+    regeln = beschreibung.regeln if beschreibung else None
+    rooms, favoriten = dashboard_daten(bestand, beschreibung.raeume if beschreibung else (), regeln)
+    ruhemodus = "input_boolean.homi_ruhemodus"
+    if regeln and not regeln.bisheriges_format:
+        ruhemodus = regeln.nacht.entitaet if regeln.nacht else None
+        if oeffentlich and ruhemodus:
+            ruhemodus = "input_boolean.homi_ruhemodus"
     if oeffentlich:
         platzhalter(rooms, favoriten)
     devices = [d for r in rooms for d in r["devices"]]
@@ -4363,11 +4376,11 @@ def erzeuge(bestand, beschreibung=None, *, oeffentlich=False):
     for key in ("orbit_layout", "orbit_node_base", "orbit_fav"):
         vorlagen[key] = {**templates[key], "variables": {**templates[key].get("variables", {}), **variablen}}
 
-    views = [overview_view(assistent, rooms, favoriten, drucker)]
+    views = [overview_view(assistent, rooms, favoriten, drucker, regeln)]
     views.extend(room_view(assistent, r) for r in rooms)
     views.extend(device_view(assistent, r, d) for r in rooms for d in r["devices"] if has_detail(d))
     views.extend([
-        weather_view(assistent), face_view(assistent, devices), einkauf_view(assistent),
+        weather_view(assistent), face_view(assistent, devices, ruhemodus), einkauf_view(assistent),
         time_view(assistent, "Wecker", "wecker", "mdi:alarm",
                   time_controls(ALARM_CONTROLS_JS, [WECKZEIT, WECKER_AKTIV], extra_styles=ALARM_WHEEL_CSS)),
         time_view(assistent, "Timer", "timer", "mdi:timer-outline", time_controls(TIMER_CONTROLS_JS, [TABLET_TIMER], countdown=True)),

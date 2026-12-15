@@ -88,8 +88,9 @@ def _tool_ergebnis(inhalt) -> dict | None:
     return wert
 
 
-def zug_auswerten(messages: list) -> dict:
+def zug_auswerten(messages: list, regeln=None) -> dict:
     """Wertet die Nachrichten nach der letzten user-Nachricht aus."""
+    regeln = regeln or STANDARD
     letzte_user = -1
     for i, m in enumerate(messages or []):
         if isinstance(m, dict) and m.get("role") == "user":
@@ -103,7 +104,7 @@ def zug_auswerten(messages: list) -> dict:
     # Skript-Werkzeuge, die etwas stellen (Wecker), liefern {"data": {"result": ...}, "error": false} statt einer Intent-Antwort.
     skript_aufruf = any(
         isinstance(m, dict) and m.get("role") == "assistant"
-        and any(_werkzeug(c)[0] in SKRIPT_SCHALTER for c in (m.get("tool_calls") or []) if isinstance(c, dict))
+        and any(_werkzeug(c)[0] in regeln.skript_schalter for c in (m.get("tool_calls") or []) if isinstance(c, dict))
         for m in (messages or [])[letzte_user + 1:]
     )
     for m in (messages or [])[letzte_user + 1:]:
@@ -150,13 +151,30 @@ def ersatz_fuer(text: str, zug: dict) -> tuple[str | None, str]:
 
 # ------------------------------------------------------------ Schutzregeln
 # Freigegeben vom Nutzer am 2026-12-08 nach dem Vorfall 03:35 (Whisper-Halluzination schaltete ganze Räume).
-NACHT_MARKE = "RUHEMODUS AN"     # steht im Systemprompt, wenn input_boolean.homi_ruhemodus an ist
-NACHT_VON, NACHT_BIS = 0, 6      # feste Schlafzeit, gilt auch ohne Marke
-MAX_EINSCHALTEN = 3
+# Der Wächter muss auch als einzelne Datei ohne Zuhause-Beschreibung starten.
+STANDARD_REGELN = {
+    "geschuetzte_ziele": [],  # Haupt-WLAN bereits durch die Sperrbegriffe abgedeckt
+    "gesperrte_begriffe": ["kamera", "camera", r"\bcami", "camira", "dock", "router", "wlan", "wi-fi",
+                           "wifi", "fritz", "internet", "heizung", "thermostat", "rauch", "smoke"],
+    "raum_an_aus_domaenen": ["light", "cover", "fan", "media_player"],
+    "alles_aus_domaenen": ["light"],
+    "max_einschalten": 3,
+    "skript_schalter": ["homi_wecker_stellen", "homi_erinnerung_stellen", "homi_erinnerung_loeschen",
+                        "homi_einschlaf_timer"],
+    "druckerbegriffe": [r"\bx1c\b", r"\bx2d\b", "drucker", "druck"],
+    "gruppe_zu_bereich": {"Büro": "Büro"},
+    "nacht": {
+        "entitaet": "input_boolean.homi_ruhemodus", "marke": "RUHEMODUS AN", "von": 0, "bis": 6,
+        "nachtlicht": "Nachtlicht",
+        "erlaubt": ["HassTurnOff", "HassMediaPause", "HassListAddItem", "HassNevermind", "todo_get_items",
+                    "homi_wettervorhersage", "homi_wecker_stellen", "homi_erinnerung_stellen",
+                    "homi_erinnerungen_abfragen", "homi_erinnerung_loeschen", "homi_einschlaf_timer",
+                    "HassListCompleteItem"],
+    },
+}
 
 ANTWORT_HALLUZINATION = "Ich habe nichts verstanden."
 ANTWORT_GESPERRT = "Das darf ich per Sprache nicht schalten."
-ANTWORT_NACHT = "Nachts schalte ich nur das Nachtlicht."
 ANTWORT_NACHT_UNKLAR = "Das habe ich nicht verstanden."
 
 _HALLUZINATION_RE = re.compile(
@@ -186,23 +204,95 @@ FARBEN_DE = {
     "hellblau": "lightblue", "dunkelblau": "darkblue", "hellgrün": "lightgreen", "dunkelgrün": "darkgreen",
     "dunkelrot": "darkred", "mint": "mediumspringgreen", "lavendel": "lavender", "himmelblau": "skyblue",
 }
-# BUG-30: Farbbefehle an die Hue-Raumgruppe „Büro“ erreichen „Büro Mitte“ (keine Original-Hue-Lampe) nicht,
-# wenn sie einzeln auf einen Weißton gestellt wurde. Über den Bereich bekommt jede Lampe den Befehl einzeln.
-GRUPPE_ZU_BEREICH = [(re.compile(r"^\s*(?:licht im\s+)?büro\s*(?:licht|lampen?)?\s*$", re.IGNORECASE), "Büro")]
-# Drucker-Antwort: nur „Name der Aufgabe“ abzufragen verschweigt den Druckstatus.
-_DRUCKER_RE = re.compile(r"\bx1c\b|\bx2d\b|drucker|druck", re.IGNORECASE)
 BEFEHLSWOERTER = {"an", "aus", "ein", "ausschalten", "einschalten", "anmachen", "ausmachen", "anschalten"}
-_GESPERRT_RE = re.compile(
-    r"kamera|camera|\bcami|camira|dock|router|wlan|wi-?fi|fritz|internet|heizung|thermostat|rauch|smoke", re.IGNORECASE
-)
-_NACHTLICHT_RE = re.compile(r"nachtlicht", re.IGNORECASE)
-BEREICH_DOMAINS = {"light", "cover", "fan", "media_player"}
-SKRIPT_SCHALTER = {"homi_wecker_stellen", "homi_erinnerung_stellen", "homi_erinnerung_loeschen", "homi_einschlaf_timer"}  # Skript-Werkzeuge, deren Erfolg eine Schaltmeldung deckt
 SCHALT_WERKZEUGE = {"HassTurnOn", "HassTurnOff", "HassLightSet", "HassSetPosition", "HassToggle"}
-NACHT_ERLAUBT = {"HassTurnOff", "HassMediaPause", "HassListAddItem", "HassNevermind", "todo_get_items",
-                 "homi_wettervorhersage", "homi_wecker_stellen",  # Wecker: Nr. 1, 2026-12-09
-                 "homi_erinnerung_stellen", "homi_erinnerungen_abfragen", "homi_erinnerung_loeschen",  # A, 2026-12-09
-                 "homi_einschlaf_timer", "HassListCompleteItem"}  # C + Einkaufsliste abhaken, 2026-12-09
+
+
+def begriffsmuster(begriffe):
+    """Nur Wortgrenzen am Rand sind besonders. Alle übrigen Zeichen sind wörtlich."""
+    teile = []
+    for begriff in begriffe:
+        wort = begriff.removeprefix(r"\b").removesuffix(r"\b")
+        if not wort.strip():
+            raise ValueError("Leerer Suchbegriff.")
+        links = r"\b" if begriff.startswith(r"\b") else ""
+        rechts = r"\b" if begriff.endswith(r"\b") else ""
+        teile.append(links + re.escape(wort) + rechts)
+    return re.compile("|".join(teile) or r"(?!)", re.IGNORECASE)
+
+
+class Schutzregeln:
+    """Einmal beim Start prüfen und für alle Anfragen desselben Servers aufbereiten."""
+
+    def __init__(self, daten: dict):
+        def text(wert):
+            return isinstance(wert, str) and bool(wert.strip())
+
+        def liste(werte):
+            return isinstance(werte, list) and all(map(text, werte))
+
+        if not isinstance(daten, dict) or daten.keys() != STANDARD_REGELN.keys():
+            raise ValueError("Unerwartete Regelfelder.")
+        for feld, standard in STANDARD_REGELN.items():
+            if isinstance(standard, list) and not liste(daten[feld]):
+                raise ValueError(f"Ungültige Liste für {feld}.")
+        self.raum = daten["raum_an_aus_domaenen"]
+        self.alles_aus = daten["alles_aus_domaenen"]
+        self.maximum = daten["max_einschalten"]
+        if (not self.raum or not self.alles_aus or type(self.maximum) is not int or self.maximum < 0
+                or not all(re.fullmatch("[a-z][a-z0-9_]*", d) for d in self.raum + self.alles_aus)):
+            raise ValueError("Ungültige Schaltgrenzen.")
+        self.skript_schalter = set(daten["skript_schalter"])
+        self.gesperrt = begriffsmuster(daten["gesperrte_begriffe"])
+        self.geschuetzt = {ziel.strip().casefold() for ziel in daten["geschuetzte_ziele"]}
+        self.geschuetzte_domaenen = {z.split(".")[0] for z in self.geschuetzt if "." in z}
+        self.drucker = begriffsmuster(daten["druckerbegriffe"])
+        self.modelle = {w[2:-2].lower() for w in daten["druckerbegriffe"]
+                        if w.startswith(r"\b") and w.endswith(r"\b")}
+        gruppen = daten["gruppe_zu_bereich"]
+        if not isinstance(gruppen, dict) or not all(text(k) and text(v) for k, v in gruppen.items()):
+            raise ValueError("Ungültige Gruppenzuordnung.")
+        # BUG-30: Farbsteuerung über den Bereich erreicht auch einzeln verstellte Lampen.
+        self.gruppen = [(re.compile(r"^\s*(?:licht im\s+)?" + re.escape(k) +
+                                    r"\s*(?:licht|lampen?)?\s*$", re.I), v) for k, v in gruppen.items()]
+        n = self.nacht = daten["nacht"]
+        if n is not None:
+            if (not isinstance(n, dict) or n.keys() != STANDARD_REGELN["nacht"].keys()
+                    or not all(text(n[k]) for k in ("entitaet", "marke", "nachtlicht")) or not liste(n["erlaubt"])
+                    or not re.fullmatch(r"[a-z][a-z0-9_]*\.[a-z0-9_]+", n["entitaet"])
+                    or type(n["von"]) is not int or type(n["bis"]) is not int or not 0 <= n["von"] <= n["bis"] <= 24):
+                raise ValueError("Ungültige Nachtregeln.")
+            self.nachtlicht = re.compile(re.escape(n["nachtlicht"]), re.I)
+            self.antwort_nacht = f"Nachts schalte ich nur das {n['nachtlicht']}."
+
+    def gesperrtes_ziel(self, name, args):
+        ziel = " ".join(str(args.get(k) or "") for k in ("name", "area", "floor", "device_class", "domain", "entity_id"))
+        if self.gesperrt.search(ziel):
+            return True
+        if name == "HassTurnOn":
+            return False
+        for feld in ("name", "entity_id"):
+            wert = args.get(feld)
+            for ziel in wert if isinstance(wert, list) else [wert]:
+                if isinstance(ziel, str) and ziel.strip().casefold() in self.geschuetzt:
+                    return True
+        return False
+
+
+STANDARD = Schutzregeln(STANDARD_REGELN)
+ANTWORT_NACHT = STANDARD.antwort_nacht
+
+
+def lade_regeln() -> Schutzregeln:
+    pfad = os.environ.get("HOMI_REGELN", "").strip()
+    if not pfad:
+        return STANDARD
+    try:
+        return Schutzregeln(json.loads(Path(pfad).read_text(encoding="utf-8-sig")))
+    except FileNotFoundError:
+        return STANDARD
+    except (ValueError, OSError):
+        raise ValueError("HOMI_REGELN konnte nicht gelesen oder geprüft werden.") from None
 
 
 def jetzt_stunde() -> int:
@@ -261,11 +351,14 @@ def hat_rueckfrage(messages: list) -> bool:
     return "?" in str(vorher[-1].get("content") or "")
 
 
-def ist_nacht(messages: list) -> bool:
+def ist_nacht(messages: list, regeln=STANDARD) -> bool:
+    nacht = regeln.nacht
+    if nacht is None:
+        return False
     for m in messages or []:
-        if isinstance(m, dict) and m.get("role") == "system" and NACHT_MARKE in str(m.get("content") or ""):
+        if isinstance(m, dict) and m.get("role") == "system" and nacht["marke"] in str(m.get("content") or ""):
             return True
-    return NACHT_VON <= jetzt_stunde() < NACHT_BIS
+    return nacht["von"] <= jetzt_stunde() < nacht["bis"]
 
 
 def _werkzeug(call: dict) -> tuple[str, dict]:
@@ -280,27 +373,33 @@ def _werkzeug(call: dict) -> tuple[str, dict]:
     return name, args if isinstance(args, dict) else {}
 
 
-def pruefe_werkzeuge(calls: list, nacht: bool, user_text: str = "") -> tuple[list, list]:
+def pruefe_werkzeuge(calls: list, nacht: bool, user_text: str = "", regeln=STANDARD) -> tuple[list, list]:
     """Liefert (erlaubte, gesperrte) Werkzeugaufrufe; erlaubte ggf. umgeschrieben."""
     erlaubt, gesperrt = [], []
     for call in calls or []:
         name, args = _werkzeug(call)
-        ziel = " ".join(str(args.get(k) or "") for k in ("name", "area", "floor", "device_class", "domain"))
-        if name in SCHALT_WERKZEUGE and _GESPERRT_RE.search(ziel):
+        if name in SCHALT_WERKZEUGE and regeln.gesperrtes_ziel(name, args):
             gesperrt.append((call, "gesperrtes Gerät"))
             continue
-        if nacht:
-            ok = name in NACHT_ERLAUBT or name.startswith("Get") or "Timer" in name
-            if name == "HassTurnOn" and _NACHTLICHT_RE.search(str(args.get("name") or "")):
+        if nacht and regeln.nacht:
+            ok = name in regeln.nacht["erlaubt"] or name.startswith("Get") or "Timer" in name
+            if name == "HassTurnOn" and regeln.nachtlicht.search(str(args.get("name") or "")):
                 ok = True
             if not ok:
                 gesperrt.append((call, "Ruhemodus"))
                 continue
-        if name in ("HassTurnOn", "HassTurnOff") and (args.get("area") or args.get("floor")) and not args.get("name"):
+        bereich = args.get("area") or args.get("floor")
+        einzelziel = args.get("name") or args.get("entity_id")
+        # Bisher gibt HA die Ziele für „Alles aus“ selbst vor. Nur bei abweichenden
+        # Domänen oder zusätzlichem Schutz muss der Wächter den Aufruf eingrenzen.
+        alles_aus = (name == "HassTurnOff" and not args.get("device_class")
+                     and (regeln.alles_aus != STANDARD.alles_aus or regeln.geschuetzte_domaenen))
+        if name in ("HassTurnOn", "HassTurnOff") and not einzelziel and (bereich or alles_aus):
             dom = args.get("domain")
             dom = [dom] if isinstance(dom, str) else list(dom or [])
-            neu = [d for d in dom if d in BEREICH_DOMAINS] or ["light"]
-            if neu != dom:  # „Schlafzimmer an“ heißt nur Licht, nicht Kameras, Docks, Szenen
+            auswahl = regeln.raum if bereich else regeln.alles_aus
+            neu = [d for d in dom if d in auswahl] or (auswahl[:1] if bereich else auswahl)
+            if neu != dom:
                 f = dict(call.get("function") or {})
                 f["arguments"] = {**args, "domain": neu}
                 call = {**call, "function": f}
@@ -322,19 +421,26 @@ def pruefe_werkzeuge(calls: list, nacht: bool, user_text: str = "") -> tuple[lis
                 call = {**call, "function": f}
         ca = _werkzeug(call)[1]
         if name == "HassLightSet" and ("color" in ca or "temperature" in ca) and isinstance(ca.get("name"), str):
-            bereich = next((b for muster, b in GRUPPE_ZU_BEREICH if muster.search(ca["name"])), None)
+            bereich = next((b for muster, b in regeln.gruppen if muster.search(ca["name"])), None)
             if bereich:
                 f = dict(call.get("function") or {})
                 f["arguments"] = {**{k: v for k, v in ca.items() if k != "name"}, "area": bereich, "domain": ["light"]}
                 call = {**call, "function": f}
-        drucker = _DRUCKER_RE.search(" ".join(str(v) for v in args.values())) if name == "GetLiveContext" else None
-        if drucker and drucker.group(0).lower() in ("x1c", "x2d") and args.get("name") != drucker.group(0).upper():
+        if regeln.geschuetzte_domaenen and name in SCHALT_WERKZEUGE and name != "HassTurnOn":
+            ziel = _werkzeug(call)[1]
+            if not (ziel.get("name") or ziel.get("entity_id")):
+                dom = ziel.get("domain") or (["light"] if name == "HassLightSet" else [])
+                if not dom or regeln.geschuetzte_domaenen.intersection([dom] if isinstance(dom, str) else dom):
+                    gesperrt.append((call, "geschützte Entität in Sammelaktion"))
+                    continue
+        drucker = regeln.drucker.search(" ".join(str(v) for v in args.values())) if name == "GetLiveContext" else None
+        if drucker and drucker[0].lower() in regeln.modelle and args.get("name") != drucker[0].upper():
             f = dict(call.get("function") or {})  # nur Druckername: Druckstatus, Fortschritt und Restzeit mitliefern
             f["arguments"] = {"name": drucker.group(0).upper()}
             call = {**call, "function": f}
         erlaubt.append(call)
     ein = [c for c in erlaubt if _werkzeug(c)[0] == "HassTurnOn"]
-    if len(ein) > MAX_EINSCHALTEN:
+    if len(ein) > regeln.maximum:
         gesperrt += [(c, "zu viele Einschaltbefehle") for c in ein]
         erlaubt = [c for c in erlaubt if _werkzeug(c)[0] != "HassTurnOn"]
     return erlaubt, gesperrt
@@ -443,7 +549,7 @@ class Protokoll:
 
 
 def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
-                 name: str = STANDARD_NAME, hinweis: str = STANDARD_HINWEIS):
+                 name: str = STANDARD_NAME, hinweis: str = STANDARD_HINWEIS, regeln=STANDARD):
     ziel = urllib.parse.urlsplit(ollama)
     host = ziel.hostname or "127.0.0.1"
     port = ziel.port or 11434
@@ -538,8 +644,8 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
             if protokoll.dump:
                 protokoll.dump.write_text(json.dumps(anfrage.get("messages"), ensure_ascii=False, indent=1), encoding="utf-8")
             messages = anfrage.get("messages") or []
-            zug = zug_auswerten(messages)
-            zug["nacht"] = ist_nacht(messages)
+            zug = zug_auswerten(messages, regeln)
+            zug["nacht"] = ist_nacht(messages, regeln)
             stream = anfrage.get("stream", True) is not False
             letzte = messages[-1] if messages and isinstance(messages[-1], dict) else {}
             if letzte.get("role") == "user" and ist_halluzination(zug["user_text"], name, hinweis):
@@ -616,7 +722,7 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
         def _werkzeuge_pruefen(self, objs: list[dict], zug) -> tuple[list[dict], str | None]:
             """Filtert tool_calls über alle Stücke. Liefert (Stücke, Ersatztext wenn nichts erlaubt blieb)."""
             alle = [c for o in objs for c in ((o.get("message") or {}).get("tool_calls") or [])]
-            erlaubt, gesperrt = pruefe_werkzeuge(alle, zug.get("nacht", False), zug.get("user_text", ""))
+            erlaubt, gesperrt = pruefe_werkzeuge(alle, zug.get("nacht", False), zug.get("user_text", ""), regeln)
             if not gesperrt and erlaubt == alle:
                 return objs, None
             protokoll.ersetzt += 1
@@ -627,7 +733,7 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
                 "grund": "Werkzeugaufrufe gefiltert", "anfragen": protokoll.anfragen, "ersetzt": protokoll.ersetzt,
             })
             if not erlaubt:
-                return objs, ANTWORT_NACHT if zug.get("nacht") else ANTWORT_GESPERRT
+                return objs, regeln.antwort_nacht if zug.get("nacht") else ANTWORT_GESPERRT
             # Alle erlaubten Aufrufe ins erste Werkzeug-Stück, aus den übrigen Stücken entfernen.
             neu, gesetzt = [], False
             for o in objs:
@@ -746,7 +852,7 @@ def starten(listen_host: str, listen_port: int, ollama: str, log: Path | None) -
     protokoll = Protokoll(log)
     name = os.environ.get("HOMI_NAME", "").strip() or STANDARD_NAME
     hinweis = os.environ.get("HOMI_ERKENNUNGSHINWEIS", STANDARD_HINWEIS)
-    handler = baue_handler(ollama, protokoll, name=name, hinweis=hinweis)
+    handler = baue_handler(ollama, protokoll, name=name, hinweis=hinweis, regeln=lade_regeln())
     server = ThreadingHTTPServer((listen_host, listen_port), handler)
     server.daemon_threads = True
     server.protokoll = protokoll  # für Tests

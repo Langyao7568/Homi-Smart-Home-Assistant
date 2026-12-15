@@ -4,7 +4,7 @@ Pro Zuhause gibt es eine private Datei `zuhause/zuhause.toml`. Git ignoriert sie
 [beispiel.toml](beispiel.toml) zeigt ein erfundenes Zuhause.
 
 Die Datei beschreibt Homis Persönlichkeit, Menschen und ihre Rollen, Satelliten
-und die Regeln für das Haupt-WLAN, „Alles aus“ und „Raum an/aus“.
+und die Regeln für Sprache und Dashboard.
 Mögliche Rollen sind `erwachsener`, `kind` und `gast`. Ein Gast ist kein Bewohner.
 Bis Homi Stimmen erkennt, zählt die Rolle des Satelliten.
 
@@ -43,6 +43,77 @@ Datei im lokalen Ordner umbenennen. Für den Rückweg die vorige Fassung
 wieder unter dem ursprünglichen Namen ablegen. Die fünf Entitäten bleiben
 Platzhalter. Der Entwurf zu #69 sucht die beiden Pipelines mit dem Namen
 des Assistenten und dem Zusatz „Nacht“ für die zweite Pipeline.
+
+## Regeln für Sprache und Dashboard
+
+Unter `[regeln]` stehen folgende Angaben. Leere Listen schalten die jeweilige
+Auswahl aus. Die beiden Domänenlisten benötigen mindestens einen Eintrag.
+
+- `geschuetzte_entitaeten` nennt die HA-Entitäts-IDs in Anzeigereihenfolge.
+  Ihre Knoten und Favoriten öffnen nur die Geräteinfo. Die Raumknöpfe
+  überspringen sie. Bei geschützten Lichtern oder einer anderen Auswahl als
+  nur Licht verwendet „Alles aus“ die ungeschützten Dashboard-Geräte der
+  `alles_aus_domaenen`. Sonst bleibt der Aufruf des bisherigen HA-Skripts
+  erhalten. Was andere HA-Skripte, Szenen und Gruppen intern schalten,
+  ist im Abbild nicht enthalten.
+- `gesperrte_begriffe` sperrt Schaltziele per Sprache. Großschreibung spielt
+  keine Rolle. Teilwörter zählen mit. Eine Wortgrenze lässt sich mit
+  `\b` am Anfang oder Ende angeben, etwa `'\bpumpe'`. Dafür einfache
+  TOML-Anführungszeichen verwenden. Sonstige Zeichen gelten wörtlich.
+- `raum_an_aus_domaenen` begrenzt Sprachbefehle für Bereiche und Etagen.
+  Ohne passende Domäne gilt die erste. `max_einschalten` begrenzt die Zahl
+  der Einschaltaufrufe je Antwort. Darüber entfallen alle Einschaltaufrufe.
+- `skript_schalter` enthält die Werkzeuge, deren Erfolg eine Schaltmeldung
+  erlaubt. `gruppe_zu_bereich` ordnet Lichtgruppen bei Farb- und
+  Farbtemperaturbefehlen einem HA-Bereich zu.
+- `druckerbegriffe` legt die Suchreihenfolge für Statusfragen fest.
+  Mit zwei Wortgrenzen markierte Begriffe wie `'\bp7\b'` sind Modellnamen.
+  Bei einem Treffer fragt der Wächter das gesamte Modell ab. Eine leere
+  Liste entfernt auch die Druckerhinweise aus der Anweisung.
+- Der optionale Abschnitt `[regeln.nacht]` enthält die Ruhemodus-`entitaet`,
+  die `marke` für den Wächter, den Begriff `nachtlicht` und die Liste
+  `erlaubt` mit Werkzeugen und Skripten. Abfragen mit dem Präfix `Get`
+  und Timer bleiben wie bisher möglich. Zusätzlich zur Marke gilt das
+  Zeitfenster von `von` einschließlich bis `bis` ausschließlich (Vorgabe 0
+  bis 6 Uhr). Gleiche Stunden deaktivieren das Zeitfenster. Ohne diesen
+  Abschnitt entfallen Nachtregeln, Nachttext und Ruhemodus für die Timer-Glocke.
+
+Alte Dateien mit `haupt_wlan_ausschalten_erlaubt` bekommen einen Hinweis.
+Bei `false` sucht der Lader die beiden Haupt-WLAN-Schalter im Abbild,
+bei `true` entfällt dieser Knopfschutz. Die bisherigen Sprachsperren bleiben
+erhalten. Beim Umstieg das alte Feld durch die konkrete Liste ersetzen
+und die Sprachregeln ergänzen. Auch ohne Beschreibung schützt der
+Dashboard-Erzeuger weiterhin das Haupt-WLAN.
+
+## Regeldatei und Anweisung offline erzeugen
+
+1. `python werkzeuge/regeln_export.py` schreibt `zuhause/regeln.json`.
+   Der Export ergänzt für geschützte Entitäten IDs, Namen und Aliase aus
+   dem lokalen Abbild, soweit sie nicht bereits unter die Sperrbegriffe fallen.
+   Ohne Abbild stehen nur die IDs und daraus abgeleitete Wörter zur Verfügung.
+   Nach Namens- oder Aliasänderungen den Export mit aktuellem Abbild wiederholen.
+   Bei einem Sammelaufruf auf eine zusätzlich geschützte Domäne kann der
+   Wächter die einzelnen Ziele nicht ausschließen und sperrt den Aufruf.
+2. `python werkzeuge/anweisung_erzeugen.py` benötigt Jinja2 und schreibt
+   `zuhause/anweisung.txt` in UTF-8 mit LF. Die öffentliche
+   [Vorlage](anweisung.vorlage.txt) verwendet `[[ ... ]]` und `[% ... %]`,
+   damit die HA-Bedingung erst in HA ausgewertet wird. `spitznamen` enthält
+   kurze Zuordnungen in Sprechreihenfolge. Das Abbild enthält weder die
+   Freigaben für Sprache noch die gewünschten Formulierungen.
+   `raumbeispiele` ordnet Verhörern eine Bereichs-ID oder einen Ausdruck zu.
+   Gibt es zur ID einen Bereich, erscheint dessen aktueller Name, sonst
+   der angegebene Ausdruck. Unter `[regeln.wortlaut]` können einzelne
+   Formulierungen der Vorlage sowie das Verhörbeispiel `befehl` privat
+   festgelegt werden. Die Ausgabe passt zu `anweisung.py --datei` aus #69.
+
+Beide Dateien sind privat und werden beim Erzeugen ersetzt. Die Werkzeuge
+lesen optional `zuhause/ha-bestand.json` oder den Pfad aus `HOMI_HA_BESTAND`.
+Keines der Werkzeuge verbindet sich mit HA oder verteilt Dateien.
+Der Wächter liest beim Start den JSON-Pfad aus `HOMI_REGELN`. Ohne Pfad
+oder bei fehlender Datei gelten die eingebauten Werte. Bei ungültiger
+Datei bricht der Start ab. Für den Rückweg die vorherige Beschreibung
+aus der privaten Sicherung wiederherstellen und die Ausgaben neu erzeugen.
+Für die eingebauten Wächterregeln `HOMI_REGELN` beim nächsten Start weglassen.
 
 ## Raumtyp und Reihenfolge
 

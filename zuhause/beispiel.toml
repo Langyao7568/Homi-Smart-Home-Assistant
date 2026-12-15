@@ -42,9 +42,24 @@ rolle = "gast"
 notify_dienst = "notify.beispiel_gastzimmer"
 
 [regeln]
-haupt_wlan_ausschalten_erlaubt = false
+geschuetzte_entitaeten = ["switch.probe_wlan_haupt_24_ghz", "switch.probe_wlan_haupt_5_ghz"]
+gesperrte_begriffe = ["funknetz", "wlan", "tor", '\bpumpe']
 alles_aus_domaenen = ["light"]
 raum_an_aus_domaenen = ["light", "cover", "fan", "media_player"]
+max_einschalten = 2
+skript_schalter = ["stern_timer"]
+druckerbegriffe = []
+gruppe_zu_bereich = { Stern = "Galerie" }
+spitznamen = ["Stern ist die Leselampe", "Blink ist das Flurlicht"]
+raumbeispiele = { "Gallerie" = "Galerie" }
+
+[regeln.nacht]
+entitaet = "input_boolean.homi_ruhemodus"
+marke = "LEISE"
+von = 0
+bis = 5
+erlaubt = ["HassTurnOff", "stern_timer"]
+nachtlicht = "Schlummerlicht"
 
 # Die Reihenfolge gilt für die Raumknoten. Verweise per Bereichsname oder ID.
 [[raeume]]

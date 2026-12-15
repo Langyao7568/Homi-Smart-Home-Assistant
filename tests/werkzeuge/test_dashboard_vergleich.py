@@ -1,6 +1,7 @@
 import json
 import sys
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "werkzeuge"))
 import dashboard_vergleich as vergleich
+from zuhause import lade_zuhause
 
 
 BEISPIEL = Path(__file__).parent / "daten" / "ha-bestand-beispiel.json"
@@ -16,6 +18,42 @@ BEISPIEL = Path(__file__).parent / "daten" / "ha-bestand-beispiel.json"
 @pytest.fixture
 def dashboard():
     return vergleich.erzeuge(vergleich.lade_bestand(BEISPIEL))
+
+
+def test_schutz_gilt_auch_fuer_favoriten_raum_und_alles_aus():
+    bestand = vergleich.lade_bestand(BEISPIEL)
+    haus = lade_zuhause(REPO / "zuhause/beispiel.toml")
+    lampe = "light.probe_wohnzimmer_1"
+    next(e for e in bestand["entities"] if e["entity_id"] == lampe)["labels"].append("liebling")
+    regeln = replace(haus.regeln, geschuetzte_entitaeten=(lampe,), nacht=None)
+    dashboard = vergleich.erzeuge(bestand, replace(haus, regeln=regeln))
+    views = {v["path"]: v for v in dashboard["views"]}
+    assert "input_boolean.homi_ruhemodus" not in str(views["gesicht"])
+    knoepfe = [k for view in views.values() for _, k in vergleich.knoepfe(view) if isinstance(k, tuple)]
+    aktionen = [k[3]["tap_action"]["action"] for k in knoepfe if k[1] == lampe]
+    assert aktionen == ["more-info", "more-info"]
+    assert all(lampe not in (k[4] or []) + (k[5] or []) for k in knoepfe)
+    alles = next(k[3]["tap_action"] for k in knoepfe if k[2] == "Alles aus")
+    assert lampe not in alles["target"]["entity_id"]
+    assert "light.probe_wohnzimmer_2" in alles["target"]["entity_id"]
+    wlan = next(k for k in knoepfe if k[1] == "switch.probe_wlan_haupt_24_ghz")
+    assert wlan[3]["tap_action"]["action"] == "toggle"
+
+
+def test_szenensymbol_kommt_aus_dem_namen():
+    bestand = vergleich.lade_bestand(BEISPIEL)
+    eid = "scene.probe_wohnzimmer_film"
+    szene = next(e for e in bestand["entities"] if e["entity_id"] == eid)
+
+    def symbol():
+        raum = next(v for v in vergleich.erzeuge(bestand)["views"] if v["path"] == "wohnzimmer")
+        return vergleich.geraete(raum)[szene["entity_id"]][1]
+
+    film = symbol()
+    szene["name"] = "Wohnzimmer Lesen"
+    assert symbol() != film
+    szene.update(entity_id="scene.probe_neu", name="Wohnzimmer Film")
+    assert symbol() == film
 
 
 def test_knotennamen_aus_ha_mit_raum_und_geraet():

@@ -20,7 +20,10 @@ def test_beispiel_zuhause():
         "buero": "erwachsener", "schlafzimmer": "erwachsener", "gastzimmer": "gast",
     }
     assert zuhause.anschluss.ha_url == "https://ha.example"
-    assert zuhause.regeln.haupt_wlan_ausschalten_erlaubt is False
+    assert zuhause.regeln.geschuetzte_entitaeten == (
+        "switch.probe_wlan_haupt_24_ghz", "switch.probe_wlan_haupt_5_ghz")
+    assert zuhause.regeln.nacht.marke == "LEISE"
+    assert zuhause.regeln.max_einschalten == 2
     assert zuhause.regeln.alles_aus_domaenen == ("light",)
     assert zuhause.regeln.raum_an_aus_domaenen == ("light", "cover", "fan", "media_player")
     assert zuhause.raeume == (Raum("Wohnküche", "kueche"), Raum("ruhe_oben", "schlafzimmer"),
@@ -86,7 +89,13 @@ def test_rollen_fuer_mensch_und_satellit(tmp_path, rolle):
     ('rolle = "gast"', 'rolle = "privat"', r"satelliten.*unbekannte Rolle"),
     ('kurzname = "b"', 'kurzname = "a"', "Doppelter Kurzname.*menschen"),
     ('kurzname = "gastzimmer"', 'kurzname = "buero"', "Doppelter Kurzname.*satelliten"),
-    ("false", "0", "haupt_wlan_ausschalten_erlaubt"),
+    ('"switch.probe_wlan_haupt_24_ghz"', '"privat"', "geschuetzte_entitaeten"),
+    ('"funknetz"', '""', "gesperrte_begriffe"),
+    ('max_einschalten = 2', 'max_einschalten = false', "max_einschalten"),
+    ('von = 0', 'von = 25', "nacht"),
+    ('"input_boolean.homi_ruhemodus"', '"privat"', "nacht.entitaet"),
+    ('"stern_timer"', '0', "skript_schalter"),
+    ('Stern = "Galerie"', 'Stern = 1', "gruppe_zu_bereich"),
     ('["light"]', '"light"', "alles_aus_domaenen"),
     ('"media_player"', "1", "raum_an_aus_domaenen"),
     ('"pc1.example"', "42", "anschluss.PC1_HOST"),
