@@ -5,6 +5,8 @@
 name = "Homi"
 weckwort = "Hey Homi"
 stimme = "tts.beispiel"
+gesicht = "homi"
+erkennungshinweis = "Ja, Homi. Stern und Blink."
 
 [[menschen]]
 kurzname = "a"

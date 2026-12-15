@@ -154,6 +154,62 @@ class OrbitGeneratorTest(unittest.TestCase):
         self.assertEqual([f["card"]["entity"] for f in rechts.values() if f["card"]["template"] == "orbit_fav"],
                          ["light.stern"])
 
+    def test_andere_persoenlichkeit_und_aliase(self):
+        datei = self.abbild.with_name("zuhause.toml")
+        vorlage = (REPO / "zuhause" / "beispiel.toml").read_text(encoding="utf-8")
+        datei.write_text(vorlage.replace("Homi", "Luna"), encoding="utf-8")
+        eintraege = {e["entity_id"]: e for e in self.bestand["entities"]}
+        eintraege[self.sauger]["aliases"] = ["Wirbel", "Besen"]
+        eintraege["vacuum.probe_putzhilfe"]["aliases"] = []
+        eintraege["media_player.probe_fernsi"]["aliases"] = ["Flimmer"]
+        eintraege["fan.probe_luft"]["aliases"] = ["Brise"]
+        eintraege["scene.probe_wohnzimmer_film"]["aliases"] = ["Kinoabend"]
+        eintraege["sensor.probe_drucker_a_druckstatus"]["aliases"] = ["Formwerk"]
+        for e in eintraege.values():
+            if "wlan_haupt" in e["entity_id"]:
+                e["aliases"] = ["Funknetz"]
+        self.abbild.write_text(json.dumps(self.bestand), encoding="utf-8")
+        ergebnis = self.generiere()
+        self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
+        inhalt = self.lokal.read_text(encoding="utf-8")
+        config = json.loads(inhalt)
+        views = {v["path"]: v for v in config["views"]}
+        self.assertEqual(config["title"], "Luna")
+        self.assertEqual(views["homi"]["title"], "Luna")
+        self.assertEqual(views["gesicht"]["title"], "Luna Gesicht")
+        self.assertEqual(views["gesicht"]["back_path"], "/dashboard-homi/homi")
+        self.assertIn("input_boolean.homi_ruhemodus", inhalt)
+        self.assertIn("Homi Space Grotesk", inhalt)
+        self.assertNotIn("Homi", inhalt.replace("Homi Space Grotesk", ""))
+        for text in ("Luna, hör zu", "Luna ruht", "Luna schaut nach", "Luna erreicht den Wetterdienst",
+                     "Luna meint", "Luftreiniger: Filter wechseln"):
+            self.assertIn(text, inhalt)
+        for pfad in ("homi", "wetter", "gesicht", "geraet-x1c", "geraet-saugi"):
+            self.assertIn('aria-label="Luna"', str(views[pfad]))
+        for pfad, titel in (("geraet-saugi", "Saugi"), ("geraet-putzhilfe", "Putzhilfe"),
+                            ("geraet-bildschirm", "Bildschirm"), ("geraet-x1c", "X1C")):
+            self.assertEqual(views[pfad]["title"], titel)
+        self.assertIn("Film", str(views["wohnzimmer"]))
+        self.assertIn("Haupt_24_Ghz", str(views["technik"]))
+        self.assertNotIn("Stern und Blink", inhalt)
+        oeffentlich = self.oeffentlich.read_text(encoding="utf-8")
+        for alias in ("Wirbel", "Besen", "Flimmer", "Brise", "Kinoabend", "Formwerk", "Funknetz"):
+            self.assertNotIn(alias, inhalt)
+            self.assertNotIn(alias, oeffentlich)
+        vorschau = (self.ha_config / "proben" / "wetter-szenen.html").read_text(encoding="utf-8")
+        self.assertIn("Luna in allen Wetterlagen", vorschau)
+        self.assertIn('aria-label="Luna"', vorschau)
+        self.assertNotIn("Homi", vorschau)
+
+    def test_ungueltige_aliasliste_verhindert_ausgabe(self):
+        self.bestand["entities"][0]["aliases"] = "privat"
+        self.abbild.write_text(json.dumps(self.bestand), encoding="utf-8")
+        ergebnis = self.generiere()
+        self.assertEqual(ergebnis.returncode, 1)
+        self.assertIn("Ungültiges HA-Abbild", ergebnis.stderr)
+        self.assertNotIn("privat", ergebnis.stderr)
+        self.assertFalse(self.oeffentlich.exists() or self.lokal.exists())
+
     def test_keine_raumknoten_ohne_dashboard_label(self):
         for e in self.bestand["entities"]:
             e["labels"] = []
@@ -179,7 +235,7 @@ class OrbitGeneratorTest(unittest.TestCase):
                 self.assertLessEqual(set(teile.values()), {t["entity_id"] for t in self.bestand["entities"]
                                                            if t["device_id"] == e["device_id"]})
         self.assertEqual(vorlage["humidifiers"], {"fan.probe_luft": "humidifier.probe_vernebler"})
-        self.assertIn("sensor.probe_ladung", json.dumps(karten["geraet-saros"]))
+        self.assertIn("sensor.probe_ladung", json.dumps(karten["geraet-putzhilfe"]))
         self.assertIn("binary_sensor.probe_luft_filterwechsel", karten["gesicht"]["variables"]["hints"])
         for raum, klima in (("buero", ["sensor.probe_messung_warm", "sensor.probe_messung_feucht"]),
                             ("werkstatt", []), ("schlafzimmer", ["sensor.probe_luft_temperatur",

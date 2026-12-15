@@ -23,7 +23,6 @@ from bestand import (
     LOKAL,
     REDAKTIONSWERTE,
     ZEITSTEMPEL_FORMAT,
-    ZIELPIPELINES,
     HomeAssistant,
     JsonObjekt,
     Lesefehler,
@@ -36,6 +35,7 @@ from bestand import (
     ollama_diagnose_abrufen,
     ollama_formular,
     ollama_subentry_lesen,
+    pipelinenamen,
     zielpipelines_auswaehlen,
 )
 
@@ -48,9 +48,10 @@ def datei_lesen(pfad: Path) -> str:
 
 
 def ziel_agent(ha: HomeAssistant) -> tuple[str, JsonObjekt, list[JsonObjekt]]:
-    pipelines = zielpipelines_auswaehlen(ha.lesen("assist_pipeline/pipeline/list"))
+    zielnamen = pipelinenamen()
+    pipelines = zielpipelines_auswaehlen(ha.lesen("assist_pipeline/pipeline/list"), zielnamen)
     namen = {pipeline["name"] for pipeline in pipelines}
-    if len(pipelines) != len(ZIELPIPELINES) or namen != set(ZIELPIPELINES):
+    if len(pipelines) != len(zielnamen) or namen != set(zielnamen):
         raise Lesefehler("Die beiden Zielpipelines sind nicht eindeutig vorhanden.")
     agent, zweiter_agent = (pipeline.get("conversation_engine") for pipeline in pipelines)
     if not isinstance(agent, str) or not agent or zweiter_agent != agent:

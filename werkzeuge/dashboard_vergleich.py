@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ha-config"))
-from gen_homi_orbit import erzeuge, lade_bestand, raumbeschreibung
+from gen_homi_orbit import erzeuge, lade_bestand, lade_beschreibung
 
 
 def ring(ansicht):
@@ -112,7 +112,7 @@ def main():
     args = parser.parse_args()
     try:
         alt = json.loads(args.alt.read_text(encoding="utf-8-sig"))
-        neu = erzeuge(lade_bestand(args.bestand), raumbeschreibung(), oeffentlich=args.oeffentlich)
+        neu = erzeuge(lade_bestand(args.bestand), lade_beschreibung(), oeffentlich=args.oeffentlich)
         liste = vergleichen(alt, neu)
     except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
         raise SystemExit("Vergleich fehlgeschlagen. Dashboard-JSON und HA-Abbild prüfen.") from None

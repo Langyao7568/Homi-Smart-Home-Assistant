@@ -1,7 +1,9 @@
 import http.client
 import json
+import os
 import threading
 import unittest
+from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import waechter as w
@@ -25,6 +27,17 @@ def namen(calls):
 
 
 class HalluzinationTest(unittest.TestCase):
+    def test_hinweis_der_persoenlichkeit(self):
+        hinweis = "Ja, Luna. Blink, Stern und Wirbel."
+        for text in (hinweis, "BLINK, Stern.", "Ja, Stern, Wirbel.", "Luna."):
+            self.assertTrue(w.ist_halluzination(text, "Luna", hinweis), text)
+        for text in ("Ja.", "Ja, Luna.", "Ja, Stern und Stern.", "Ja, Luna und Stern.",
+                     "Stern an.", "Homi, Saugi.", "Ja, Saugi, Saros."):
+            self.assertFalse(w.ist_halluzination(text, "Luna", hinweis), text)
+        self.assertTrue(w.ist_zustimmung("Ja, Luna.", "Luna"))
+        self.assertFalse(w.ist_zustimmung("Ja, Homi.", "Luna"))
+        self.assertFalse(w.ist_halluzination("Ja, Homi und Saugi."))
+
     POSITIV = [
         " Untertitelung des ZDF, 2020",
         " Schlafzimmer, Büro, Bad, Küche, Waschraum, Werkstatt an. Dyson, Luftbefeuchter,",
@@ -333,6 +346,14 @@ def verlauf(*nachrichten):
 
 
 class PruefregelTest(unittest.TestCase):
+    def test_ersatzsaetze_sind_im_tonmelder_bekannt(self):
+        melder = w.TonMelder("")
+        zug = {"user_text": "Lampe aus.", "erfolg": False, "aktion_versucht": False}
+        for versucht, text in ((False, w.ERSATZ_NICHT_VERSTANDEN), (True, w.ERSATZ_NICHT_GEKLAPPT)):
+            zug["aktion_versucht"] = versucht
+            self.assertEqual(w.ersatz_fuer("Ausgeschaltet.", zug)[0], text)
+            self.assertIn(text, melder.bekannt)
+
     def test_ohne_tool_ersetzt(self):
         zug = w.zug_auswerten(verlauf({"role": "user", "content": "Hörer ausschalten."}))
         self.assertEqual(w.ersatz_fuer("Ich habe Sonos ausgeschaltet.", zug)[0], w.ERSATZ_NICHT_VERSTANDEN)
@@ -493,6 +514,20 @@ class EndeZuEndeTest(unittest.TestCase):
     def _text(ndjson: bytes):
         zeilen = [json.loads(z) for z in ndjson.decode().splitlines() if z.strip()]
         return "".join(z["message"].get("content", "") for z in zeilen), zeilen
+
+    def test_persoenlichkeit_aus_umgebung(self):
+        with patch.dict(os.environ, HOMI_NAME="Luna", HOMI_ERKENNUNGSHINWEIS="Ja, Luna. Blink und Stern."):
+            with w.starten("localhost", 0, f"http://localhost:{self.fake.server_port}", None) as proxy:
+                threading.Thread(target=proxy.serve_forever, daemon=True).start()
+                self.port = proxy.server_port
+                try:
+                    for text, erwartet in (("Ja, Blink, Stern.", w.ANTWORT_HALLUZINATION),
+                                           ("Ja, Luna.", w.ANTWORT_OHNE_FRAGE),
+                                           ("Licht aus.", w.ERSATZ_NICHT_VERSTANDEN)):
+                        _, daten = self._post({"messages": verlauf({"role": "user", "content": text})})
+                        self.assertEqual(self._text(daten)[0], erwartet)
+                finally:
+                    proxy.shutdown()
 
     def test_tags_transparent(self):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)

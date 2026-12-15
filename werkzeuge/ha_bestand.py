@@ -81,34 +81,46 @@ def bereichs_id(entitaet, geraete):
     return entitaet.get("area_id") or geraet.get("area_id")
 
 
+def entitaet_abbilden(eid, eintrag, geraete, attribute):
+    # Keine Zustände, Kamera-URLs, Gruppenmitglieder oder sonstigen Attribute übernehmen.
+    geraet = geraete.get(eintrag.get("device_id"), {})
+    return {
+        "entity_id": eid,
+        "name": (attribute.get("friendly_name") or eintrag.get("name")
+                 or eintrag.get("original_name") or eid),
+        "registry_name": eintrag.get("name"),
+        "aliases": [alias for alias in eintrag.get("aliases") or []
+                    if isinstance(alias, str) and alias.strip()],
+        "area_id": bereichs_id(eintrag, geraete),
+        "labels": sorted(eintrag.get("labels") or []),
+        "device_id": eintrag.get("device_id"),
+        "device_name": geraet.get("name_by_user") or geraet.get("name"),
+        "manufacturer": geraet.get("manufacturer"),
+        "model": geraet.get("model"),
+        "device_class": (attribute.get("device_class") or eintrag.get("device_class")
+                         or eintrag.get("original_device_class")),
+        "is_group": eintrag.get("platform") == "group" or isinstance(attribute.get("entity_id"), list),
+        "domain": eid.split(".", 1)[0],
+    }
+
+
 def bestand_lesen(ha):
     bereiche = register_lesen(ha, "area", "area_id")
     etagen = register_lesen(ha, "floor", "floor_id")
     labels = register_lesen(ha, "label", "label_id")
     geraete = register_lesen(ha, "device", "id")
     register = register_lesen(ha, "entity", "entity_id")
+    # Die Kurzform von entity_registry/list lässt die Aliase aus (wie bei #69).
+    ohne_aliase = [eid for eid, eintrag in register.items() if "aliases" not in eintrag]
+    for start in range(0, len(ohne_aliase), 100):
+        gruppe = ohne_aliase[start:start + 100]
+        details = ha.aufrufen("config/entity_registry/get_entries", entity_ids=gruppe)
+        for eid in gruppe:
+            register[eid]["aliases"] = (details.get(eid) or {}).get("aliases")
     zustaende = {z["entity_id"]: z["attributes"] for z in ha.aufrufen("get_states")}
 
-    # Nur die benötigten Felder übernehmen, insbesondere keine Zustände,
-    # Kamera-URLs, Zugangsdaten oder sonstigen Attribute aus get_states.
-    entitaeten = []
-    for eid in dict.fromkeys([*register, *zustaende]):
-        eintrag = register.get(eid, {})
-        geraet = geraete.get(eintrag.get("device_id"), {})
-        attribute = zustaende.get(eid, {})
-        entitaeten.append({
-            "entity_id": eid,
-            "name": (attribute.get("friendly_name") or eintrag.get("name")
-                     or eintrag.get("original_name") or eid),
-            "area_id": bereichs_id(eintrag, geraete),
-            "labels": sorted(eintrag.get("labels") or []),
-            "device_id": eintrag.get("device_id"),
-            "manufacturer": geraet.get("manufacturer"),
-            "model": geraet.get("model"),
-            "device_class": (attribute.get("device_class") or eintrag.get("device_class")
-                             or eintrag.get("original_device_class")),
-            "domain": eid.split(".", 1)[0],
-        })
+    entitaeten = [entitaet_abbilden(eid, register.get(eid, {}), geraete, zustaende.get(eid, {}))
+                  for eid in dict.fromkeys([*register, *zustaende])]
     return {
         "areas": [{"area_id": b, "name": a["name"], "floor_id": a.get("floor_id")}
                   for b, a in bereiche.items()],

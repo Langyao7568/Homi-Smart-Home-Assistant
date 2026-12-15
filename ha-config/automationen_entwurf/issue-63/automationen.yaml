@@ -1,4 +1,4 @@
-# Entwurf für automations.yaml. Alle fünf Platzhalter ersetzen.
+# Mit gen_automationen.py das Weckwort einsetzen, dann die fünf Entitäten ersetzen.
 # Die beiden Anwesenheitssensoren stammen aus dem Entwurf zu #62.
 - id: entwurf_63_mikrofone_nach_anwesenheit
   alias: Tablet-Mikrofone nach Anwesenheit schalten
@@ -46,7 +46,7 @@
       event_data:
         event_type: started
         reason: voice
-        wake_word: Hey Homi
+        wake_word: "__WECKWORT__"
   variables:
     mikrofone: *mikrofone
     tablet: >-
@@ -62,7 +62,7 @@
       target:
         entity_id: &mitschrift todo.platzhalter_weckwort_mitschrift
       data:
-        item: '{{ as_local(trigger.event.time_fired).strftime("%Y-%m-%d %H:%M:%S") }} · Tablet {{ tablet }} · Hey Homi'
+        item: '{{ as_local(trigger.event.time_fired).strftime("%Y-%m-%d %H:%M:%S") }} · Tablet {{ tablet }} · {{ trigger.event.data.wake_word }}'
         description: |-
           Sprache folgte · unbekannt
           Erkannter Text · —

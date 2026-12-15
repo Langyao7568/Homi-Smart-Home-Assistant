@@ -1,15 +1,43 @@
+from pathlib import Path
+
 import pytest
 
 from bestand import (
     FORMULAR_PFAD,
     Lesefehler,
     bereichs_id,
+    bestand_lesen,
     diagnose_optionen,
     entitaeten_aufbereiten,
     ollama_formular_lesen,
     uebersicht,
     zaehle_domaenen,
 )
+
+
+def test_pipelines_aus_der_persoenlichkeit(tmp_path, monkeypatch):
+    beispiel = Path(__file__).resolve().parents[3] / "zuhause" / "beispiel.toml"
+    datei = tmp_path / "zuhause.toml"
+    datei.write_text(beispiel.read_text(encoding="utf-8").replace("Homi", "Luna"), encoding="utf-8")
+    monkeypatch.setenv("HOMI_ZUHAUSE", str(datei))
+
+    class BeispielHA:
+        def lesen(self, befehl):
+            if befehl == "homeassistant/expose_entity/list":
+                return {"exposed_entities": {}}
+            if befehl == "assist_pipeline/pipeline/list":
+                return {"pipelines": [
+                    {"name": "Homi Nacht"},
+                    {"name": "Luna", "id": "tag", "conversation_engine": "conversation.beispiel"},
+                ]}
+            return []
+
+        def http_json(self, pfad):
+            return []
+
+    daten = bestand_lesen(BeispielHA(), "test")
+    assert daten["fehlende_zielpipelines"] == ["Luna Nacht"]
+    assert daten["ollama_agenten"][0]["pipelines"] == [{"name": "Luna", "id": "tag"}]
 
 
 @pytest.mark.parametrize(

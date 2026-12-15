@@ -13,7 +13,8 @@ BEISPIEL = REPO / "zuhause" / "beispiel.toml"
 
 def test_beispiel_zuhause():
     zuhause = lade_zuhause(BEISPIEL)
-    assert zuhause.persoenlichkeit == Persoenlichkeit("Homi", "Hey Homi", "tts.beispiel")
+    assert zuhause.persoenlichkeit == Persoenlichkeit(
+        "Homi", "Hey Homi", "tts.beispiel", "homi", "Ja, Homi. Stern und Blink.")
     assert [m.rolle for m in zuhause.menschen] == ["erwachsener", "erwachsener", "kind"]
     assert {s.kurzname: s.rolle for s in zuhause.satelliten} == {
         "buero": "erwachsener", "schlafzimmer": "erwachsener", "gastzimmer": "gast",
@@ -24,6 +25,15 @@ def test_beispiel_zuhause():
     assert zuhause.regeln.raum_an_aus_domaenen == ("light", "cover", "fan", "media_player")
     assert zuhause.raeume == (Raum("Wohnküche", "kueche"), Raum("ruhe_oben", "schlafzimmer"),
                               Raum("Galerie", "sonstiges"))
+
+
+def test_gesicht_und_erkennungshinweis_sind_optional(tmp_path):
+    datei = tmp_path / "alt.toml"
+    zeilen = BEISPIEL.read_text(encoding="utf-8").splitlines(keepends=True)
+    datei.write_text("".join(z for z in zeilen if not z.startswith(("gesicht", "erkennungshinweis"))),
+                     encoding="utf-8")
+    p = lade_zuhause(datei).persoenlichkeit
+    assert p.gesicht == "homi" and p.erkennungshinweis is None
 
 
 def test_raeume_sind_optional(tmp_path):
@@ -64,6 +74,10 @@ def test_rollen_fuer_mensch_und_satellit(tmp_path, rolle):
     ("[persoenlichkeit]", "[anderes]", "persoenlichkeit"),
     ('name = "Homi"', "", "persoenlichkeit.name"),
     ('stimme = "tts.beispiel"', 'stimme = " "', "persoenlichkeit.stimme"),
+    ('gesicht = "homi"', 'gesicht = "privat"', "persoenlichkeit.gesicht.*nicht verfügbar"),
+    ('gesicht = "homi"', 'gesicht = 1', "persoenlichkeit.gesicht.*nicht verfügbar"),
+    ('"Ja, Homi. Stern und Blink."', '""', "persoenlichkeit.erkennungshinweis"),
+    ('"Ja, Homi. Stern und Blink."', 'false', "persoenlichkeit.erkennungshinweis"),
     ("[[menschen]]", "[[andere]]", "menschen"),
     ("[[satelliten]]", "[[andere]]", "satelliten"),
     ('person_entitaet = "person.beispiel_a"', "", "person_entitaet"),

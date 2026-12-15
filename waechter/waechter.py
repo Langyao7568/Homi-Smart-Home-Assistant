@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import http.client
 import json
+import os
 import re
 import sys
 import threading
@@ -16,6 +17,9 @@ import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+STANDARD_NAME = "Homi"
+STANDARD_HINWEIS = "Ja, Homi. Saugi, Saros, Dyson und Sonos."
 
 ERSATZ_NICHT_VERSTANDEN = "Das habe ich leider nicht verstanden. Welches Gerät meinst du?"
 ERSATZ_NICHT_GEKLAPPT = "Das hat leider nicht geklappt."
@@ -187,8 +191,6 @@ FARBEN_DE = {
 GRUPPE_ZU_BEREICH = [(re.compile(r"^\s*(?:licht im\s+)?büro\s*(?:licht|lampen?)?\s*$", re.IGNORECASE), "Büro")]
 # Drucker-Antwort: nur „Name der Aufgabe“ abzufragen verschweigt den Druckstatus.
 _DRUCKER_RE = re.compile(r"\bx1c\b|\bx2d\b|drucker|druck", re.IGNORECASE)
-# Der aktuelle Whisper-Hinweis lautet „Homi, Saugi, Saros, Dyson, Sonos.“; nur diese Wörter = erfunden.
-HINWEIS_WOERTER = {"homi", "saugi", "saros", "dyson", "sonos", "und"}
 BEFEHLSWOERTER = {"an", "aus", "ein", "ausschalten", "einschalten", "anmachen", "ausmachen", "anschalten"}
 _GESPERRT_RE = re.compile(
     r"kamera|camera|\bcami|camira|dock|router|wlan|wi-?fi|fritz|internet|heizung|thermostat|rauch|smoke", re.IGNORECASE
@@ -207,7 +209,11 @@ def jetzt_stunde() -> int:
     return time.localtime().tm_hour
 
 
-def ist_halluzination(text: str) -> bool:
+def wortmenge(text: str) -> set[str]:
+    return set(re.findall(r"\w+", text.lower()))
+
+
+def ist_halluzination(text: str, name: str = STANDARD_NAME, hinweis: str = STANDARD_HINWEIS) -> bool:
     """Typische Whisper-Erfindungen bei Stille oder Geräusch."""
     t = " ".join((text or "").lower().split())
     if not t.strip(" .,!?"):
@@ -215,11 +221,13 @@ def ist_halluzination(text: str) -> bool:
     if _HALLUZINATION_RE.search(t):
         return True
     woerter = re.findall(r"\w+", t)
-    if woerter and all(w in HINWEIS_WOERTER for w in woerter):
-        return True  # nur Namen aus dem Whisper-Hinweis, z. B. „Homi, Saugi, Saros.“ (BUG-24)
-    if (woerter and all(w in HINWEIS_WOERTER | {"ja"} for w in woerter)
-            and len(set(woerter) & {"saugi", "saros", "dyson", "sonos"}) >= 2):
-        return True  # Echo des Hinweises „Ja, Homi. Saugi, Saros, Dyson und Sonos.“ (BUG-36); „Ja.“ allein bleibt gültig
+    hinweis_woerter = wortmenge(hinweis)
+    gesagt = set(woerter)
+    if gesagt and gesagt <= hinweis_woerter:
+        # BUG-24/36: Bei „Ja“ erst ab zwei verschiedenen Geräten ein Echo.
+        # „Ja“ und „Ja, <Name>“ bleiben mögliche Zustimmungen.
+        if "ja" not in gesagt or len(gesagt - wortmenge(name) - {"ja", "und"}) >= 2:
+            return True
     teile = [x.strip(" .!?") for x in re.split(r"[,;.]", t) if x.strip(" .!?")]
     if (len(teile) >= 4 and sum(len(x.split()) <= 2 for x in teile) >= 4
             and woerter[-1] not in BEFEHLSWOERTER):
@@ -235,14 +243,14 @@ def ist_halluzination(text: str) -> bool:
 ANTWORT_OHNE_FRAGE = "Ich habe gerade nichts gefragt."
 ZUSTIMMUNG_KERN = {"ja", "jo", "jap", "jep", "yes", "yeah", "okay", "ok", "oki", "gerne", "gern", "klar", "genau",
                    "sicher", "richtig", "doch", "einverstanden"}
-ZUSTIMMUNG_REST = {"bitte", "mach", "das", "mal", "natürlich", "danke", "homi", "auf", "jeden", "fall", "sehr", "gut"}
+ZUSTIMMUNG_REST = {"bitte", "mach", "das", "mal", "natürlich", "danke", "auf", "jeden", "fall", "sehr", "gut"}
 
 
-def ist_zustimmung(text: str) -> bool:
+def ist_zustimmung(text: str, name: str = STANDARD_NAME) -> bool:
     """Reine Zustimmung wie „Ja.“, „Ja, bitte.“, „Okay, mach das.“ (BUG-38)."""
     woerter = re.findall(r"\w+", (text or "").lower())
     return (bool(woerter) and len(woerter) <= 5 and any(w in ZUSTIMMUNG_KERN for w in woerter)
-            and all(w in ZUSTIMMUNG_KERN | ZUSTIMMUNG_REST for w in woerter))
+            and set(woerter) <= ZUSTIMMUNG_KERN | ZUSTIMMUNG_REST | wortmenge(name))
 
 
 def hat_rueckfrage(messages: list) -> bool:
@@ -434,7 +442,8 @@ class Protokoll:
         print(zeile, flush=True)
 
 
-def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0):
+def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
+                 name: str = STANDARD_NAME, hinweis: str = STANDARD_HINWEIS):
     ziel = urllib.parse.urlsplit(ollama)
     host = ziel.hostname or "127.0.0.1"
     port = ziel.port or 11434
@@ -480,7 +489,7 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0):
             self.wfile.flush()
 
         def _fehler(self, exc: Exception):
-            daten = json.dumps({"error": f"Homi-Wächter: Ollama nicht erreichbar ({exc})"}).encode()
+            daten = json.dumps({"error": f"{name}-Wächter: Ollama nicht erreichbar ({exc})"}).encode()
             self.send_response(502)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(daten)))
@@ -533,13 +542,13 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0):
             zug["nacht"] = ist_nacht(messages)
             stream = anfrage.get("stream", True) is not False
             letzte = messages[-1] if messages and isinstance(messages[-1], dict) else {}
-            if letzte.get("role") == "user" and ist_halluzination(str(letzte.get("content") or "")):
+            if letzte.get("role") == "user" and ist_halluzination(zug["user_text"], name, hinweis):
                 # Whisper-Erfindung: gar nicht erst an das Modell geben.
                 protokoll.schreiben({"user": zug["user_text"], "ersatz": ANTWORT_HALLUZINATION,
                                      "grund": "Whisper-Halluzination verworfen", "nacht": zug["nacht"]})
                 self._eigene_antwort(anfrage.get("model") or "", ANTWORT_HALLUZINATION, stream)
                 return
-            if (letzte.get("role") == "user" and ist_zustimmung(str(letzte.get("content") or ""))
+            if (letzte.get("role") == "user" and ist_zustimmung(zug["user_text"], name)
                     and not hat_rueckfrage(messages)):
                 # BUG-38: „Ja, bitte.“ ohne vorherige Rückfrage darf nichts schalten.
                 protokoll.schreiben({"user": zug["user_text"], "ersatz": ANTWORT_OHNE_FRAGE,
@@ -735,7 +744,10 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0):
 
 def starten(listen_host: str, listen_port: int, ollama: str, log: Path | None) -> ThreadingHTTPServer:
     protokoll = Protokoll(log)
-    server = ThreadingHTTPServer((listen_host, listen_port), baue_handler(ollama, protokoll))
+    name = os.environ.get("HOMI_NAME", "").strip() or STANDARD_NAME
+    hinweis = os.environ.get("HOMI_ERKENNUNGSHINWEIS", STANDARD_HINWEIS)
+    handler = baue_handler(ollama, protokoll, name=name, hinweis=hinweis)
+    server = ThreadingHTTPServer((listen_host, listen_port), handler)
     server.daemon_threads = True
     server.protokoll = protokoll  # für Tests
     return server

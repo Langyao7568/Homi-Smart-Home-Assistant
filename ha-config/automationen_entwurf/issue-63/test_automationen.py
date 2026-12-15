@@ -8,14 +8,19 @@ import yaml
 from jinja2 import StrictUndefined
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
+from gen_automationen import entwurf
+
 
 START = datetime(2026, 12, 10, 12, 30, 45, 123456, tzinfo=timezone.utc)
 
 
-@pytest.fixture(scope="module")
-def automations():
-    path = Path(__file__).with_name("automationen.yaml")
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+@pytest.fixture
+def automations(tmp_path, monkeypatch):
+    beispiel = Path(__file__).resolve().parents[3] / "zuhause" / "beispiel.toml"
+    datei = tmp_path / "zuhause.toml"
+    datei.write_text(beispiel.read_text(encoding="utf-8").replace("Hey Homi", "Hallo Stern"), encoding="utf-8")
+    monkeypatch.setenv("HOMI_ZUHAUSE", str(datei))
+    return yaml.safe_load(entwurf())
 
 
 @pytest.fixture
@@ -82,7 +87,9 @@ def test_mitschrift_start(automations, templates, source, expected):
     sources = dict(zip(values["mikrofone"], ["quelle_a", "quelle_b"]))
     templates.globals["device_id"] = sources.get
     templates.globals["as_local"] = lambda date: date.astimezone(timezone(timedelta(hours=1)))
-    event = SimpleNamespace(data={"device_id": source} if source else {}, time_fired=START)
+    data = {"device_id": source} if source else {}
+    data["wake_word"] = automation["triggers"][0]["event_data"]["wake_word"]
+    event = SimpleNamespace(data=data, time_fired=START)
     values["trigger"] = SimpleNamespace(event=event)
     values["tablet"] = render(templates, values["tablet"], **values)
     assert values["tablet"] == expected
@@ -92,7 +99,7 @@ def test_mitschrift_start(automations, templates, source, expected):
     if expected:
         [add] = automation["actions"]
         assert render(templates, add["data"]["item"], **values) == (
-            f"2026-12-10 13:30:45 · Tablet {expected} · Hey Homi"
+            f"2026-12-10 13:30:45 · Tablet {expected} · Hallo Stern"
         )
         assert render(templates, add["data"]["description"], **values).splitlines() == [
             "Sprache folgte · unbekannt",
@@ -107,7 +114,7 @@ def test_nur_start_des_aktivierungsworts_schreibt_eintrag(automations):
         {
             "trigger": "event",
             "event_type": "esphome.kiosk_satellite_voice",
-            "event_data": {"event_type": "started", "reason": "voice", "wake_word": "Hey Homi"},
+            "event_data": {"event_type": "started", "reason": "voice", "wake_word": "Hallo Stern"},
         }
     ]
     assert result["triggers"] == [{"trigger": "event", "event_type": "homi_weckwort_ergebnis"}]

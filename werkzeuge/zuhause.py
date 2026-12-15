@@ -8,6 +8,7 @@ from pathlib import Path
 
 
 ROLLEN = ("erwachsener", "kind", "gast")
+STANDARD_NAME = "Homi"
 RAUMTYPEN = ("wohnzimmer", "schlafzimmer", "kueche", "bad", "werkstatt", "technik", "buero", "sonstiges")
 
 
@@ -16,6 +17,8 @@ class Persoenlichkeit:
     name: str
     weckwort: str
     stimme: str
+    gesicht: str = "homi"
+    erkennungshinweis: str | None = None
 
 
 @dataclass(frozen=True)
@@ -165,6 +168,9 @@ def lade_zuhause(pfad: Path | None = None) -> Zuhause:
         raise ValueError("Die Zuhause-Beschreibung muss als UTF-8 gespeichert sein.") from None
 
     persoenlichkeit = _tabelle(daten.get("persoenlichkeit"), "persoenlichkeit")
+    gesicht = persoenlichkeit.get("gesicht", Persoenlichkeit.gesicht)
+    if gesicht != "homi":
+        raise ValueError('persoenlichkeit.gesicht ist nicht verfügbar. Unterstützt wird nur "homi".')
     regeln = _tabelle(daten.get("regeln"), "regeln")
     wlan = regeln.get("haupt_wlan_ausschalten_erlaubt")
     if not isinstance(wlan, bool):
@@ -176,6 +182,9 @@ def lade_zuhause(pfad: Path | None = None) -> Zuhause:
             name=_text(persoenlichkeit, "name", "persoenlichkeit"),
             weckwort=_text(persoenlichkeit, "weckwort", "persoenlichkeit"),
             stimme=_text(persoenlichkeit, "stimme", "persoenlichkeit"),
+            gesicht=gesicht,
+            erkennungshinweis=(_text(persoenlichkeit, "erkennungshinweis", "persoenlichkeit")
+                               if "erkennungshinweis" in persoenlichkeit else None),
         ),
         menschen=tuple(_eintraege(daten, "menschen", Mensch)),
         satelliten=tuple(_eintraege(daten, "satelliten", Satellit)),

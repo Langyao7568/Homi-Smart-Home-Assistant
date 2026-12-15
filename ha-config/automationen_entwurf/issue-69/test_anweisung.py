@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 from copy import deepcopy
 import json
+from pathlib import Path
 
 import pytest
 
@@ -109,6 +110,7 @@ class BeispielHA:
 
 @pytest.fixture
 def ha(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOMI_ZUHAUSE", str(Path(__file__).resolve().parents[3] / "zuhause" / "beispiel.toml"))
     attrappe = BeispielHA(tmp_path / "lokal")
 
     @contextmanager

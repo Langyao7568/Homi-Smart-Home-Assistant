@@ -30,12 +30,12 @@ if TYPE_CHECKING:
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "werkzeuge"))
 from lokal import lokaler_wert
+from zuhause import lade_zuhause
 
 
 JsonObjekt = dict[str, Any]
 LOKAL = Path(__file__).resolve().parent / "lokal"
 ZEITSTEMPEL_FORMAT = "%Y%m%dT%H%M%S-%fZ"
-ZIELPIPELINES = ("Homi", "Homi Nacht")
 OLLAMA_FELDER = ("prompt", "llm_hass_api", "max_history", "num_ctx", "think", "model")
 REDAKTIONSWERTE = ("**REDACTED**", "[REDACTED]")
 FORMULAR_PFAD = "/api/config/config_entries/subentries/flow"
@@ -323,8 +323,13 @@ def ollama_optionen_lesen(
     return optionen, quellen, hinweise
 
 
-def zielpipelines_auswaehlen(pipeline_liste: JsonObjekt) -> list[JsonObjekt]:
-    return [pipeline for pipeline in pipeline_liste["pipelines"] if pipeline["name"] in ZIELPIPELINES]
+def pipelinenamen() -> tuple[str, str]:
+    name = lade_zuhause().persoenlichkeit.name
+    return name, f"{name} Nacht"
+
+
+def zielpipelines_auswaehlen(pipeline_liste: JsonObjekt, namen: tuple[str, str]) -> list[JsonObjekt]:
+    return [pipeline for pipeline in pipeline_liste["pipelines"] if pipeline["name"] in namen]
 
 
 def bestand_lesen(ha: HomeAssistant, version: str) -> JsonObjekt:
@@ -344,7 +349,8 @@ def bestand_lesen(ha: HomeAssistant, version: str) -> JsonObjekt:
                 register[entitaet_id].update(detail)
     entitaeten = entitaeten_aufbereiten(freigaben, register, geraete, bereiche, zustaende)
 
-    zielpipelines = zielpipelines_auswaehlen(pipeline_liste)
+    namen = pipelinenamen()
+    zielpipelines = zielpipelines_auswaehlen(pipeline_liste, namen)
     nach_agent = {}
     for pipeline in zielpipelines:
         nach_agent.setdefault(pipeline["conversation_engine"], []).append(pipeline)
@@ -372,7 +378,7 @@ def bestand_lesen(ha: HomeAssistant, version: str) -> JsonObjekt:
         "entitaeten": entitaeten,
         "pipeline_liste": pipeline_liste,
         "ollama_agenten": agenten,
-        "fehlende_zielpipelines": [name for name in ZIELPIPELINES if name not in vorhandene_namen],
+        "fehlende_zielpipelines": [name for name in namen if name not in vorhandene_namen],
     }
 
 

@@ -15,7 +15,7 @@ from tempfile import NamedTemporaryFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "werkzeuge"))
 from ha_bestand import BESTAND, DASHBOARD, FAVORIT
-from zuhause import lade_zuhause, raumtyp_raten
+from zuhause import STANDARD_NAME, lade_zuhause, raumtyp_raten
 from pruefe_oeffentlich import finde_befunde
 
 BASE = "/dashboard-homi"
@@ -43,7 +43,7 @@ F_TV = face("#f7d9d5", mouth="tv", shape="tv")
 F_CAST = face("#f3dcf0", mouth="tv", shape="tv")
 F_LIGHT = face("#fde7a8")
 F_LIGHT2 = face("#fde7a8", eyes="closed")
-F_SAUGI = face("#cde8d5")
+F_VACUUM = face("#cde8d5")
 F_SAROS = face("#d5e3f7", eyes="lines", mouth="flat")
 F_SONOS = face("#e6dcf5", mouth="o")
 F_CAM = face("#dfe6ea", mouth="o")
@@ -80,7 +80,7 @@ I_NIGHT = '<svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M20 
 I_POWER = '<svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M13 3v8M7.5 6.5a8 8 0 1 0 11 0" stroke="var(--o-accent)" stroke-width="2" stroke-linecap="round"/></svg>'
 I_VAC = '<svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="13" cy="13" r="9" stroke="var(--o-accent)" stroke-width="2"/><circle cx="13" cy="9" r="2" fill="var(--o-accent)"/></svg>'
 
-MASCOT = ('<svg viewBox="0 0 96 96" role="img" aria-label="Homi">'
+MASCOT = ('<svg viewBox="0 0 96 96" role="img" aria-label="__ASSISTENT__">'
           '<path d="M48 6v10" stroke="#0e9aa7" stroke-width="3" stroke-linecap="round"/>'
           '<circle cx="48" cy="6" r="4" fill="#0e9aa7"/>'
           '<path d="M60 4q6 4 0 10M66 0q10 7 0 18" stroke="#0e9aa7" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
@@ -149,7 +149,7 @@ MUETZE_FACE_CSS = """
 """
 
 MASCOT_ANIM = (
-    '<svg viewBox="0 0 96 96" class="homi ${mood} ${accessories} ${reaction}" role="img" aria-label="Homi" style=${bulbStyle}>'
+    '<svg viewBox="0 0 96 96" class="homi ${mood} ${accessories} ${reaction}" role="img" aria-label="__ASSISTENT__" style=${bulbStyle}>'
     '<g class="print-progress" fill="none" stroke-linecap="round">'
     '<circle cx="87" cy="65" r="8" stroke="var(--o-line)" stroke-width="2.5"/>'
     '<circle cx="87" cy="65" r="8" pathLength="100" transform="rotate(-90 87 65)"'
@@ -538,7 +538,7 @@ RIDE_CSS = """
 @media (prefers-reduced-motion: reduce) { .ride-stage * { animation: none !important; } }
 """
 
-# Homi schaut gespannt in den Drucker (Entwurf proben/drucker.html, freigegeben 2026-12-09).
+# Das Maskottchen schaut gespannt in den Drucker (Entwurf proben/drucker.html, freigegeben 2026-12-09).
 # Nur auf Drucker-Geräteseiten, solange gedruckt wird bzw. bis 30 min nach Druckende. Homi ist dieselbe Figur wie sonst
 # (renderMascot, ohne Arme); der Drucker ist frei gezeichnet (Kasten, Glastür, Spulenkasten). --p = Fortschritt 0..1.
 DRUCK_SVG = (
@@ -553,7 +553,7 @@ DRUCK_JS = (
     " druckFertig ? 1 : (print.progress ?? 0) / 100), celebratePrints([id], 'geraet', 30), true); }"
 )
 DRUCK_CSS = """
-/* ===== Drucker-Szene (Entwurf 2026-12-09): Homi schaut gespannt in den Drucker. --p = Fortschritt 0..1 ===== */
+/* ===== Drucker-Szene (Entwurf 2026-12-09): das Maskottchen schaut gespannt in den Drucker. --p = Fortschritt 0..1 ===== */
 .druck-stage { position: relative; width: 100%; aspect-ratio: 1; --p: 0; }
 .druck-boden { position: absolute; left: -22%; right: -22%; top: 95.6%; height: 2px; background: var(--o-line, #24424a); border-radius: 2px; }
 .druck-drucker { position: absolute; right: -10%; bottom: 3%; width: 60%; height: auto; overflow: visible; }
@@ -564,7 +564,7 @@ DRUCK_CSS = """
 .druck-drucker .teil { clip-path: inset(calc((1 - var(--p)) * 100%) -2px -2px -2px); }
 .druck-drucker .balken { transform-origin: left center; transform: scaleX(var(--p)); transition: transform 1s linear; }
 .druck-drucker .haken, .druck-drucker .glanz { opacity: 0; }
-/* druckt: Druckkopf fährt, Homi beugt sich vor, wippt, Pupillen folgen dem Kopf (gleiche Dauer = gleicher Takt) */
+/* druckt: Druckkopf fährt, das Maskottchen beugt sich vor, wippt, Pupillen folgen dem Kopf (gleiche Dauer = gleicher Takt) */
 .druck-stage.druckt .druck-homi { animation: druck-wippen 1.2s ease-in-out infinite; }
 .druck-stage.druckt .homi .pupils { animation: druck-blick 2.4s ease-in-out infinite alternate; }
 .druck-stage.druckt .kopf { animation: druck-kopf 2.4s ease-in-out infinite alternate; }
@@ -576,7 +576,7 @@ DRUCK_CSS = """
 @keyframes druck-kopf { from { transform: translateX(-13px); } to { transform: translateX(13px); } }
 @keyframes druck-glut { from { opacity: .45; } to { opacity: 1; } }
 @keyframes druck-drehen { to { transform: rotate(360deg); } }
-/* fertig: Teil komplett, Kopf geparkt, grünes Licht, Homi freut sich und hüpft */
+/* fertig: Teil komplett, Kopf geparkt, grünes Licht, das Maskottchen freut sich und hüpft */
 .druck-stage.fertig { --p: 1; }
 .druck-stage.fertig .druck-homi { left: -12%; transform: none; animation: druck-freude 1s ease-in-out infinite; }
 .druck-stage.fertig .kopf { transform: translateX(-24px); }
@@ -627,7 +627,7 @@ PRINT_FINISH_JS = """
                 <circle cx="70" cy="9" r="2" fill="var(--o-ok)"/>
                 <circle class="extra" cx="20" cy="42" r="2.5" fill="var(--o-ok)"/>
             </svg>`;
-            // Stabile Lit-Position, auch wenn zugleich eine Lichtreaktion das Homi-SVG austauscht.
+            // Stabile Lit-Position, auch wenn zugleich eine Lichtreaktion das Maskottchen-SVG austauscht.
             const renderBurst = this.homiRenderBurst ??= [
                 (svg) => html`${svg}`,
                 (svg) => html`${svg}`,
@@ -642,7 +642,7 @@ RENDER_PRINT_FRAME_JS = """
 """
 
 
-def mood_center_js(all_ents, watch_ents, room_type=None, printer_ents=(), air_quality=()):
+def mood_center_js(assistent, all_ents, watch_ents, room_type=None, printer_ents=(), air_quality=()):
     """Behält die Grundstimmung bei und zeigt die jüngste Reaktion einmal pro Zustandswechsel."""
     state = (
         ACTIVE_JS
@@ -731,7 +731,7 @@ def mood_center_js(all_ents, watch_ents, room_type=None, printer_ents=(), air_qu
         const reactionLight = reaction === 'licht-an' ? states[this.homiReaction.id] : undefined;
         const bulbStyle = bulbStyleFor(light) + bulbStyleFor(reactionLight, '--homi-reaction');
         """
-        + RENDER_MASCOT_JS
+        + mit_name(RENDER_MASCOT_JS, assistent)
         # Zwei statische Lit-Templates tauschen das SVG nur bei einem neuen Ereignis aus.
         + """
         const renderCenter = this.homiRenderCenter ??= [
@@ -743,7 +743,7 @@ def mood_center_js(all_ents, watch_ents, room_type=None, printer_ents=(), air_qu
     )
 
 
-def detail_mood_js(dev=None):
+def detail_mood_js(assistent, dev=None):
     """Zeigt Homis passenden Zustand für das Gerät oder das Wetter."""
     if dev is None:
         body = WEATHER_STATE_JS + """
@@ -763,7 +763,7 @@ def detail_mood_js(dev=None):
         const accessories = 'raum-werkstatt druck-detail';
         const reaction = '';
         const bulbStyle = `--homi-print-progress:${print.progress ?? 0};`;
-        """ + RENDER_MASCOT_JS + RENDER_PRINT_FRAME_JS + DRUCK_JS + "return renderFrame(mascot, celebratePrints([id], 'geraet', 30), true); ]]]")
+        """ + mit_name(RENDER_MASCOT_JS, assistent) + RENDER_PRINT_FRAME_JS + DRUCK_JS + "return renderFrame(mascot, celebratePrints([id], 'geraet', 30), true); ]]]")
     else:
         body = ACTIVE_JS + "const id = " + json.dumps(dev["e"]) + "; const kind = " + json.dumps(dev["kind"]) + ";" + BULB_STYLE_JS + """
         const device = states[id];
@@ -778,7 +778,7 @@ def detail_mood_js(dev=None):
             : act(id) ? 'aktiv' : 'ruhe';
         """
     ride = RIDE_JS if dev is not None and dev["kind"] == "vacuum" else ""
-    return "[[[ " + body + "const reaction = ''; " + RENDER_MASCOT_JS + ride + "return mascot; ]]]"
+    return "[[[ " + body + "const reaction = ''; " + mit_name(RENDER_MASCOT_JS, assistent) + ride + "return mascot; ]]]"
 
 
 # ---------------------------------------------------------------- Raeume und Geraete
@@ -787,36 +787,19 @@ RAUMSYMBOLE = {
     "werkstatt": I_TOOL, "technik": I_TECH, "buero": I_DESK, "sonstiges": I_SCENE,
 }
 
-# Etappe 3/4: Übergangstabelle für Spitznamen, Szenensymbole und WLAN-Schutz.
-# Nur die Darstellung bereits ausgewählter Entitäten, keine Raum- oder Geräteliste.
-# Die Reihenfolge innerhalb einer Knotenart bleibt beim Umzug erhalten.
+# Etappe 4: Übergangstabelle nur für den Haupt-WLAN-Schutz und die Szenensymbole.
+# Die Anzeigenamen stammen auch hier ausschließlich aus Home Assistant.
 UEBERGANG = {
-    "tv": [(r"fernsi", "Fernsi", {})],
-    "vacuum": [(r"saros", "Saros", {"auswahl": True}),
-               (r"^vacuum\.roborock_[a-z]+_\d+|saugi", "Saugi", {})],
-    "light": [
-        (r"wohnzimmer_1$", "Decke 1", {}), (r"wohnzimmer_2$", "Decke 2", {}),
-        (r"[._]schlafzimmer_schlafzimmer$", "Licht", {}),
-        (r"[._]badezimmer$", "Badlicht", {}), (r"[._]waschraum$", "Waschraum", {}),
-        (r"[._]buro_buro$", "Alle", {"aktiv": "Alle Lampen"}),
-        (r"[._]buro_buro_mitte$", "Mitte", {"aktiv": "Lampe Mitte"}),
-        (r"hue_color_lamp_1$", "Lampe 1", {}), (r"hue_color_lamp_2$", "Lampe 2", {}),
-    ],
-    "media": [(r"sonos", "Sonos", {}), (r"chromecast", "Chromecast", {})],
-    "fan": [(r"dyson", "Dyson", {})],
-    "printer": [(r"x1[ -]?c", "X1C", {}), (r"x2[ -]?d", "X2D", {})],
     "switch": [
-        (r"079ae2|c701", "Kamera C701", {}), (r"c01a01", "Cami", {}), (r"029a02", "Camira", {}),
-        (r"wlan_haupt_24_ghz|wlan haupt 2[.,]4", "WLAN 2,4", {"safe": True}),
-        (r"wlan_haupt_5_ghz|wlan haupt 5", "WLAN 5", {"safe": True}),
-        (r"wlan_gast|gast-wlan", "Gast-WLAN", {}),
+        (r"wlan_haupt_24_ghz|wlan haupt 2[.,]4", {"safe": True}),
+        (r"wlan_haupt_5_ghz|wlan haupt 5", {"safe": True}),
     ],
     "scene": [
-        (r"_film$", "Film", {"icon": I_DIM}), (r"_gemue?tlich$", "Gemütlich", {"icon": I_SOFA}),
-        (r"_lesen$", "Lesen", {"icon": I_BOOK}), (r"_gedimmt$", "Gedimmt", {"icon": I_DIM}),
-        (r"_entspannen$", "Entspannen", {"icon": I_LEAF}), (r"_nachtlicht$", "Nachtlicht", {"icon": I_MOON}),
-        (r"_arbeiten$", "Arbeiten", {"icon": I_DESK}), (r"_zocken$", "Zocken", {"icon": I_GAME}),
-        (r"_feierabend$", "Feierabend", {"icon": I_SUNSET}),
+        (r"_film$", {"icon": I_DIM}), (r"_gemue?tlich$", {"icon": I_SOFA}),
+        (r"_lesen$", {"icon": I_BOOK}), (r"_gedimmt$", {"icon": I_DIM}),
+        (r"_entspannen$", {"icon": I_LEAF}), (r"_nachtlicht$", {"icon": I_MOON}),
+        (r"_arbeiten$", {"icon": I_DESK}), (r"_zocken$", {"icon": I_GAME}),
+        (r"_feierabend$", {"icon": I_SUNSET}),
     ],
 }
 
@@ -841,18 +824,23 @@ def lade_bestand(pfad=None):
         for e in daten["entities"]:
             if (not re.fullmatch(r"[a-z][a-z0-9_]*\.[a-z0-9_]+", e["entity_id"])
                     or e["domain"] != e["entity_id"].split(".")[0]
-                    or not isinstance(e["labels"], list)):
+                    or not isinstance(e["labels"], list)
+                    or any(e.get(k) is not None and not isinstance(e[k], str)
+                           for k in ("device_name", "registry_name"))
+                    or not isinstance(e.get("is_group", False), bool)
+                    or not isinstance(e.get("aliases", []), list)
+                    or not all(isinstance(a, str) and a.strip() for a in e.get("aliases", []))):
                 raise ValueError
     except (ValueError, KeyError, TypeError):
         raise SystemExit("Ungültiges HA-Abbild. Bitte mit werkzeuge/ha_bestand.py neu erzeugen.") from None
     return daten
 
 
-def raumbeschreibung():
+def lade_beschreibung():
     try:
-        return lade_zuhause().raeume
+        return lade_zuhause()
     except FileNotFoundError:
-        return ()
+        return None
     except ValueError as fehler:
         raise SystemExit(f"Fehler in der Zuhause-Beschreibung: {fehler}") from None
     except OSError:
@@ -933,24 +921,64 @@ def anzeigetext(name):
     return escape(name, quote=False).replace("[[[", "&#91;&#91;&#91;")
 
 
-def geraeteknoten(e, weitere):
+def mit_name(vorlage, name):
+    """Name in HTML einfügen, auch innerhalb von JavaScript-Template-Literalen."""
+    html = escape(name).replace("[[[", "&#91;&#91;&#91;")
+    html = html.replace("\\", "&#92;").replace("`", "&#96;").replace("$", "&#36;")
+    return vorlage.replace("__ASSISTENT__", html)
+
+
+def ist_druckerknoten(e):
+    if e["domain"] != "sensor" or not ist_drucker(e):
+        return False
+    kennung = " ".join((e["entity_id"], geraetefamilie(e), e["name"]))
+    return e.get("device_class") == "enum" or bool(re.search(r"druckstatus|print[_ ]status", kennung, re.I))
+
+
+def ist_lichtgruppe(e):
+    # Hue-Räume haben auch ohne Mitgliederliste ein eigenes Gerätemodell.
+    modell = (e.get("model") or "").strip().casefold()
+    return (e.get("is_group") or modell == "hue room"
+            or (modell == "room" and bool(re.search(r"\b(signify|philips|hue)\b", geraetefamilie(e)))))
+
+
+def anzeigename(e, raum):
+    """Unformatierter Knotenname für Dashboard und Namensabgleich."""
+    name = (e.get("registry_name") or e["name"]).strip()
+    geraet = (e.get("device_name") or "").strip()
+    if geraet and ist_druckerknoten(e):
+        name = geraet
+    elif geraet and e["domain"] == "switch":
+        # Kameras liefern je nach Sprache unterschiedliche technische Zusätze.
+        zusatz = r"(?:camera\s+control\s+)?(?:switch|schalter)[ -]+status|na\s+na"
+        if re.fullmatch(rf"(?:{re.escape(geraet)}\s+)?(?:{zusatz})", name, re.I):
+            name = geraet
+    if raum and name.casefold() == raum.casefold() and e["domain"] == "light":
+        return "Alle" if ist_lichtgruppe(e) else "Licht"
+    if raum and name[:len(raum) + 1].casefold() == raum.casefold() + " ":
+        return name[len(raum):].lstrip()
+    return name
+
+
+def geraeteknoten(e, weitere, raum):
     eid, art = e["entity_id"], e["domain"]
     familie = geraetefamilie(e)
     kennung = " ".join((eid, familie, e["name"])).casefold()
-    dev = {"e": eid, "name": anzeigetext(e["name"])}
+    dev = {"e": eid, "name": anzeigetext(anzeigename(e, raum))}
     if art == "media_player":
         cast = "chromecast" in familie
         fernseher = not cast and (e.get("device_class") == "tv" or "television" in familie)
         art = "tv" if fernseher else "media"
+        dev["rang"] = int(cast)
         dev["face"] = F_TV if fernseher else F_CAST if cast else F_SONOS
-    elif art == "sensor" and ist_drucker(e) and (
-            e.get("device_class") == "enum" or re.search(r"druckstatus|print[_ ]status", kennung)):
+    elif ist_druckerknoten(e):
         art = "printer"
         dev["face"] = F_PRINTER
     elif art == "fan":
         dev.update(face=F_FAN, dyson="dyson" in familie)
     elif art == "vacuum":
-        dev["face"] = F_SAROS if "saros" in kennung else F_SAUGI
+        dev["auswahl"] = "saros" in kennung
+        dev["face"] = F_SAROS if dev["auswahl"] else F_VACUUM
     elif art == "light":
         dev["face"] = F_LIGHT
     elif art == "switch" and re.search(r"wlan|wi-fi|wifi", kennung):
@@ -964,9 +992,9 @@ def geraeteknoten(e, weitere):
 
     dev["kind"] = art
     dev["parts"] = zubehoer(art, familie, weitere)
-    for rang, (muster, name, extra) in enumerate(UEBERGANG.get(art, [])):
+    for rang, (muster, extra) in enumerate(UEBERGANG.get(art, [])):
         if any(re.search(muster, wert, re.I) for wert in (eid, familie, e["name"])):
-            dev.update(name=name, rang=rang, **extra)
+            dev.update(rang=rang, **extra)
             break
     return dev
 
@@ -996,6 +1024,7 @@ def eindeutig(basis, verwendet):
 
 def dashboard_daten(bestand, beschreibung):
     label = {l["label_id"]: l["name"] for l in bestand["labels"]}
+    raumnamen = {b["area_id"]: b["name"] for b in bestand["areas"]}
     pro_geraet = defaultdict(list)
     pro_bereich = defaultdict(list)
     auswahl = defaultdict(list)
@@ -1009,7 +1038,7 @@ def dashboard_daten(bestand, beschreibung):
         marken = {label.get(lid) for lid in e["labels"]}
         if not marken.intersection((DASHBOARD, FAVORIT)):
             continue
-        dev = geraeteknoten(e, pro_geraet.get(e.get("device_id"), []))
+        dev = geraeteknoten(e, pro_geraet.get(e.get("device_id"), []), raumnamen.get(e.get("area_id")))
         if DASHBOARD in marken:
             auswahl[e.get("area_id")].append(dev)
         if FAVORIT in marken:
@@ -1023,7 +1052,9 @@ def dashboard_daten(bestand, beschreibung):
         devs = auswahl[bid]
         if not devs:
             continue
-        devs.sort(key=lambda d: (reihenfolge.index(d["kind"]), d.get("rang", 100)))
+        # Stabile Plätze auch bei neuer Alias-Reihenfolge oder umbenannten Geräten.
+        devs.sort(key=lambda d: (reihenfolge.index(d["kind"]), d.get("rang", 100),
+                                 d["e"] if d["kind"] in ("light", "switch", "printer") else ""))
         lampen = [d for d in devs if d["kind"] == "light"]
         for lampe in lampen[1::2]:
             lampe["face"] = F_LIGHT2
@@ -1058,8 +1089,7 @@ def platzhalter(rooms, favoriten):
     knoten = {d["e"]: d for r in rooms for d in r["devices"]}
     knoten.update({d["e"]: d for d in favoriten})
     for nummer, dev in enumerate(knoten.values(), 1):
-        if "rang" not in dev:
-            dev["name"] = f"Gerät {nummer}"
+        dev["name"] = f"Gerät {nummer}"
         dev["e"] = ersetzen(dev["e"])
         dev["parts"] = {rolle: ersetzen(eid) for rolle, eid in dev["parts"].items()}
 
@@ -1442,7 +1472,7 @@ templates = {
         "extra_styles": "#f svg { width: 100%; height: 100%; display: block; }",
     },
     "orbit_voice": {
-        "show_icon": False, "show_name": True, "name": "Homi, hör zu",
+        "show_icon": False, "show_name": True,
         "tap_action": {"action": "assist", "start_listening": True},
         "custom_fields": {"w": "<div class='ring'>%s</div>" % I_WAVE},
         "styles": {
@@ -1524,7 +1554,7 @@ templates = {
             "h": "Gerade an",
             "l": "[[[ " + ACTIVE_JS + """
                 const on = variables.items.filter((item) => act(item.e));
-                if (!on.length) return `<div class='row'><span>Alles aus</span><span class='r'>Homi ruht</span></div>`;
+                if (!on.length) return `<div class='row'><span>Alles aus</span><span class='r'>__ASSISTENT__ ruht</span></div>`;
                 const ordered = [...on.filter((item) => isPrinter(item.e)), ...on.filter((item) => !isPrinter(item.e))];
                 const rows = ordered.slice(0, 5).map(({e, n, r}) => {
                     const progress = isPrinter(e) ? printPercent(printer(e).progress) : '';
@@ -1913,7 +1943,7 @@ def detail_head(name, subtitle, icon):
     }
 
 
-def detail_screen(back_name, back_path, sheet, dev=None, columns="minmax(0, 1fr) minmax(0, 520px)"):
+def detail_screen(assistent, back_name, back_path, sheet, dev=None, columns="minmax(0, 1fr) minmax(0, 520px)"):
     back = {"type": "custom:button-card", "template": "orbit_back", "name": back_name,
             "tap_action": navigate(back_path)}
     mascot = {
@@ -1925,7 +1955,7 @@ def detail_screen(back_name, back_path, sheet, dev=None, columns="minmax(0, 1fr)
             "grid": [{"grid-template-areas": "'mascot'"}, {"place-items": "center"}],
             "custom_fields": {"mascot": [{"width": "var(--o-mascot-width, clamp(104px, 51%, 224px))"}, {"overflow": "visible"}]},
         },
-        "custom_fields": {"mascot": detail_mood_js(dev)},
+        "custom_fields": {"mascot": detail_mood_js(assistent, dev)},
         "extra_styles": ANIM_CSS + (RIDE_CSS if dev is not None and dev["kind"] == "vacuum" else "")
                         + (DRUCK_CSS if dev is not None and dev["kind"] == "printer" else ""),
         "triggers_update": [dev["e"] if dev is not None else WEATHER_ENTITY] + VOICE_WATCH,
@@ -2248,16 +2278,22 @@ SELECTED_WEATHER_JS = REMOTE_WEATHER_JS + """
             : unit === 'K' ? feels - 273.15 : feels;
 """
 
-WEATHER_DETAILS_JS = """
+
+def weather_details_js(assistent):
+    laden = json.dumps(f"{assistent} schaut nach …", ensure_ascii=False)
+    fehler = json.dumps(f"{assistent} erreicht den Wetterdienst gerade nicht. Versuch es später erneut.",
+                        ensure_ascii=False)
+    tipp = mit_name("__ASSISTENT__ meint", assistent)
+    return """
         const format = new Intl.NumberFormat('de-DE', {maximumFractionDigits: 1});
         const degrees = (value) => Number.isFinite(value) ? `${format.format(value)}°` : '–';
         const weekday = new Intl.DateTimeFormat('de-DE', {weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC'});
         const placeName = placeWeather?.name ?? (placeQuery || 'Zuhause');
         if (placeWeather && placeWeather.status !== 'ready') {
             const messages = {
-                loading: [`Homi schaut nach …`, `Wetter für ${placeName} wird geladen.`],
+                loading: [""" + laden + """, `Wetter für ${placeName} wird geladen.`],
                 'not-found': ['Ort nicht gefunden', 'Versuch es mit dem Ortsnamen oder der Postleitzahl.'],
-                offline: ['Kein Internet', 'Homi erreicht den Wetterdienst gerade nicht. Versuch es später erneut.'],
+                offline: ['Kein Internet', """ + fehler + """],
             };
             const [title, message] = messages[placeWeather.status];
             return html`<div class="weather-message" role="status"><b>${title}</b><p>${message}</p></div>`;
@@ -2353,12 +2389,12 @@ WEATHER_DETAILS_JS = """
                     ${details.map(([label, value, suffix]) => html`<span>${label} ${format.format(value)} ${suffix}</span>`)}
                 </div>
             </div>
-            ${tip ? html`<p class="weather-tip"><b>Homi meint${placeQuery ? ' · ' + placeName : ''}</b><br>${tip}</p>` : ''}
+            ${tip ? html`<p class="weather-tip"><b>""" + tipp + """${placeQuery ? ' · ' + placeName : ''}</b><br>${tip}</p>` : ''}
             </div>${placeWeather ? html`<div>${renderForecast(placeWeather.forecast)}</div>` : ''}</div>`;
 """
 
 
-def current_weather():
+def current_weather(assistent):
     icons = ", ".join(json.dumps(state) + ": html`" + icon + "`" for state, icon in WEATHER_ICONS.items())
     return {
         "type": "custom:button-card", "template": "orbit_layout", "entity": WEATHER_PLACE_ENTITY,
@@ -2377,7 +2413,7 @@ def current_weather():
         },
         "custom_fields": {
             "current": ("[[[ " + SELECTED_WEATHER_JS + "const labels = " + json.dumps(WEATHER_LABELS, ensure_ascii=False)
-                        + "; const icons = {" + icons + "};" + WEATHER_DETAILS_JS + " ]]]"),
+                        + "; const icons = {" + icons + "};" + weather_details_js(assistent) + " ]]]"),
             "home": {"card": stack([forecast_section("Nächste Stunden", "hourly"),
                                     forecast_section("Nächste Tage", "daily")], gap=10), "do_not_eval": True},
         },
@@ -2706,7 +2742,8 @@ WEATHER_SCENE_CSS = """
 """
 
 
-def write_weather_scene_preview(path):
+def write_weather_scene_preview(path, assistent):
+    markup = mit_name(WEATHER_SCENE_MARKUP, assistent)
     examples = []
     for state in WEATHER_SCENE_STATES:
         temperature = {"sunny": 27, "clear-night": 1, "snowy": -3, "snowy-rainy": 2}.get(state, 12)
@@ -2714,8 +2751,8 @@ def write_weather_scene_preview(path):
         scene = f"weather-scene {state}{thermal}"
         examples.append(
             f'<section><h2>{WEATHER_LABELS[state]} <small>{temperature} °C</small></h2><div class="pair">'
-            f'<figure><div class="{scene} static">{WEATHER_SCENE_MARKUP}</div><figcaption>Statisch</figcaption></figure>'
-            f'<figure><div class="{scene}">{WEATHER_SCENE_MARKUP}</div><figcaption>Animiert</figcaption></figure>'
+            f'<figure><div class="{scene} static">{markup}</div><figcaption>Statisch</figcaption></figure>'
+            f'<figure><div class="{scene}">{markup}</div><figcaption>Animiert</figcaption></figure>'
             '</div></section>'
         )
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -2725,7 +2762,7 @@ def write_weather_scene_preview(path):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Homi · Wetterszenen</title>
+<title>""" + escape(assistent) + """ · Wetterszenen</title>
 <style>
 :root { color-scheme: dark; background: #101e28; color: #e4f3f2; font: 16px system-ui, sans-serif; --o-accent: #65cfcb; }
 body { max-width: 1450px; margin: auto; padding: 28px clamp(14px, 3vw, 40px); }
@@ -2740,7 +2777,7 @@ figure { display: grid; gap: 8px; margin: 0; text-align: center; }
 </style>
 </head>
 <body>
-<h1>Homi in allen Wetterlagen</h1>
+<h1>""" + escape(assistent) + """ in allen Wetterlagen</h1>
 <main>
 """ + "\n".join(examples) + """
 </main>
@@ -3667,11 +3704,11 @@ def time_shortcuts():
     return alarm, shortcut("timer", "Timer", "mdi:timer-outline")
 
 
-def time_view(name, path, icon, controls):
+def time_view(assistent, name, path, icon, controls):
     heading = detail_head(name, "", '<ha-icon icon="%s" aria-hidden="true"></ha-icon>' % icon)
     heading["extra_styles"] += ".detail-head p:empty { display: none; }"
     sheet = detail_sheet([heading, controls])
-    screen_card = detail_screen("Übersicht", "homi", sheet)
+    screen_card = detail_screen(assistent, "Übersicht", "homi", sheet)
     back = screen_card["custom_fields"]["back"]["card"]
     back["disable_kbd"] = False
     back["styles"] = {"card": [{"height": "64px"}, {"min-width": "64px"}, {"pointer-events": "auto"}]}
@@ -3684,14 +3721,25 @@ def watched_entities(devices):
     return [d["e"] for d in devices if d["kind"] not in ("scene", "printer") and d.get("face") != F_CAM]
 
 
-def overview_view(rooms, favoriten, drucker):
+def aktiv_text(dev):
+    # In „Gerade an“ fehlt bei reinen Positions- und Mengenangaben das Lampensymbol.
+    name = dev["name"]
+    if dev["kind"] == "light":
+        if name.casefold() == "alle":
+            return f"{name} Lampen"
+        if name.casefold() in ("links", "mitte", "rechts"):
+            return f"Lampe {name}"
+    return name
+
+
+def overview_view(assistent, rooms, favoriten, drucker):
     nodes = [room_node(r, top=(i == 0)) for i, r in enumerate(rooms)]
     slots = [[d["e"] for d in r["devices"] if d["kind"] != "scene"] for r in rooms]
     all_ents = [e for sl in slots for e in sl if e not in drucker]
     watch = watched_entities(d for r in rooms for d in r["devices"])
-    orbit = orbit_card(nodes, slots, mood_center_js(all_ents, watch, printer_ents=drucker))
+    orbit = orbit_card(nodes, slots, mood_center_js(assistent, all_ents, watch, printer_ents=drucker))
     left = actions_grid()
-    items = [{"e": d["e"], "n": d.get("aktiv", d["name"]), "r": r["name"]}
+    items = [{"e": d["e"], "n": aktiv_text(d), "r": r["name"]}
              for r in rooms for d in r["devices"] if d["kind"] != "scene" and not d.get("safe")]
     active = {"type": "custom:button-card", "template": "orbit_active", "variables": {"items": items}}
     # Einkaufsliste + Gäste-Modus (2026-12-09): Karten werten ihre Vorlagen selbst aus (sonst fehlt `entity`).
@@ -3710,16 +3758,16 @@ def overview_view(rooms, favoriten, drucker):
                  {"grid-template-rows": "minmax(0, 1fr) auto auto minmax(0, 1fr)"}, {"row-gap": "0"}],
         "custom_fields": {"clock": [{"align-self": "start"}], "left": [{"align-self": "stretch"}, {"margin-top": s(14)}]},
     }
-    return {"title": "Homi", "path": "homi", "type": "panel", "cards": [screen_card]}
+    return {"title": assistent, "path": "homi", "type": "panel", "cards": [screen_card]}
 
 
-def room_view(room):
+def room_view(assistent, room):
     devs = room["devices"]
     nodes = [node_card(d, top=(i == 0)) for i, d in enumerate(devs)]
     slots = [[d["e"]] if d["kind"] != "scene" else [] for d in devs]
     ents = [d["e"] for d in devs if d["kind"] != "scene"]
     luft = [d["parts"]["luftqualitatskategorie"] for d in devs if "luftqualitatskategorie" in d["parts"]]
-    center = mood_center_js(ents, watched_entities(devs), room_type=room["typ"], air_quality=luft)
+    center = mood_center_js(assistent, ents, watched_entities(devs), room_type=room["typ"], air_quality=luft)
     orbit = orbit_card(nodes, slots, center, gear_devices=devs, center_width="min(%s, 24%%)" % s(106))
     toggles = [] if room["typ"] == "technik" else [d["e"] for d in devs if d["kind"] in ("light", "switch", "tv", "media") and not d.get("safe")]
     head = {"type": "custom:button-card", "template": "orbit_roomhead",
@@ -3739,25 +3787,25 @@ def room_view(room):
             "back_path": "%s/homi" % BASE, "cards": [screen_card]}
 
 
-def device_view(room, dev):
+def device_view(assistent, room, dev):
     return {"title": dev["name"], "path": dev["path"], "type": "panel", "subview": True,
             "back_path": "%s/%s" % (BASE, room["key"]),
-            "cards": [detail_screen(room["name"], room["key"], device_panel(room, dev), dev)]}
+            "cards": [detail_screen(assistent, room["name"], room["key"], device_panel(room, dev), dev)]}
 
 
-def weather_view():
+def weather_view(assistent):
     heading = detail_head("Wetter", "", '<ha-icon icon="mdi:weather-partly-cloudy" aria-hidden="true"></ha-icon>')
     heading["extra_styles"] += ".detail-head p:empty { display: none; }"
-    sheet = detail_sheet([heading, weather_search(), current_weather()])
+    sheet = detail_sheet([heading, weather_search(), current_weather(assistent)])
     # Homi-Spalte schmal, Blatt breit für zwei Wetterspalten.
     sheet["styles"]["grid"] = [g for g in sheet["styles"]["grid"] if "row-gap" not in g] + [{"row-gap": "10px"}]
     sheet["styles"]["card"] = [c for c in sheet["styles"]["card"] if "padding" not in c] + [{"padding": "clamp(14px, 2vw, 20px)"}]
-    screen_card = detail_screen("Übersicht", "homi", sheet, columns="minmax(0, 0.62fr) minmax(0, 1.5fr)")
+    screen_card = detail_screen(assistent, "Übersicht", "homi", sheet, columns="minmax(0, 0.62fr) minmax(0, 1.5fr)")
     mascot = screen_card["custom_fields"]["homi"]["card"]
     mascot["entity"] = WEATHER_PLACE_ENTITY
     mascot["triggers_update"] = [WEATHER_ENTITY] + VOICE_WATCH
     mascot["styles"]["custom_fields"]["mascot"] = [{"width": "var(--o-mascot-width, 48%)"}]
-    mascot["custom_fields"]["mascot"] = ("[[[ " + SELECTED_WEATHER_JS + WEATHER_SCENE_JS
+    mascot["custom_fields"]["mascot"] = ("[[[ " + SELECTED_WEATHER_JS + mit_name(WEATHER_SCENE_JS, assistent)
                                           + "return renderWeatherScene(condition, temperatureC); ]]]")
     mascot["extra_styles"] += WEATHER_SCENE_CSS
     return {"title": "Wetter", "path": "wetter", "type": "panel", "subview": True,
@@ -3772,7 +3820,7 @@ FACE_EXTRAS = (
 )
 
 FACE_SVG = (
-    '<svg class="tface ${mood}" viewBox="16 14 128 78" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Homi">'
+    '<svg class="tface ${mood}" viewBox="16 14 128 78" preserveAspectRatio="xMidYMid meet" role="img" aria-label="__ASSISTENT__">'
     '<g class="denk" fill="#c6f4f4" stroke="#04121a" stroke-width=".8">'
     '<circle cx="124" cy="31" r="2"/><circle cx="130" cy="25" r="2.8"/><circle cx="138" cy="18" r="3.8"/></g>'
     '<g class="zz" fill="#c6f4f4" font-family="system-ui,sans-serif" font-weight="700">'
@@ -3994,7 +4042,7 @@ FACE_CSS += """
 @keyframes t-ha-winken { 0%, 12%, 76%, 100% { transform: translateX(-50%) rotate(0deg); } 20%, 36%, 52%, 68% { transform: translateX(-50%) rotate(18deg); }
   28%, 44%, 60% { transform: translateX(-50%) rotate(-18deg); } }
 
-/* --- 4a Timer läuft (Zusatz "timer"): Ring läuft ab (--t-rest = 0..100, verbrauchter Anteil), Homi schielt gelegentlich hin. --- */
+/* --- 4a Timer läuft (Zusatz "timer"): Ring läuft ab (--t-rest = 0..100, verbrauchter Anteil), das Maskottchen schielt gelegentlich hin. --- */
 .tface-wrap.timer .tface .uhr { opacity: 1; }
 .tface .uhr .bahn { fill: rgba(4, 18, 26, .16); stroke: rgba(4, 18, 26, .3); stroke-width: 2.6; }
 .tface .uhr .rest { fill: none; stroke: #ffe9a8; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 100;
@@ -4002,7 +4050,7 @@ FACE_CSS += """
 .tface .uhr .zeit { fill: #eafcfc; font: 700 5.6px system-ui, sans-serif; }
 .tface-wrap.timer .tface.ruhe .glint, .tface-wrap.timer .tface.ruhe .glint2 { animation: t-ti-blick 9s ease-in-out infinite; }
 @keyframes t-ti-blick { 0%, 55%, 100% { transform: none; } 63%, 85% { transform: translate(4px, -3.5px); } }
-/* --- 4b Timer abgelaufen (Stimmung "klingelt", bis quittiert / max. 60 s): Glocke läutet, Homi rüttelt. --- */
+/* --- 4b Timer abgelaufen (Stimmung "klingelt", bis quittiert / max. 60 s): Glocke läutet, das Maskottchen rüttelt. --- */
 .tface.klingelt { transform-origin: 50% 85%; animation: t-kl-ruetteln .42s ease-in-out infinite; }
 .tface.klingelt .uhr { opacity: 0 !important; }
 .tface.klingelt .ball { transform: scale(1.12); }
@@ -4036,7 +4084,7 @@ FACE_CSS += """
 @keyframes t-ju-pille { 0%, 6% { opacity: 0; transform: translateX(-50%) translateY(40%) scale(.9); } 14% { opacity: 1; transform: translateX(-50%) scale(1.04); }
   20%, 86% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%) translateY(20%); } }
 
-/* --- 6 Musik läuft (Zusatz "musik", Dauerschleife): Homi wippt, Noten steigen auf. --- */
+/* --- 6 Musik läuft (Zusatz "musik", Dauerschleife): das Maskottchen wippt, Noten steigen auf. --- */
 .tface-wrap.musik .tface .noten { opacity: 1; }
 .tface-wrap.musik .tface .noten .n { animation: t-mu-note 3s ease-out infinite both; }
 .tface-wrap.musik .tface .noten g:nth-child(2) .n { animation-delay: 1s; } .tface-wrap.musik .tface .noten g:nth-child(3) .n { animation-delay: 2s; }
@@ -4047,7 +4095,7 @@ FACE_CSS += """
 @keyframes t-mu-note { 0% { opacity: 0; transform: translate(0, 5px) rotate(-10deg); } 18% { opacity: 1; }
   70% { opacity: 1; } 100% { opacity: 0; transform: translate(3px, -13px) rotate(12deg); } }
 
-/* --- 7 Sauger unterwegs (Zusatz "saugt", Dauerschleife): Mini-Sauger fährt unten entlang, Homi schaut hinterher. --- */
+/* --- 7 Sauger unterwegs (Zusatz "saugt", Dauerschleife): Mini-Sauger fährt unten entlang, das Maskottchen schaut hinterher. --- */
 .tface-wrap.saugt .tface .sauger { opacity: 1; }
 .tface-wrap.saugt .tface .sauger .fahrt { animation: t-sa-fahrt 7s ease-in-out infinite alternate; }
 .tface-wrap.saugt .tface .sauger .lampe { animation: t-sa-lampe 1.2s ease-in-out infinite; }
@@ -4208,7 +4256,7 @@ FACE_JS = (
 )
 
 
-def einkauf_view():
+def einkauf_view(assistent):
     """Einkaufsliste als eigene Seite (2026-12-09, B)."""
     heading = detail_head("Einkaufsliste", "Per Sprache: „Setz Milch auf die Einkaufsliste“, „Was steht drauf?“, „Hak Milch ab“.",
                           '<ha-icon icon="mdi:cart-outline" aria-hidden="true"></ha-icon>')
@@ -4258,13 +4306,13 @@ ha-list-item-option { --disabled-text-color: var(--o-muted); }
     sheet["styles"]["card"] += [{"height": "100%"}, {"box-sizing": "border-box"}]
     sheet["styles"]["grid"] += [{"grid-template-rows": "auto minmax(0, 1fr)"}, {"height": "100%"}]
     sheet["styles"]["custom_fields"]["c1"] = FULL_WIDTH_FIELD + NATIVE_CARD_STYLES
-    screen_card = detail_screen("Übersicht", "homi", sheet)
+    screen_card = detail_screen(assistent, "Übersicht", "homi", sheet)
     screen_card["styles"]["custom_fields"]["sheet"].append({"height": "70dvh"})
     return {"title": "Einkaufsliste", "path": "einkauf", "type": "panel", "subview": True,
             "back_path": "%s/homi" % BASE, "cards": [screen_card]}
 
 
-def face_view(devices):
+def face_view(assistent, devices):
     """Vollbild-Homi für das Tablet: Bildschirmschoner und Sprachbegleitung, Tippen führt zurück."""
     daten = face_daten(devices)
     card = {
@@ -4281,15 +4329,16 @@ def face_view(devices):
             "grid": [{"grid-template-areas": "'face'"}, {"place-items": "center"}],
             "custom_fields": {"face": [{"width": "100%"}, {"height": "100%"}, {"overflow": "visible"}]},
         },
-        "custom_fields": {"face": FACE_JS},
+        "custom_fields": {"face": mit_name(FACE_JS, assistent)},
         "extra_styles": LAYOUT_STYLES + FACE_CSS,
     }
-    return {"title": "Homi Gesicht", "path": "gesicht", "type": "panel", "subview": True,
+    return {"title": f"{assistent} Gesicht", "path": "gesicht", "type": "panel", "subview": True,
             "back_path": "%s/homi" % BASE, "cards": [card]}
 
 
-def erzeuge(bestand, beschreibung=(), *, oeffentlich=False):
-    rooms, favoriten = dashboard_daten(bestand, beschreibung)
+def erzeuge(bestand, beschreibung=None, *, oeffentlich=False):
+    assistent = beschreibung.persoenlichkeit.name if beschreibung else STANDARD_NAME
+    rooms, favoriten = dashboard_daten(bestand, beschreibung.raeume if beschreibung else ())
     if oeffentlich:
         platzhalter(rooms, favoriten)
     devices = [d for r in rooms for d in r["devices"]]
@@ -4306,19 +4355,24 @@ def erzeuge(bestand, beschreibung=(), *, oeffentlich=False):
         "humidifiers": {d["e"]: d["parts"]["befeuchten"] for d in devices + favoriten if "befeuchten" in d["parts"]},
     }
     vorlagen = templates.copy()
+    vorlagen["orbit_voice"] = {**templates["orbit_voice"], "name": f"{anzeigetext(assistent)}, hör zu"}
+    for key, feld in (("orbit_bubble", "m"), ("orbit_active", "l")):
+        felder = templates[key]["custom_fields"].copy()
+        felder[feld] = mit_name(felder[feld], assistent)
+        vorlagen[key] = {**templates[key], "custom_fields": felder}
     for key in ("orbit_layout", "orbit_node_base", "orbit_fav"):
         vorlagen[key] = {**templates[key], "variables": {**templates[key].get("variables", {}), **variablen}}
 
-    views = [overview_view(rooms, favoriten, drucker)]
-    views.extend(room_view(r) for r in rooms)
-    views.extend(device_view(r, d) for r in rooms for d in r["devices"] if has_detail(d))
+    views = [overview_view(assistent, rooms, favoriten, drucker)]
+    views.extend(room_view(assistent, r) for r in rooms)
+    views.extend(device_view(assistent, r, d) for r in rooms for d in r["devices"] if has_detail(d))
     views.extend([
-        weather_view(), face_view(devices), einkauf_view(),
-        time_view("Wecker", "wecker", "mdi:alarm",
+        weather_view(assistent), face_view(assistent, devices), einkauf_view(assistent),
+        time_view(assistent, "Wecker", "wecker", "mdi:alarm",
                   time_controls(ALARM_CONTROLS_JS, [WECKZEIT, WECKER_AKTIV], extra_styles=ALARM_WHEEL_CSS)),
-        time_view("Timer", "timer", "mdi:timer-outline", time_controls(TIMER_CONTROLS_JS, [TABLET_TIMER], countdown=True)),
+        time_view(assistent, "Timer", "timer", "mdi:timer-outline", time_controls(TIMER_CONTROLS_JS, [TABLET_TIMER], countdown=True)),
     ])
-    return {"title": "Homi", "button_card_templates": vorlagen,
+    return {"title": assistent, "button_card_templates": vorlagen,
             "kiosk_mode": {"hide_header": True, "hide_sidebar": True}, "views": views}
 
 
@@ -4341,7 +4395,7 @@ def main():
         raise SystemExit("Öffentliche und lokale Dashboard-Ausgabe brauchen unterschiedliche Pfade.")
 
     bestand = lade_bestand()
-    beschreibung = raumbeschreibung()
+    beschreibung = lade_beschreibung()
     config = erzeuge(bestand, beschreibung)
     lokaler_inhalt = json.dumps(config, ensure_ascii=False, indent=1)
     oeffentlicher_inhalt = json.dumps(erzeuge(bestand, beschreibung, oeffentlich=True), ensure_ascii=False, indent=1)
@@ -4351,7 +4405,7 @@ def main():
     lokal.parent.mkdir(exist_ok=True)
     dashboard_schreiben(lokal, lokaler_inhalt)
     dashboard_schreiben(oeffentlich, oeffentlicher_inhalt)
-    write_weather_scene_preview(ordner / "proben" / "wetter-szenen.html")
+    write_weather_scene_preview(ordner / "proben" / "wetter-szenen.html", config["title"])
     print("geschrieben:", oeffentlich, "und", lokal, "Ansichten:", len(config["views"]))
 
 

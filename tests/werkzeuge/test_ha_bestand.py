@@ -21,12 +21,16 @@ class Attrappe:
                                            "description": "ignorieren"}],
             "config/device_registry/list": [
                 {"id": "test", "area_id": "a", "labels": ["zeigen"], "manufacturer": "Beispiel",
-                 "model": "Beispielgerät", "identifiers": ["ignorieren"]}],
+                 "model": "Beispielgerät", "name_by_user": "Kugel", "name": "Leuchte", "identifiers": ["ignorieren"]}],
             "config/entity_registry/list": [
                 {"entity_id": "sensor.eins", "area_id": "b", "device_id": "test", "labels": ["zeigen"],
                  "name": "Registername", "original_device_class": "humidity"},
-                {"entity_id": "light.zwei", "device_id": "test", "original_name": "Zwei"},
+                {"entity_id": "light.zwei", "device_id": "test", "original_name": "Zwei", "aliases": ["Mond"]},
                 {"entity_id": "sensor.drei", "name": "Drei", "original_device_class": "battery"}],
+            "config/entity_registry/get_entries": {
+                "sensor.eins": {"aliases": ["Stern", None, "Blitz"], "name": "ignorieren"},
+                "sensor.drei": None,
+            },
             "get_states": [
                 {"entity_id": "sensor.eins", "state": "ignorieren",
                  "attributes": {"friendly_name": "Eins", "device_class": "temperature",
@@ -34,7 +38,9 @@ class Attrappe:
                 {"entity_id": "scene.nur_zustand", "attributes": {}}],
         }
 
-    def aufrufen(self, befehl):
+    def aufrufen(self, befehl, **felder):
+        if befehl == "config/entity_registry/get_entries":
+            assert felder == {"entity_ids": ["sensor.eins", "sensor.drei"]}
         self.befehle.append(befehl)
         return self.antworten[befehl]
 
@@ -55,11 +61,22 @@ def test_bestand_nur_lesend_und_reduziert(tmp_path, monkeypatch):
     assert daten["areas"][1]["floor_id"] == "og"
     eins, zwei, drei, vier = daten["entities"]
     assert eins == {"entity_id": "sensor.eins", "name": "Eins", "domain": "sensor",
+                    "aliases": ["Stern", "Blitz"], "registry_name": "Registername",
+                    "device_name": "Kugel", "is_group": False,
                     "area_id": "b", "device_id": "test", "labels": ["zeigen"],
                     "device_class": "temperature", "manufacturer": "Beispiel", "model": "Beispielgerät"}
     assert zwei["area_id"] == "a" and zwei["name"] == "Zwei" and zwei["labels"] == []
+    assert zwei["aliases"] == ["Mond"]
+    assert drei["aliases"] == vier["aliases"] == []
     assert drei["area_id"] is None and drei["device_class"] == "battery"
     assert vier["name"] == "scene.nur_zustand" and vier["labels"] == []
+
+
+@pytest.mark.parametrize("eintrag,attribute", [({"platform": "group"}, {}), ({}, {"entity_id": ["light.test"]})])
+def test_lichtgruppe_ohne_mitgliederliste_im_abbild(eintrag, attribute):
+    e = bestand.entitaet_abbilden("light.gruppe", eintrag, {}, attribute)
+    assert e["is_group"] is True
+    assert "light.test" not in json.dumps(e)
 
 
 def test_token_auch_im_namen_nie_speichern(tmp_path, monkeypatch):

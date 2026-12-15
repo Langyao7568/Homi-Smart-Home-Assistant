@@ -12,6 +12,38 @@ Geräte, Gerätenamen, Räume und Etagen kommen aus Home Assistant.
 Die Verweise auf Entitäten und Dienste sowie die Werte in `[anschluss]`
 verbinden Homi mit den bisherigen Werkzeugen. Zugangsdaten bleiben in der Umgebung.
 
+## Persönlichkeit und Gerätenamen
+
+Unter `[persoenlichkeit]` stehen der Anzeigename `name`, das vollständige
+`weckwort` und die `stimme`. Für `gesicht` ist derzeit nur das eingebaute
+Maskottchen `"homi"` verfügbar. Es wird auch ohne Angabe verwendet.
+`erkennungshinweis` ist ein optionaler, ausgefüllter Satz für die Spracherkennung.
+Der Hinweis legt keine Gerätenamen fest.
+
+Das lokale Dashboard zeigt den Registry-Namen der Entität, sonst den effektiven
+HA-Namen. Aliase dienen der Sprache. Ein vorangestellter Raumname mit Leerzeichen
+entfällt in der Anzeige. Ein Licht mit dem Namen des Raums heißt „Licht“, eine
+gleichnamige Lichtgruppe „Alle“. Drucker und Kameraschalter mit technischem
+Statuszusatz verwenden den Gerätenamen aus HA, sofern vorhanden. Dafür das
+HA-Abbild neu einlesen. Diese Anzeigeregeln ändern nichts in HA.
+Die öffentliche Fassung verwendet Platzhalter. Dashboard-Pfade, HA-Labels und
+Entitäts-IDs bleiben bei einem Wechsel der Persönlichkeit erhalten.
+
+Der Wächter liest beim Start `HOMI_NAME` und `HOMI_ERKENNUNGSHINWEIS` aus
+seiner eigenen Umgebung. Die Werte aus der Beschreibung müssen dort getrennt
+gesetzt werden. Ohne diese Angaben gelten weiterhin „Homi“ und der Hinweis
+„Ja, Homi. Saugi, Saros, Dyson und Sonos.“ Ein leer gesetzter Hinweis schaltet die
+wortbasierte Echo-Prüfung aus.
+
+Für den Entwurf zu #63 erzeugt
+`python ha-config/automationen_entwurf/issue-63/gen_automationen.py`
+die private Datei `issue-63/lokal/automationen.yaml` mit dem Weckwort.
+Eine vorhandene Fassung bleibt erhalten. Vor erneutem Erzeugen die bisherige
+Datei im lokalen Ordner umbenennen. Für den Rückweg die vorige Fassung
+wieder unter dem ursprünglichen Namen ablegen. Die fünf Entitäten bleiben
+Platzhalter. Der Entwurf zu #69 sucht die beiden Pipelines mit dem Namen
+des Assistenten und dem Zusatz „Nacht“ für die zweite Pipeline.
+
 ## Raumtyp und Reihenfolge
 
 Ein optionaler Abschnitt `[[raeume]]` verweist mit `bereich` auf den Namen oder
@@ -92,6 +124,25 @@ Nur Claude führt den Umzug nach Freigabe aus. Die private
 
 Abbild, Umzugsliste, Sicherungen und Vergleichsausgaben sind privat.
 Keines dieser Werkzeuge spielt das Dashboard live ein.
+
+## Einmaliger Namensabgleich und Rückweg
+
+Nur Claude führt den Abgleich nach Freigabe aus. Grundlage ist die private
+`ha-config/lokal/backup-dashboard-homi-vor-issue70-etappe2.json`. Die Entität
+jedes Geräteknotens bestimmt die Zuordnung zum bisherigen Dashboard-Namen.
+
+1. `python werkzeuge/ha_namen.py --dry-run` zeigt die verbleibenden Unterschiede
+   nach Anwendung der Anzeigeregeln. Die Ausgabe enthält private Namen.
+2. `python werkzeuge/ha_namen.py --ausfuehren` sichert Registry-Namen und Aliase
+   unter `zuhause/sicherung/`. Es setzt die bisherigen Dashboard-Namen und hängt
+   fehlende bisherige HA-Namen an die Aliaslisten an. Es prüft den Sollstand.
+   Den ausgegebenen Sicherungspfad auch bei einem Abbruch aufbewahren.
+3. Für den Rückweg `python werkzeuge/ha_namen.py --zurueck SICHERUNG` mit der
+   Namenssicherung aus Schritt 2 aufrufen. Bei fremden Änderungen an Namen oder
+   Aliasen bricht der Rückweg ab. Er funktioniert auch nach einem Teilabbruch.
+4. Nach Ausführung oder Rückweg das HA-Abbild neu einlesen und mit
+   `python werkzeuge/dashboard_vergleich.py ha-config/lokal/backup-dashboard-homi-vor-issue70-etappe2.json`
+   vergleichen.
 
 ## Umstieg und Rückweg
 
