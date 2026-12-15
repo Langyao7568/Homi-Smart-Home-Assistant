@@ -8,6 +8,7 @@ from pathlib import Path
 
 
 ROLLEN = ("erwachsener", "kind", "gast")
+RAUMTYPEN = ("wohnzimmer", "schlafzimmer", "kueche", "bad", "werkstatt", "technik", "buero", "sonstiges")
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,12 @@ class Satellit:
     kurzname: str
     rolle: str
     notify_dienst: str
+
+
+@dataclass(frozen=True)
+class Raum:
+    bereich: str
+    typ: str
 
 
 @dataclass(frozen=True)
@@ -56,6 +63,7 @@ class Zuhause:
     satelliten: tuple[Satellit, ...]
     regeln: Regeln
     anschluss: Anschluss
+    raeume: tuple[Raum, ...] = ()
 
 
 def zuhause_pfad(basis: Path = Path(__file__).resolve().parents[1]) -> Path:
@@ -93,6 +101,40 @@ def _eintraege(daten: dict, abschnitt: str, klasse):
             raise ValueError(f"Doppelter Kurzname in {ort}.")
         kurznamen.add(kurzname)
         yield klasse(**werte)
+
+
+def _raeume(daten: dict):
+    eintraege = daten.get("raeume", [])
+    if not isinstance(eintraege, list):
+        raise ValueError("Für Räume je einen Eintrag [[raeume]] verwenden.")
+    bereiche = set()
+    for nummer, eintrag in enumerate(eintraege, 1):
+        ort = f"raeume[{nummer}]"
+        tabelle = _tabelle(eintrag, ort)
+        bereich = _text(tabelle, "bereich", ort).strip()
+        typ = _text(tabelle, "typ", ort)
+        if typ not in RAUMTYPEN:
+            raise ValueError(f"{ort}.typ ist unbekannt. Erlaubt sind {', '.join(RAUMTYPEN)}.")
+        if bereich.casefold() in bereiche:
+            raise ValueError(f"Doppelter Bereich in {ort}.")
+        bereiche.add(bereich.casefold())
+        yield Raum(bereich, typ)
+
+
+def raumtyp_raten(name: str) -> str:
+    name = name.casefold().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue"}))
+    for wort in re.findall("[a-z]+", name):
+        if wort in RAUMTYPEN:
+            return wort
+        if wort in ("badezimmer", "gaestebad", "duschbad"):
+            return "bad"
+        if wort == "technikraum":
+            return "technik"
+        if wort == "arbeitszimmer":
+            return "buero"
+        if wort == "wohnkueche":
+            return "kueche"
+    return "sonstiges"
 
 
 def _domaenen(regeln: dict, feld: str) -> tuple[str, ...]:
@@ -137,6 +179,7 @@ def lade_zuhause(pfad: Path | None = None) -> Zuhause:
         ),
         menschen=tuple(_eintraege(daten, "menschen", Mensch)),
         satelliten=tuple(_eintraege(daten, "satelliten", Satellit)),
+        raeume=tuple(_raeume(daten)),
         regeln=Regeln(
             haupt_wlan_ausschalten_erlaubt=wlan,
             alles_aus_domaenen=_domaenen(regeln, "alles_aus_domaenen"),

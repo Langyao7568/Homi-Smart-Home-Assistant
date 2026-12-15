@@ -5,13 +5,17 @@ Ausgabe: dashboard-homi-orbit.json mit Platzhaltern, lokal/ mit echten Werten.
 """
 import json
 import math
+import os
 import re
 import sys
+from collections import Counter, defaultdict
+from html import escape
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "werkzeuge"))
-from lokal import lokaler_wert
+from ha_bestand import BESTAND, DASHBOARD, FAVORIT
+from zuhause import lade_zuhause, raumtyp_raten
 from pruefe_oeffentlich import finde_befunde
 
 BASE = "/dashboard-homi"
@@ -638,7 +642,7 @@ RENDER_PRINT_FRAME_JS = """
 """
 
 
-def mood_center_js(all_ents, watch_ents, room_key=None, printer_ents=()):
+def mood_center_js(all_ents, watch_ents, room_type=None, printer_ents=(), air_quality=()):
     """Behält die Grundstimmung bei und zeigt die jüngste Reaktion einmal pro Zustandswechsel."""
     state = (
         ACTIVE_JS
@@ -652,7 +656,7 @@ def mood_center_js(all_ents, watch_ents, room_key=None, printer_ents=()):
         const bulb = lightsOn.length ? 'birne birne-an' : '';
         """
     )
-    if room_key is None:
+    if room_type is None:
         state += WEATHER_STATE_JS + """
         const reactToMusic = true;
         const vac = all.some((id) => id.startsWith('vacuum.') && act(id));
@@ -660,14 +664,15 @@ def mood_center_js(all_ents, watch_ents, room_key=None, printer_ents=()):
         const accessories = [temperatureC < 3 ? 'schal' : '', rainy ? 'schirm' : '', bulb].join(' ');
         """
     else:
-        state += "const room = " + json.dumps(room_key) + ";" + """
+        state += "const airQuality = " + json.dumps(air_quality) + ";"
+        state += "const room = " + json.dumps(room_type) + ";" + """
         const reactToMusic = false;
         const media = all.filter((id) => id.startsWith('media_player.'));
         const playing = room === 'schlafzimmer' && media.some((id) => states[id]?.state === 'playing');
         const breeze = all.some((id) => id.startsWith('fan.') && states[id]?.state === 'on');
         const accessories = ['raum-homi', 'raum-' + room, bulb, playing ? 'musik' : '', breeze ? 'brise' : ''].join(' ');
-        const badAir = all.some((id) => id.startsWith('fan.') && ['poor', 'very_poor', 'extremely_poor', 'severe']
-            .includes(states['sensor.' + id.slice(4) + '_luftqualitatskategorie']?.state));
+        const badAir = airQuality.some((id) => ['poor', 'very_poor', 'extremely_poor', 'severe']
+            .includes(states[id]?.state));
         let mood = prob ? 'sorge' : all.some(act) ? 'aktiv' : 'ruhe';
         if (room === 'wohnzimmer') {
             mood = media.some(act) ? 'fernsehen' : prob ? 'sorge' : 'ruhe';
@@ -777,76 +782,286 @@ def detail_mood_js(dev=None):
 
 
 # ---------------------------------------------------------------- Raeume und Geraete
-# kind: light | media | tv | vacuum | switch | scene | printer
-PRINTERS = [
-    {"e": "sensor.%s_druckstatus" % prefix, "name": name, "kind": "printer", "face": F_PRINTER, "prefix": prefix}
-    for name, prefix in (("X1C", "werkstatt_x1c_00m00a2b0808899"), ("X2D", "x2d_20p6bj642901557"))
-]
-PRINTER_ENTITIES = [d["e"] for d in PRINTERS]
+RAUMSYMBOLE = {
+    "wohnzimmer": I_SOFA, "schlafzimmer": I_BED, "kueche": I_POT, "bad": I_BATH,
+    "werkstatt": I_TOOL, "technik": I_TECH, "buero": I_DESK, "sonstiges": I_SCENE,
+}
 
-# Raumklima: [Temperatur, Luftfeuchte] je Raum (Anzeige im Raumkopf)
-DYSON = "dyson_c4h_eu_nga8282a"
-DYSON_CLIMATE = ["sensor.%s_temperatur" % DYSON, "sensor.%s_luftfeuchtigkeit" % DYSON]
-BUERO_CLIMATE = ["sensor.miaomiaoc_de_blt_4_1pae88l7lgg00_o2_temperature_p_3_1001",
-                 "sensor.miaomiaoc_de_blt_4_1pae88l7lgg00_o2_relative_humidity_p_3_1002"]
+# Etappe 3/4: Übergangstabelle für Spitznamen, Szenensymbole und WLAN-Schutz.
+# Nur die Darstellung bereits ausgewählter Entitäten, keine Raum- oder Geräteliste.
+# Die Reihenfolge innerhalb einer Knotenart bleibt beim Umzug erhalten.
+UEBERGANG = {
+    "tv": [(r"fernsi", "Fernsi", {})],
+    "vacuum": [(r"saros", "Saros", {"auswahl": True}),
+               (r"^vacuum\.roborock_[a-z]+_\d+|saugi", "Saugi", {})],
+    "light": [
+        (r"wohnzimmer_1$", "Decke 1", {}), (r"wohnzimmer_2$", "Decke 2", {}),
+        (r"[._]schlafzimmer_schlafzimmer$", "Licht", {}),
+        (r"[._]badezimmer$", "Badlicht", {}), (r"[._]waschraum$", "Waschraum", {}),
+        (r"[._]buro_buro$", "Alle", {"aktiv": "Alle Lampen"}),
+        (r"[._]buro_buro_mitte$", "Mitte", {"aktiv": "Lampe Mitte"}),
+        (r"hue_color_lamp_1$", "Lampe 1", {}), (r"hue_color_lamp_2$", "Lampe 2", {}),
+    ],
+    "media": [(r"sonos", "Sonos", {}), (r"chromecast", "Chromecast", {})],
+    "fan": [(r"dyson", "Dyson", {})],
+    "printer": [(r"x1[ -]?c", "X1C", {}), (r"x2[ -]?d", "X2D", {})],
+    "switch": [
+        (r"079ae2|c701", "Kamera C701", {}), (r"c01a01", "Cami", {}), (r"029a02", "Camira", {}),
+        (r"wlan_haupt_24_ghz|wlan haupt 2[.,]4", "WLAN 2,4", {"safe": True}),
+        (r"wlan_haupt_5_ghz|wlan haupt 5", "WLAN 5", {"safe": True}),
+        (r"wlan_gast|gast-wlan", "Gast-WLAN", {}),
+    ],
+    "scene": [
+        (r"_film$", "Film", {"icon": I_DIM}), (r"_gemue?tlich$", "Gemütlich", {"icon": I_SOFA}),
+        (r"_lesen$", "Lesen", {"icon": I_BOOK}), (r"_gedimmt$", "Gedimmt", {"icon": I_DIM}),
+        (r"_entspannen$", "Entspannen", {"icon": I_LEAF}), (r"_nachtlicht$", "Nachtlicht", {"icon": I_MOON}),
+        (r"_arbeiten$", "Arbeiten", {"icon": I_DESK}), (r"_zocken$", "Zocken", {"icon": I_GAME}),
+        (r"_feierabend$", "Feierabend", {"icon": I_SUNSET}),
+    ],
+}
 
-SAUGER_ENTITAET = lokaler_wert("SAUGER_ENTITAET")
-if not re.fullmatch(r"vacuum\.[a-z0-9_]+", SAUGER_ENTITAET):
-    raise SystemExit("SAUGER_ENTITAET muss eine echte vacuum-Entität sein. Prüfe homi.lokal.json.")
 
-ROOMS = [
-    {"key": "wohnzimmer", "name": "Wohnzimmer", "icon": I_SOFA, "devices": [
-        {"e": "media_player.wohnzimmer_fernsi_ue65ru7379uxzg", "name": "Fernsi", "kind": "tv", "face": F_TV},
-        {"e": "light.wohnzimmer_wohnzimmer_1", "name": "Decke 1", "kind": "light", "face": F_LIGHT},
-        {"e": "light.wohnzimmer_wohnzimmer_2", "name": "Decke 2", "kind": "light", "face": F_LIGHT2},
-        {"e": "scene.wohnzimmer_film", "name": "Film", "kind": "scene", "icon": I_DIM},
-        {"e": "scene.wohnzimmer_gemutlich", "name": "Gemütlich", "kind": "scene", "icon": I_SOFA},
-    ]},
-    {"key": "schlafzimmer", "name": "Schlafzimmer", "icon": I_BED, "climate": DYSON_CLIMATE, "devices": [
-        {"e": "light.schlafzimmer_schlafzimmer", "name": "Licht", "kind": "light", "face": F_LIGHT},
-        {"e": "fan.%s" % DYSON, "name": "Dyson", "kind": "fan", "face": F_FAN, "prefix": DYSON},
-        {"e": "media_player.schlafzimmer_schlafzimmer", "name": "Sonos", "kind": "media", "face": F_SONOS},
-        {"e": "media_player.schlafzimmer", "name": "Chromecast", "kind": "media", "face": F_CAST},
-        {"e": "scene.schlafzimmer_lesen", "name": "Lesen", "kind": "scene", "icon": I_BOOK},
-        {"e": "scene.schlafzimmer_gedimmt", "name": "Gedimmt", "kind": "scene", "icon": I_DIM},
-        {"e": "scene.schlafzimmer_entspannen", "name": "Entspannen", "kind": "scene", "icon": I_LEAF},
-        {"e": "scene.schlafzimmer_nachtlicht", "name": "Nachtlicht", "kind": "scene", "icon": I_MOON},
-    ]},
-    {"key": "kueche", "name": "Küche", "icon": I_POT, "devices": [
-        {"e": SAUGER_ENTITAET, "name": "Saugi", "kind": "vacuum", "face": F_SAUGI},
-    ]},
-    {"key": "bad", "name": "Bad", "icon": I_BATH, "devices": [
-        {"e": "vacuum.bad_saros_20_sonic", "name": "Saros", "kind": "vacuum", "face": F_SAROS},
-        {"e": "light.badezimmer", "name": "Badlicht", "kind": "light", "face": F_LIGHT},
-        {"e": "light.waschraum", "name": "Waschraum", "kind": "light", "face": F_LIGHT2},
-        {"e": "switch.chuangmi_de_1183353265_079ae2_on_p_2_1", "name": "Kamera C701", "kind": "switch", "face": F_CAM},
-        {"e": "switch.xiaomi_de_1066847706_c01a01_on_p_2_1", "name": "Cami", "kind": "switch", "face": F_CAM},
-    ]},
-    {"key": "werkstatt", "name": "Werkstatt", "icon": I_TOOL, "devices": [
-        {"e": "switch.chuangmi_de_370988576_029a02_on_p_2_1", "name": "Camira", "kind": "switch", "face": F_CAM},
-        *PRINTERS,
-    ]},
-    {"key": "technik", "name": "Technik", "icon": I_TECH, "devices": [
-        {"e": "switch.fritz_box_6591_cable_wlan_haupt_24_ghz", "name": "WLAN 2,4", "kind": "switch", "safe": True, "icon": I_WIFI},
-        {"e": "switch.fritz_box_6591_cable_wlan_haupt_5_ghz", "name": "WLAN 5", "kind": "switch", "safe": True, "icon": I_WIFI},
-        {"e": "switch.fritz_box_6591_cable_wlan_gast", "name": "Gast-WLAN", "kind": "switch", "icon": I_WIFI},
-    ]},
-    {"key": "buero", "name": "Büro", "icon": I_DESK, "climate": BUERO_CLIMATE, "devices": [
-        {"e": "light.buro_buro", "name": "Alle", "kind": "light", "face": F_LIGHT},
-        {"e": "light.buro_buro_mitte", "name": "Mitte", "kind": "light", "face": F_LIGHT2},
-        {"e": "light.buro_hue_color_lamp_1", "name": "Lampe 1", "kind": "light", "face": F_LIGHT},
-        {"e": "light.buro_hue_color_lamp_2", "name": "Lampe 2", "kind": "light", "face": F_LIGHT2},
-        {"e": "scene.buro_arbeiten", "name": "Arbeiten", "kind": "scene", "icon": I_DESK},
-        {"e": "scene.buro_zocken", "name": "Zocken", "kind": "scene", "icon": I_GAME},
-        {"e": "scene.buro_feierabend", "name": "Feierabend", "kind": "scene", "icon": I_SUNSET},
-    ]},
-]
+def lade_bestand(pfad=None):
+    pfad = Path(pfad or os.environ.get("HOMI_HA_BESTAND") or BESTAND)
+    try:
+        daten = json.loads(pfad.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
+        raise SystemExit("HA-Abbild fehlt. Bitte zuerst mit werkzeuge/ha_bestand.py "
+                         "erzeugen oder HOMI_HA_BESTAND setzen.") from None
+    except (OSError, ValueError):
+        raise SystemExit("Das HA-Abbild konnte nicht gelesen werden.") from None
+    try:
+        for gruppe, key in (("areas", "area_id"), ("labels", "label_id"), ("entities", "entity_id")):
+            eintraege = daten[gruppe]
+            if not isinstance(eintraege, list) or len({e[key] for e in eintraege}) != len(eintraege):
+                raise ValueError
+            for e in eintraege:
+                if not all(isinstance(e[k], str) and e[k] for k in (key, "name")):
+                    raise ValueError
+        for e in daten["entities"]:
+            if (not re.fullmatch(r"[a-z][a-z0-9_]*\.[a-z0-9_]+", e["entity_id"])
+                    or e["domain"] != e["entity_id"].split(".")[0]
+                    or not isinstance(e["labels"], list)):
+                raise ValueError
+    except (ValueError, KeyError, TypeError):
+        raise SystemExit("Ungültiges HA-Abbild. Bitte mit werkzeuge/ha_bestand.py neu erzeugen.") from None
+    return daten
 
-FAVORITES = [
-    {"e": "media_player.wohnzimmer_fernsi_ue65ru7379uxzg", "name": "Fernsi", "kind": "tv", "face": F_TV},
-    {"e": SAUGER_ENTITAET, "name": "Saugi", "kind": "vacuum", "face": F_SAUGI},
-    {"e": "switch.fritz_box_6591_cable_wlan_gast", "name": "Gast-WLAN", "kind": "switch", "icon": I_WIFI},
-]
+
+def raumbeschreibung():
+    try:
+        return lade_zuhause().raeume
+    except FileNotFoundError:
+        return ()
+    except ValueError as fehler:
+        raise SystemExit(f"Fehler in der Zuhause-Beschreibung: {fehler}") from None
+    except OSError:
+        raise SystemExit("Die Zuhause-Beschreibung konnte nicht gelesen werden.") from None
+
+
+def bereiche_sortieren(bereiche, raeume):
+    """Erst die angegebenen Bereiche, dann die übrigen in HA-Reihenfolge."""
+    zugeordnet = set()
+    for raum in raeume:
+        treffer = [b for b in bereiche if b["area_id"] == raum.bereich]
+        if not treffer:
+            treffer = [b for b in bereiche if b["name"].casefold() == raum.bereich.casefold()]
+        if len(treffer) > 1 or (treffer and treffer[0]["area_id"] in zugeordnet):
+            raise SystemExit("Mehrdeutige oder doppelte Bereichszuordnung in [[raeume]].")
+        if treffer:
+            zugeordnet.add(treffer[0]["area_id"])
+            yield treffer[0], raum.typ
+    for bereich in bereiche:
+        if bereich["area_id"] not in zugeordnet:
+            yield bereich, raumtyp_raten(bereich["name"])
+
+
+def geraetefamilie(e):
+    return f"{e.get('manufacturer') or ''} {e.get('model') or ''}".casefold()
+
+
+def ist_drucker(e):
+    return bool(re.search(r"bambu|(?:^| )x[12][ -]?(?:carbon|c|d)\b", geraetefamilie(e)))
+
+
+def zubehoer(art, familie, weitere):
+    """Nur Entitäten desselben HA-Geräts für Detailkarten verknüpfen."""
+    teile = {}
+    if art == "printer":
+        rollen = {
+            "sensor": ("aktueller_arbeitsschritt", "druckfortschritt", "name_der_aufgabe", "verbleibende_zeit",
+                       "endzeit", "aktuelle_schicht", "gesamtzahl_der_schichten", "temperatur_der_duse",
+                       "zieltemperatur_der_duse", "druckbetttemperatur", "zieltemperatur_vom_druckbett"),
+            "binary_sensor": ("online", "druckfehler", "hms_fehler"),
+            "light": ("druckraumbeleuchtung",), "image": ("titelbild",), "camera": ("kamera",),
+        }
+        for e in weitere:
+            if e["domain"] == "button":
+                for befehl, muster in (("pause", r"pause|pausieren|anhalten"), ("resume", r"resume|fortsetzen"),
+                                       ("stop", r"stop|abbrechen|beenden")):
+                    if re.search(r"_(?:" + muster + r")(?:_|$)", e["entity_id"]):
+                        teile[befehl] = e["entity_id"]
+    elif art == "fan" and "dyson" in familie:
+        rollen = {
+            "sensor": ("temperatur", "luftfeuchtigkeit", "luftqualitatskategorie", "pm2_5", "hepa_filter_lebensdauer"),
+            "binary_sensor": ("fehler_wasserstand", "filterwechsel"),
+            "switch": ("nachtmodus",),
+        }
+        for e in weitere:
+            if e["domain"] == "humidifier":
+                teile["befeuchten"] = e["entity_id"]
+    elif art == "vacuum":
+        rollen = {"sensor": ("batterie", "battery")}
+    else:
+        return teile
+    for e in weitere:
+        for rolle in rollen.get(e["domain"], ()):
+            if e["entity_id"].endswith("_" + rolle):
+                teile[rolle] = e["entity_id"]
+        if e["domain"] == "sensor":
+            klasse = e.get("device_class")
+            if art == "vacuum" and klasse == "battery":
+                teile.setdefault("batterie", e["entity_id"])
+            if art == "fan" and klasse in ("temperature", "humidity", "pm25"):
+                rolle = {"temperature": "temperatur", "humidity": "luftfeuchtigkeit", "pm25": "pm2_5"}[klasse]
+                teile.setdefault(rolle, e["entity_id"])
+    return teile
+
+
+def anzeigetext(name):
+    # Die Button-Card wertet dreifache Klammern als JavaScript aus.
+    return escape(name, quote=False).replace("[[[", "&#91;&#91;&#91;")
+
+
+def geraeteknoten(e, weitere):
+    eid, art = e["entity_id"], e["domain"]
+    familie = geraetefamilie(e)
+    kennung = " ".join((eid, familie, e["name"])).casefold()
+    dev = {"e": eid, "name": anzeigetext(e["name"])}
+    if art == "media_player":
+        cast = "chromecast" in familie
+        fernseher = not cast and (e.get("device_class") == "tv" or "television" in familie)
+        art = "tv" if fernseher else "media"
+        dev["face"] = F_TV if fernseher else F_CAST if cast else F_SONOS
+    elif art == "sensor" and ist_drucker(e) and (
+            e.get("device_class") == "enum" or re.search(r"druckstatus|print[_ ]status", kennung)):
+        art = "printer"
+        dev["face"] = F_PRINTER
+    elif art == "fan":
+        dev.update(face=F_FAN, dyson="dyson" in familie)
+    elif art == "vacuum":
+        dev["face"] = F_SAROS if "saros" in kennung else F_SAUGI
+    elif art == "light":
+        dev["face"] = F_LIGHT
+    elif art == "switch" and re.search(r"wlan|wi-fi|wifi", kennung):
+        dev["icon"] = I_WIFI
+    elif art == "switch" and re.search(r"camera|kamera|chuangmi|c01a01|c701", kennung):
+        dev["face"] = F_CAM
+    else:
+        dev["icon"] = I_SCENE if art == "scene" else I_TECH
+        if art not in ("scene", "switch"):
+            art = "info"
+
+    dev["kind"] = art
+    dev["parts"] = zubehoer(art, familie, weitere)
+    for rang, (muster, name, extra) in enumerate(UEBERGANG.get(art, [])):
+        if any(re.search(muster, wert, re.I) for wert in (eid, familie, e["name"])):
+            dev.update(name=name, rang=rang, **extra)
+            break
+    return dev
+
+
+def raumklima(entitaeten):
+    # Keine Düsen-, Bett- oder sonstigen Druckertemperaturen als Raumklima.
+    messwerte = defaultdict(dict)
+    for e in entitaeten:
+        klasse = e.get("device_class")
+        if e["domain"] == "sensor" and klasse in ("temperature", "humidity") and not ist_drucker(e):
+            messwerte[e.get("device_id")].setdefault(klasse, e["entity_id"])
+    if not messwerte:
+        return []
+    paar = max(messwerte.values(), key=len)
+    return [paar.get("temperature"), paar.get("humidity")]
+
+
+def eindeutig(basis, verwendet):
+    wert = basis
+    index = 1
+    while wert in verwendet:
+        index += 1
+        wert = f"{basis}-{index}"
+    verwendet.add(wert)
+    return wert
+
+
+def dashboard_daten(bestand, beschreibung):
+    label = {l["label_id"]: l["name"] for l in bestand["labels"]}
+    pro_geraet = defaultdict(list)
+    pro_bereich = defaultdict(list)
+    auswahl = defaultdict(list)
+    favoriten = []
+    for e in bestand["entities"]:
+        if e.get("device_id"):
+            pro_geraet[e["device_id"]].append(e)
+        pro_bereich[e.get("area_id")].append(e)
+
+    for e in bestand["entities"]:
+        marken = {label.get(lid) for lid in e["labels"]}
+        if not marken.intersection((DASHBOARD, FAVORIT)):
+            continue
+        dev = geraeteknoten(e, pro_geraet.get(e.get("device_id"), []))
+        if DASHBOARD in marken:
+            auswahl[e.get("area_id")].append(dev)
+        if FAVORIT in marken:
+            favoriten.append(dev)
+
+    rooms = []
+    schluessel = set()
+    reihenfolge = ("tv", "vacuum", "light", "fan", "media", "switch", "printer", "scene", "info")
+    for bereich, typ in bereiche_sortieren(bestand["areas"], beschreibung):
+        bid = bereich["area_id"]
+        devs = auswahl[bid]
+        if not devs:
+            continue
+        devs.sort(key=lambda d: (reihenfolge.index(d["kind"]), d.get("rang", 100)))
+        lampen = [d for d in devs if d["kind"] == "light"]
+        for lampe in lampen[1::2]:
+            lampe["face"] = F_LIGHT2
+        rooms.append({"key": eindeutig(typ, schluessel), "typ": typ, "name": anzeigetext(bereich["name"]),
+                      "icon": RAUMSYMBOLE[typ], "devices": devs, "climate": raumklima(pro_bereich[bid])})
+    favoriten.sort(key=lambda d: reihenfolge.index(d["kind"]))
+    return rooms, favoriten
+
+
+def platzhalter(rooms, favoriten):
+    """Private Eingaben vor der Bildung von Pfaden, HTML und JavaScript ersetzen."""
+    ids = {}
+    zaehler = Counter()
+
+    def ersetzen(eid):
+        if not eid:
+            return None
+        if eid not in ids:
+            domain = eid.split(".")[0]
+            zaehler[domain] += 1
+            name = "SAUGER" if domain == "vacuum" and zaehler[domain] == 1 else f"GERAET_{zaehler[domain]}"
+            ids[eid] = f"{domain}.{name}"
+        return ids[eid]
+
+    for nummer, room in enumerate(rooms, 1):
+        typ = room["typ"]
+        room["name"] = {"kueche": "Küche", "buero": "Büro", "sonstiges": f"Raum {nummer}"}.get(typ, typ.title())
+        if room["key"] != typ and typ != "sonstiges":
+            room["name"] += " " + room["key"].split("-")[-1]
+        room["climate"] = [ersetzen(eid) for eid in room["climate"]]
+    # Favoriten können auf denselben Knoten wie der Raum verweisen.
+    knoten = {d["e"]: d for r in rooms for d in r["devices"]}
+    knoten.update({d["e"]: d for d in favoriten})
+    for nummer, dev in enumerate(knoten.values(), 1):
+        if "rang" not in dev:
+            dev["name"] = f"Gerät {nummer}"
+        dev["e"] = ersetzen(dev["e"])
+        dev["parts"] = {rolle: ersetzen(eid) for rolle, eid in dev["parts"].items()}
 
 # ---------------------------------------------------------------- Hilfen
 # Orbit-Koordinatensystem 608 x 744, Zentrum 304/372
@@ -862,9 +1077,9 @@ def positions(n):
     return pts
 
 
-PRINTER_STATE_JS = "const isPrinter = (id) => " + json.dumps(PRINTER_ENTITIES) + ".includes(id);" + """
-    const printEntity = (id, suffix, domain = 'sensor') =>
-        states[`${domain}.${id.slice('sensor.'.length, -'_druckstatus'.length)}_${suffix}`];
+PRINTER_STATE_JS = """
+    const isPrinter = (id) => Boolean(variables.printers?.[id]);
+    const printEntity = (id, suffix) => states[variables.printers?.[id]?.[suffix]];
     const printAvailable = (entity) => Boolean(entity?.state && !['unknown', 'unavailable', 'offline'].includes(entity.state));
     const printNumber = (entity) => {
         if (!printAvailable(entity) || !String(entity.state).trim()) return null;
@@ -873,9 +1088,9 @@ PRINTER_STATE_JS = "const isPrinter = (id) => " + json.dumps(PRINTER_ENTITIES) +
     };
     const printer = (id) => {
         const job = states[id];
-        const online = printEntity(id, 'online', 'binary_sensor');
+        const online = printEntity(id, 'online');
         const failed = ['failed', 'error'].includes(job?.state)
-            || ['druckfehler', 'hms_fehler'].some((suffix) => printEntity(id, suffix, 'binary_sensor')?.state === 'on');
+            || ['druckfehler', 'hms_fehler'].some((suffix) => printEntity(id, suffix)?.state === 'on');
         const step = printEntity(id, 'aktueller_arbeitsschritt');
         const working = ['running', 'prepare', 'pause'].includes(job?.state)
             || (printAvailable(step) && step.state !== 'idle');
@@ -902,7 +1117,7 @@ STATUS_JS = (
     "const s=states[id];if(!s||s.state==='unavailable')return 'Offline';const v=s.state;const d=id.split('.')[0];"
     "if(d==='light'){if(v!=='on')return 'Aus';const b=s.attributes.brightness;return Number.isFinite(b)?Math.round(b*100/255)+' %':'An';}"
     "if(d==='switch')return v==='on'?'An':'Aus';"
-    "if(d==='fan'){if(v!=='on')return 'Aus';const hu=states['humidifier.'+id.split('.')[1]];return hu&&hu.state==='on'?'Befeuchtet':'Reinigt';}"
+    "if(d==='fan'){if(v!=='on')return 'Aus';const hu=states[variables.humidifiers?.[id]];return hu?.state==='on'?'Befeuchtet':hu?'Reinigt':'An';}"
     "if(d==='scene')return 'Szene';"
     "if(d==='vacuum')return ({docked:'Station',cleaning:'Saugt',returning:'Fährt zurück',paused:'Pause',idle:'Bereit',error:'Fehler'})[v]||v;"
     "if(d==='media_player')return ({on:'An',playing:'Spielt',paused:'Pause',idle:'Bereit',off:'Aus',standby:'Standby',buffering:'Lädt'})[v]||v;"
@@ -934,8 +1149,8 @@ def tap_for(dev):
     k, e = dev["kind"], dev["e"]
     if dev.get("safe"):
         return {"action": "more-info"}
-    if k == "printer":
-        return navigate(device_path(dev))
+    if k == "printer" and "path" in dev:
+        return navigate(dev["path"])
     if k in ("light", "switch", "tv", "fan"):
         return {"action": "toggle"}
     if k == "scene":
@@ -948,12 +1163,12 @@ def navigate(path):
 
 
 def has_detail(dev):
-    return dev["kind"] != "scene" and not dev.get("safe")
+    return dev["kind"] not in ("scene", "info") and not dev.get("safe")
 
 
-def device_path(dev):
+def geraetepfad(dev):
     name = dev["name"].lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))
-    return "geraet-" + re.sub(r"[^a-z0-9]+", "-", name).strip("-")
+    return "geraet-" + (re.sub(r"[^a-z0-9]+", "-", name).strip("-") or "detail")
 
 
 def node_card(dev, top=False):
@@ -963,7 +1178,7 @@ def node_card(dev, top=False):
         "template": "orbit_node",
         "entity": dev["e"],
         "tap_action": tap_for(dev),
-        "hold_action": navigate(device_path(dev)) if has_detail(dev) else {"action": "more-info"},
+        "hold_action": navigate(dev["path"]) if has_detail(dev) else {"action": "more-info"},
         "variables": {"face": face_html, "label": dev["name"], "top": top},
     }
     if dev["kind"] == "printer":
@@ -1009,7 +1224,7 @@ def orbit_card(nodes, slot_ents, center_js, gear_devices=(), center_width=s(130)
             custom_fields[gear] = {"card": {
                 "type": "custom:button-card", "template": "orbit_gear",
                 "name": "%s einstellen" % dev["name"], "tooltip": "%s einstellen" % dev["name"],
-                "tap_action": navigate(device_path(dev)),
+                "tap_action": navigate(dev["path"]),
             }}
             gear_left = "min(calc(%s + %s), calc(100%% - %s))" % (left, s(22), GEAR_SIZE)
             gear_top = "calc(%s - var(--o-gear-offset, %s))" % (top, s(45))
@@ -2812,10 +3027,10 @@ DEVICE_STATUS_CSS = """
 """
 
 
-def device_status(entity, *, vacuum=False):
+def device_status(entity, *, vacuum=False, battery_id=None):
     if vacuum:
-        battery = ('states["sensor.bad_saros_20_sonic_batterie"]?.state' if entity == "vacuum.bad_saros_20_sonic"
-                   else "entity?.attributes?.battery_level ?? entity?.attributes?.battery")
+        battery = ("states[" + json.dumps(battery_id) + "]?.state ?? " if battery_id else "")
+        battery += "entity?.attributes?.battery_level ?? entity?.attributes?.battery"
         content = """
 const battery = %s;
 const level = typeof battery === 'number' || (typeof battery === 'string' && battery.trim()) ? Number(battery) : NaN;
@@ -2841,8 +3056,8 @@ return html`<div class="device-status"><span class="cover" aria-hidden="true"><h
 
 
 def printer_media(dev):
-    camera = "camera.%s_kamera" % dev["prefix"]
-    cover = "image.%s_titelbild" % dev["prefix"]
+    camera = dev["parts"].get("kamera")
+    cover = dev["parts"].get("titelbild")
     content = "[[[ " + PRINTER_STATE_JS + """
         const camera = %s;
         const cover = %s;
@@ -2856,7 +3071,7 @@ def printer_media(dev):
         return {media: {card}};
     ]]]""" % (json.dumps(camera), json.dumps(cover))
     return {
-        "type": "custom:button-card", "template": "orbit_layout", "triggers_update": [camera, cover],
+        "type": "custom:button-card", "template": "orbit_layout", "triggers_update": [e for e in (camera, cover) if e],
         "custom_fields": content,
         "styles": {"card": [{"height": "auto"}],
                    "grid": [{"grid-template-areas": "'media'"}, {"height": "auto"}],
@@ -2941,51 +3156,34 @@ def printer_job(dev):
 
 
 def printer_buttons(dev):
-    commands = []
-    for pattern, name, icon in (("pause|pausieren|anhalten", "Pause", "mdi:pause"),
-                                ("resume|fortsetzen", "Weiter", "mdi:play"),
-                                ("stop|abbrechen|beenden", "Abbrechen", "mdi:stop")):
-        card = device_button(None, name, icon, "button.press")
-        if name == "Abbrechen":
+    buttons = {}
+    for key, name, icon in (("pause", "Pause", "mdi:pause"), ("resume", "Weiter", "mdi:play"),
+                            ("stop", "Abbrechen", "mdi:stop")):
+        if key not in dev["parts"]:
+            continue
+        card = device_button(dev["parts"][key], name, icon, "button.press")
+        if key == "stop":
             card["tap_action"]["confirmation"] = {"text": "Druck auf %s abbrechen?" % dev["name"]}
-        commands.append((pattern, card))
-    fields = """[[[
-        const prefix = %s;
-        const commands = %s;
-        const buttons = Object.keys(hass.states).filter((id) => id.startsWith(prefix));
-        const fields = {};
-        for (const [index, [pattern, card]] of commands.entries()) {
-            const match = new RegExp(pattern);
-            const id = buttons.find((id) => match.test(id.slice(prefix.length)));
-            if (!id) continue;
-            card.entity = id;
-            card.tap_action.target.entity_id = id;
-            fields['b' + index] = {card};
-        }
-        return fields;
-    ]]]""" % (json.dumps("button.%s_" % dev["prefix"]), json.dumps(commands))
-    row = device_control_row(fields)
-    row.update(triggers_update="all", update_timer="1s")
-    return row
+        buttons[key] = {"card": card, "do_not_eval": True}
+    return device_control_row(buttons) if buttons else None
 
 
-def air_panel(dev):
+def air_panel(dev, room_type):
     """Luftwerte und Pflegehinweise des Dyson."""
-    p = dev["prefix"]
     content = "[[[ " + """
-        const p = %s;
-        const st = (suffix, domain = 'sensor') => states[`${domain}.${p}_${suffix}`];
+        const parts = %s;
+        const st = (suffix) => states[parts[suffix]];
         const ok = (e) => e && !['unknown', 'unavailable', ''].includes(String(e.state).trim());
         const num = (suffix, digits = 0) => { const e = st(suffix); const v = Number(e?.state);
             return ok(e) && Number.isFinite(v) ? v.toLocaleString('de-DE', {maximumFractionDigits: digits}) : '—'; };
         const quality = {good: 'Gut', fair: 'Mittel', poor: 'Schlecht', very_poor: 'Sehr schlecht',
                          extremely_poor: 'Extrem schlecht', severe: 'Kritisch'}[st('luftqualitatskategorie')?.state] ?? '—';
         const humidity = Number(st('luftfeuchtigkeit')?.state);
-        const sleepHint = !Number.isFinite(humidity) ? '' : humidity < 40 ? 'Zu trocken zum Schlafen'
+        const sleepHint = !%s || !Number.isFinite(humidity) ? '' : humidity < 40 ? 'Zu trocken zum Schlafen'
             : humidity > 60 ? 'Zu feucht zum Schlafen' : 'Gut zum Schlafen';
         const hints = [];
-        if (st('fehler_wasserstand', 'binary_sensor')?.state === 'on') hints.push('Wassertank auffüllen');
-        if (st('filterwechsel', 'binary_sensor')?.state === 'on') hints.push(`Filter wechseln (${num('hepa_filter_lebensdauer')} %%)`);
+        if (st('fehler_wasserstand')?.state === 'on') hints.push('Wassertank auffüllen');
+        if (st('filterwechsel')?.state === 'on') hints.push(`Filter wechseln (${num('hepa_filter_lebensdauer')} %%)`);
         return html`<section class="air">
             <dl>
                 <div><dt>Temperatur</dt><dd>${num('temperatur', 1)} °C</dd></div>
@@ -2995,7 +3193,7 @@ def air_panel(dev):
             </dl>
             <div class="hints">${hints.map((hint) => html`<p class="hint"><ha-icon icon="mdi:alert-circle-outline"></ha-icon><span>${hint}</span></p>`)}</div>
         </section>`;
-    ]]]""" % json.dumps(p)
+    ]]]""" % (json.dumps(dev["parts"]), json.dumps(room_type == "schlafzimmer"))
     return {
         "type": "custom:button-card", "template": "orbit_layout", "entity": dev["e"], "triggers_update": "all",
         "custom_fields": {"air": content},
@@ -3028,18 +3226,22 @@ def half_row(cards, *, gap=8):
 
 def device_panel(room, dev):
     entity, kind = dev["e"], dev["kind"]
-    icon = dev.get("face") or dev["icon"].replace("{C}", "var(--o-accent)")
+    icon = dev.get("face") or dev["icon"]
+    parts = dev["parts"]
+    cards = [detail_head(dev["name"], room["name"], icon.replace("{C}", "var(--o-accent)"))]
     if kind == "printer":
-        light = {"e": "light.%s_druckraumbeleuchtung" % dev["prefix"], "kind": "light"}
-        return detail_sheet([
-            detail_head(dev["name"], room["name"], icon.replace("{C}", "var(--o-accent)")),
-            printer_media(dev), printer_job(dev), device_switch(light, label_prefix="Druckraumlicht · "), printer_buttons(dev),
-        ])
-    cards = [detail_head(dev["name"], room["name"], icon)]
+        cards.extend([printer_media(dev), printer_job(dev)])
+        if "druckraumbeleuchtung" in parts:
+            light = {"e": parts["druckraumbeleuchtung"], "kind": "light"}
+            cards.append(device_switch(light, label_prefix="Druckraumlicht · "))
+        buttons = printer_buttons(dev)
+        if buttons:
+            cards.append(buttons)
+        return detail_sheet(cards)
     if kind not in ("vacuum", "fan"):
         cards.append(device_switch(dev))
     if kind == "light":
-        cards.append(device_light_controls(entity, brightness_only=room["key"] == "schlafzimmer"))
+        cards.append(device_light_controls(entity, brightness_only=room["typ"] == "schlafzimmer"))
     elif kind == "media":
         cards.extend([device_status(entity), device_tile(entity, "Lautstärke", "media-player-volume-slider"),
                       device_button_row(entity, [
@@ -3053,35 +3255,39 @@ def device_panel(room, dev):
                       device_chips(entity, "Quelle", "source_list", "source", "media_player.select_source", limit=5),
                       device_button_row(entity, [("Abspielen", "mdi:play", "media_play", False),
                                                  ("Pause", "mdi:pause", "media_pause", False)], "media_player")])
+    elif kind == "fan" and not dev["dyson"]:
+        cards.extend([device_switch(dev), device_tile(entity, "Stärke", "fan-speed")])
     elif kind == "fan":
         # Kompakt in zwei Spalten, damit die Seite bei 1280x800 ohne Scrollen passt.
-        p = dev["prefix"]
-        humidifier = "humidifier.%s" % p
+        humidifier = parts.get("befeuchten")
         oscillate = device_switch(dev, label_prefix="Schwenken · ")
         oscillate["name"] = "[[[ return 'Schwenken · ' + (entity?.attributes?.oscillating ? 'An' : 'Aus'); ]]]"
         oscillate["icon"] = "[[[ return entity?.attributes?.oscillating ? 'mdi:toggle-switch' : 'mdi:toggle-switch-off-outline'; ]]]"
         oscillate["styles"]["icon"][1] = {"color": "[[[ return entity?.attributes?.oscillating ? 'var(--o-accent)' : 'var(--o-muted)'; ]]]"}
         oscillate["tap_action"] = service_action(entity, "fan.oscillate",
                                                  {"oscillating": "[[[ return !entity?.attributes?.oscillating; ]]]"})
-        switches = [device_switch(dev, label_prefix="Dyson · "),
-                    device_switch({"e": humidifier, "kind": "switch"}, label_prefix="Befeuchten · "),
-                    device_switch({"e": "switch.%s_nachtmodus" % p, "kind": "switch"}, label_prefix="Nachtmodus · "),
-                    oscillate]
+        switches = [device_switch(dev, label_prefix=dev["name"] + " · ")]
+        regler = [device_tile(entity, "Stärke", "fan-speed")]
+        if humidifier:
+            switches.append(device_switch({"e": humidifier, "kind": "switch"}, label_prefix="Befeuchten · "))
+            regler.append(device_tile(humidifier, "Ziel-Luftfeuchte", "target-humidity"))
+        if "nachtmodus" in parts:
+            switches.append(device_switch({"e": parts["nachtmodus"], "kind": "switch"}, label_prefix="Nachtmodus · "))
+        switches.append(oscillate)
         cards.extend([
-            air_panel(dev),
-            half_row([device_tile(entity, "Stärke", "fan-speed"), device_tile(humidifier, "Ziel-Luftfeuchte", "target-humidity")], gap=16),
+            air_panel(dev, room["typ"]), half_row(regler, gap=16),
             half_row(switches),
             device_chips(entity, "Modus", "preset_modes", "preset_mode", "fan.set_preset_mode",
                          {"auto": "Automatisch", "manual": "Manuell"}),
         ])
     elif kind == "vacuum":
-        cards.extend([device_status(entity, vacuum=True),
+        cards.extend([device_status(entity, vacuum=True, battery_id=parts.get("batterie") or parts.get("battery")),
                       device_button_row(entity, [("Saugen", "mdi:play", "start", True),
                                                  ("Pause", "mdi:pause", "pause", False),
                                                  ("Zur Station", "mdi:home-outline", "return_to_base", False)], "vacuum"),
                       device_chips(entity, "Saugstärke", "fan_speed_list", "fan_speed", "vacuum.set_fan_speed",
                                    {"quiet": "Leise", "balanced": "Normal", "turbo": "Turbo", "max": "Max", "smart_mode": "Smart"},
-                                   allowed_only=entity == "vacuum.bad_saros_20_sonic"),
+                                   allowed_only=dev.get("auswahl", False)),
                       device_button_row(entity, [("Finden", "mdi:map-marker-outline", "locate", False),
                                                  ("Stopp", "mdi:stop", "stop", False)], "vacuum")])
     return detail_sheet(cards)
@@ -3478,21 +3684,21 @@ def watched_entities(devices):
     return [d["e"] for d in devices if d["kind"] not in ("scene", "printer") and d.get("face") != F_CAM]
 
 
-def overview_view():
-    nodes = [room_node(r, top=(i == 0)) for i, r in enumerate(ROOMS)]
-    slots = [[d["e"] for d in r["devices"] if d["kind"] != "scene"] for r in ROOMS]
-    all_ents = [e for sl in slots for e in sl if e not in PRINTER_ENTITIES]
-    watch = watched_entities(d for r in ROOMS for d in r["devices"])
-    orbit = orbit_card(nodes, slots, mood_center_js(all_ents, watch, printer_ents=PRINTER_ENTITIES))
+def overview_view(rooms, favoriten, drucker):
+    nodes = [room_node(r, top=(i == 0)) for i, r in enumerate(rooms)]
+    slots = [[d["e"] for d in r["devices"] if d["kind"] != "scene"] for r in rooms]
+    all_ents = [e for sl in slots for e in sl if e not in drucker]
+    watch = watched_entities(d for r in rooms for d in r["devices"])
+    orbit = orbit_card(nodes, slots, mood_center_js(all_ents, watch, printer_ents=drucker))
     left = actions_grid()
-    items = [{"e": d["e"], "n": {"Alle": "Alle Lampen", "Mitte": "Lampe Mitte"}.get(d["name"], d["name"]), "r": r["name"]}
-             for r in ROOMS for d in r["devices"] if d["kind"] != "scene" and not d.get("safe")]
+    items = [{"e": d["e"], "n": d.get("aktiv", d["name"]), "r": r["name"]}
+             for r in rooms for d in r["devices"] if d["kind"] != "scene" and not d.get("safe")]
     active = {"type": "custom:button-card", "template": "orbit_active", "variables": {"items": items}}
     # Einkaufsliste + Gäste-Modus (2026-12-09): Karten werten ihre Vorlagen selbst aus (sonst fehlt `entity`).
     unten_rechts = stack([einkauf_card(), gaeste_card()])
     for feld in unten_rechts["custom_fields"].values():
         feld["do_not_eval"] = True
-    right = column(stack([label_card("Favoriten")] + [fav_card(f) for f in FAVORITES] + [active]), None,
+    right = column(stack([label_card("Favoriten")] + [fav_card(f) for f in favoriten] + [active]), None,
                    unten_rechts)
     screen_card = screen(left, orbit, right)
     screen_card["custom_fields"] = {"clock": {"card": clock_card(), "do_not_eval": True}, **screen_card["custom_fields"]}
@@ -3512,9 +3718,10 @@ def room_view(room):
     nodes = [node_card(d, top=(i == 0)) for i, d in enumerate(devs)]
     slots = [[d["e"]] if d["kind"] != "scene" else [] for d in devs]
     ents = [d["e"] for d in devs if d["kind"] != "scene"]
-    center = mood_center_js(ents, watched_entities(devs), room_key=room["key"])
+    luft = [d["parts"]["luftqualitatskategorie"] for d in devs if "luftqualitatskategorie" in d["parts"]]
+    center = mood_center_js(ents, watched_entities(devs), room_type=room["typ"], air_quality=luft)
     orbit = orbit_card(nodes, slots, center, gear_devices=devs, center_width="min(%s, 24%%)" % s(106))
-    toggles = [] if room["key"] == "technik" else [d["e"] for d in devs if d["kind"] in ("light", "switch", "tv", "media") and not d.get("safe")]
+    toggles = [] if room["typ"] == "technik" else [d["e"] for d in devs if d["kind"] in ("light", "switch", "tv", "media") and not d.get("safe")]
     head = {"type": "custom:button-card", "template": "orbit_roomhead",
             "variables": {"label": room["name"], "ents": ents, "climate": room.get("climate", [])}}
     left = column(stack([{"type": "custom:button-card", "template": "orbit_back"}, head], gap=18), None, None)
@@ -3533,7 +3740,7 @@ def room_view(room):
 
 
 def device_view(room, dev):
-    return {"title": dev["name"], "path": device_path(dev), "type": "panel", "subview": True,
+    return {"title": dev["name"], "path": dev["path"], "type": "panel", "subview": True,
             "back_path": "%s/%s" % (BASE, room["key"]),
             "cards": [detail_screen(room["name"], room["key"], device_panel(room, dev), dev)]}
 
@@ -3893,20 +4100,22 @@ FACE_CSS += """
 """
 
 
-def face_watch():
-    """Geräte, deren Ausfall auf dem Tablet-Gesicht als Störung erscheint, plus Dyson-Hinweise."""
-    names = {d["e"]: d["name"] for r in ROOMS for d in r["devices"]}
-    ids = watched_entities(d for r in ROOMS for d in r["devices"])
-    hints = {"binary_sensor.%s_fehler_wasserstand" % DYSON: "Dyson: Wassertank auffüllen",
-             "binary_sensor.%s_filterwechsel" % DYSON: "Dyson: Filter wechseln"}
-    return {e: names[e] for e in ids}, hints
+def face_daten(devices):
+    """Störungen, Pflegehinweise und Auslöser der Gesichtsanimationen."""
+    names = {d["e"]: d["name"] for d in devices}
+    hints = {}
+    for dev in devices:
+        for rolle, hinweis in (("fehler_wasserstand", "Wassertank auffüllen"), ("filterwechsel", "Filter wechseln")):
+            if rolle in dev["parts"]:
+                hints[dev["parts"][rolle]] = f"{dev['name']}: {hinweis}"
+    return {
+        "watch": {eid: names[eid] for eid in watched_entities(devices)},
+        "hints": hints,
+        "print_names": {d["e"]: d["name"] for d in devices if d["kind"] == "printer"},
+        "media": sorted(d["e"] for d in devices if d["kind"] == "media"),
+        "vacuums": sorted(d["e"] for d in devices if d["kind"] == "vacuum"),
+    }
 
-
-FACE_WATCH, FACE_HINTS = face_watch()
-# Auslöser der Gesichts-Animationen: Drucker (Zustand finish), Mediaplayer (playing), Sauger (cleaning).
-FACE_PRINTERS = {d["e"]: d["name"] for d in PRINTERS}
-FACE_MEDIA = sorted({d["e"] for r in ROOMS for d in r["devices"] if d["kind"] == "media"})
-FACE_VACUUMS = sorted({d["e"] for r in ROOMS for d in r["devices"] if d["kind"] == "vacuum"})
 
 FACE_JS = (
     "[[[ const modus = states['input_select.homi_modus']?.state;"
@@ -3928,10 +4137,10 @@ FACE_JS = (
     # Leerlauf-Gesten = alle 40 s ein Zeitfenster, Geste per Pseudozufall, nur im ruhigen Zustand am Tag.
     "const sinceNight = (Date.now() - Date.parse(states['input_select.homi_modus']?.last_changed)) / 1000;"
     "const dozing = modus === 'Nacht' && sinceNight > -3 && sinceNight < 6;"
-    "const jubel = modus === 'Nacht' ? '' : (Object.entries(" + json.dumps(FACE_PRINTERS) + ").find(([id]) => states[id]?.state === 'finish'"
+    "const jubel = modus === 'Nacht' ? '' : (Object.entries(variables.print_names).find(([id]) => states[id]?.state === 'finish'"
     " && Math.abs(Date.now() - Date.parse(states[id].last_changed)) < 6000)?.[1] ?? '');"
-    "const playing = modus !== 'Nacht' && " + json.dumps(FACE_MEDIA) + ".some((id) => states[id]?.state === 'playing');"
-    "const cleaning = modus !== 'Nacht' && " + json.dumps(FACE_VACUUMS) + ".some((id) => states[id]?.state === 'cleaning');"
+    "const playing = modus !== 'Nacht' && variables.media.some((id) => states[id]?.state === 'playing');"
+    "const cleaning = modus !== 'Nacht' && variables.vacuums.some((id) => states[id]?.state === 'cleaning');"
     # Tablet-Timer (Issue #61): Ring läuft mit, nach dem Ablauf klingelt Homi 5 s. Ob der Timer abgelaufen oder abgebrochen
     # wurde, erkennt die Seite selbst: Sie merkt sich das Ende, solange der Timer läuft (kein zusätzlicher Helfer nötig).
     # Der Glockenton kommt aus WebAudio, die Glocke bleibt im Ruhemodus stumm und die Ansage kommt aus der Automation.
@@ -3951,8 +4160,8 @@ FACE_JS = (
     "const mood = waking ? 'aufwachen' : dozing ? 'gutenacht' : (speaking ? 'spricht' : {listening: 'hoeren', processing: 'denkt', responding: 'denkt'}[voice?.state])"
     " ?? (ringing ? 'klingelt' : jubel ? 'jubel' : bye || justAwake ? 'tschuess' : modus === 'Nacht' ? 'schlaf' : 'ruhe');"
     "const busy = speaking || (voice?.state ?? 'idle') !== 'idle';"
-    "const watch = " + json.dumps(FACE_WATCH, ensure_ascii=False) + ";"
-    "const hints = " + json.dumps(FACE_HINTS, ensure_ascii=False) + ";"
+    "const watch = variables.watch;"
+    "const hints = variables.hints;"
     "const offline = Object.entries(watch).filter(([id]) => !states[id] || ['unavailable', 'offline'].includes(states[id].state))"
     ".map(([, name]) => name + ' offline');"
     # Störungen (offline): besorgter Blick + auffälliger Hinweis. Pflege (Dyson): ruhiges Schild, nachts aus.
@@ -4055,14 +4264,16 @@ ha-list-item-option { --disabled-text-color: var(--o-muted); }
             "back_path": "%s/homi" % BASE, "cards": [screen_card]}
 
 
-def face_view():
+def face_view(devices):
     """Vollbild-Homi für das Tablet: Bildschirmschoner und Sprachbegleitung, Tippen führt zurück."""
+    daten = face_daten(devices)
     card = {
         "type": "custom:button-card", "template": "orbit_layout", "entity": VOICE_SENSOR,
+        "variables": daten,
         "name": "Zum Dashboard", "tooltip": "Zum Dashboard", "disable_kbd": False,
         "tap_action": navigate("homi"),
-        "triggers_update": VOICE_WATCH + ["sun.sun", "input_select.homi_modus", AUFGEWACHT, WEATHER_ENTITY, TABLET_TIMER] + list(FACE_WATCH) + list(FACE_HINTS)
-                           + list(FACE_PRINTERS) + FACE_MEDIA + FACE_VACUUMS,
+        "triggers_update": VOICE_WATCH + ["sun.sun", "input_select.homi_modus", AUFGEWACHT, WEATHER_ENTITY, TABLET_TIMER]
+                           + [eid for gruppe in daten.values() for eid in gruppe],
         "update_timer": "1s",
         "styles": {
             "card": [{"background": "#0b7f8a"}, {"cursor": "pointer"},
@@ -4077,13 +4288,39 @@ def face_view():
             "back_path": "%s/homi" % BASE, "cards": [card]}
 
 
-config = {"title": "Homi", "button_card_templates": templates,
-          "kiosk_mode": {"hide_header": True, "hide_sidebar": True},
-          "views": [overview_view()] + [room_view(r) for r in ROOMS]
-          + [device_view(r, d) for r in ROOMS for d in r["devices"] if has_detail(d)] + [weather_view(), face_view(), einkauf_view(),
-              time_view("Wecker", "wecker", "mdi:alarm",
-                        time_controls(ALARM_CONTROLS_JS, [WECKZEIT, WECKER_AKTIV], extra_styles=ALARM_WHEEL_CSS)),
-              time_view("Timer", "timer", "mdi:timer-outline", time_controls(TIMER_CONTROLS_JS, [TABLET_TIMER], countdown=True))]}
+def erzeuge(bestand, beschreibung=(), *, oeffentlich=False):
+    rooms, favoriten = dashboard_daten(bestand, beschreibung)
+    if oeffentlich:
+        platzhalter(rooms, favoriten)
+    devices = [d for r in rooms for d in r["devices"]]
+    pfade = set()
+    for dev in devices:
+        if has_detail(dev):
+            dev["path"] = eindeutig(geraetepfad(dev), pfade)
+
+    # Gemeinsame Variablen der Button-Card-Vorlagen. Die HA-Geräte-ID
+    # hat nur beim Zusammenführen der Entitäten eine Rolle gespielt.
+    drucker = [d["e"] for d in devices if d["kind"] == "printer"]
+    variablen = {
+        "printers": {d["e"]: d["parts"] for d in devices + favoriten if d["kind"] == "printer"},
+        "humidifiers": {d["e"]: d["parts"]["befeuchten"] for d in devices + favoriten if "befeuchten" in d["parts"]},
+    }
+    vorlagen = templates.copy()
+    for key in ("orbit_layout", "orbit_node_base", "orbit_fav"):
+        vorlagen[key] = {**templates[key], "variables": {**templates[key].get("variables", {}), **variablen}}
+
+    views = [overview_view(rooms, favoriten, drucker)]
+    views.extend(room_view(r) for r in rooms)
+    views.extend(device_view(r, d) for r in rooms for d in r["devices"] if has_detail(d))
+    views.extend([
+        weather_view(), face_view(devices), einkauf_view(),
+        time_view("Wecker", "wecker", "mdi:alarm",
+                  time_controls(ALARM_CONTROLS_JS, [WECKZEIT, WECKER_AKTIV], extra_styles=ALARM_WHEEL_CSS)),
+        time_view("Timer", "timer", "mdi:timer-outline", time_controls(TIMER_CONTROLS_JS, [TABLET_TIMER], countdown=True)),
+    ])
+    return {"title": "Homi", "button_card_templates": vorlagen,
+            "kiosk_mode": {"hide_header": True, "hide_sidebar": True}, "views": views}
+
 
 def dashboard_schreiben(pfad, inhalt):
     datei = NamedTemporaryFile(mode="w", encoding="utf-8", dir=pfad.parent, delete=False)
@@ -4103,8 +4340,11 @@ def main():
     if oeffentlich.resolve() == lokal.resolve():
         raise SystemExit("Öffentliche und lokale Dashboard-Ausgabe brauchen unterschiedliche Pfade.")
 
+    bestand = lade_bestand()
+    beschreibung = raumbeschreibung()
+    config = erzeuge(bestand, beschreibung)
     lokaler_inhalt = json.dumps(config, ensure_ascii=False, indent=1)
-    oeffentlicher_inhalt = lokaler_inhalt.replace(SAUGER_ENTITAET, "vacuum.SAUGER")
+    oeffentlicher_inhalt = json.dumps(erzeuge(bestand, beschreibung, oeffentlich=True), ensure_ascii=False, indent=1)
     befund = next(finde_befunde(oeffentlicher_inhalt), None)
     if befund:
         raise SystemExit(f"Öffentliche Dashboard-Ausgabe enthält einen vertraulichen Wert ({befund[0]}).")

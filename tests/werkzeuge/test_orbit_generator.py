@@ -7,11 +7,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "werkzeuge"))
 from pruefe_oeffentlich import finde_befunde
+
+BEISPIEL = Path(__file__).parent / "daten" / "ha-bestand-beispiel.json"
 
 
 class OrbitGeneratorTest(unittest.TestCase):
@@ -22,15 +25,19 @@ class OrbitGeneratorTest(unittest.TestCase):
         (kopie / "werkzeuge").mkdir()
         self.generator = self.ha_config / "gen_homi_orbit.py"
         shutil.copyfile(REPO / "ha-config" / self.generator.name, self.generator)
-        for modul in ("lokal.py", "zuhause.py", "pruefe_oeffentlich.py"):
+        for modul in ("lokal.py", "zuhause.py", "pruefe_oeffentlich.py", "ha_bestand.py"):
             shutil.copyfile(REPO / "werkzeuge" / modul, kopie / "werkzeuge" / modul)
+        self.bestand = json.loads(BEISPIEL.read_bytes())
+        self.abbild = kopie / "zuhause" / "ha-bestand.json"
+        self.abbild.parent.mkdir()
         self.sauger = "vacuum.roborock_" + "zz_" + "246831"
         self.ip = ".".join(map(str, (192, 168, 23, 45)))
-        (kopie / "homi.lokal.json").write_text(json.dumps({
-            "SAUGER_ENTITAET": self.sauger,
-            "HA_URL": "http://" + self.ip,
-        }), encoding="utf-8")
+        for e in self.bestand["entities"]:
+            if e["entity_id"] == "vacuum.probe_saugi":
+                e["entity_id"] = self.sauger
+        self.abbild.write_text(json.dumps(self.bestand), encoding="utf-8")
         self.umgebung = os.environ.copy()
+        self.umgebung.pop("HOMI_HA_BESTAND", None)
         self.umgebung.pop("HOMI_ZUHAUSE", None)
         self.umgebung.pop("HOMI_SAUGER_ENTITAET", None)
         self.umgebung.pop("HA_URL", None)
@@ -60,10 +67,155 @@ class OrbitGeneratorTest(unittest.TestCase):
         lokal = self.lokal.read_bytes()
         self.assertIn(b"vacuum.SAUGER", oeffentlich)
         self.assertFalse(list(finde_befunde(oeffentlich.decode("utf-8"))))
-        self.assertTrue(lokal.replace(self.sauger.encode("utf-8"), b"vacuum.SAUGER") == oeffentlich)
+        self.assertIn(self.sauger.encode(), lokal)
+        self.assertNotIn(self.sauger.encode(), oeffentlich)
+        self.assertNotIn(b"probe_", oeffentlich)
+        self.assertNotIn(b"luftgeraet", lokal + oeffentlich)
+        self.assertNotIn(b"probe_unbeschriftet", lokal)
         ansichten = len(json.loads(oeffentlich)["views"])
-        self.assertEqual(ansichten, 34)
+        knoten = [e for e in self.bestand["entities"] if "zeigen" in e["labels"]]
+        raeume = {e["area_id"] for e in knoten}
+        details = [e for e in knoten if e["domain"] != "scene" and "wlan_haupt" not in e["entity_id"]]
+        allgemein = {"homi", "wetter", "gesicht", "einkauf", "wecker", "timer"}
+        self.assertEqual(ansichten, len(allgemein) + len(raeume) + len(details))
         self.assertEqual(ansichten, len(json.loads(lokal)["views"]))
+        pfade = [v["path"] for v in json.loads(lokal)["views"]]
+        self.assertEqual(set(pfade), allgemein | raeume | {p for p in pfade if p.startswith("geraet-")})
+        self.assertEqual(len(set(pfade)), ansichten)
+
+    def test_fehlendes_abbild_und_umgebungsvariable(self):
+        self.umgebung["HOMI_HA_BESTAND"] = str(self.abbild.with_name("fehlt.json"))
+        ergebnis = self.generiere()
+        self.assertEqual(ergebnis.returncode, 1)
+        self.assertIn("HA-Abbild fehlt", ergebnis.stderr)
+        self.assertIn("werkzeuge/ha_bestand.py", ergebnis.stderr)
+        self.assertNotIn("Traceback", ergebnis.stderr)
+        self.assertFalse(self.oeffentlich.exists() or self.lokal.exists())
+        self.umgebung["HOMI_HA_BESTAND"] = str(BEISPIEL)
+        ergebnis = self.generiere()
+        self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
+        self.assertIn(b"vacuum.probe_saugi", self.lokal.read_bytes())
+
+    def test_doppelte_entitaet_im_abbild_verhindert_ausgabe(self):
+        self.bestand["entities"].append(self.bestand["entities"][0])
+        self.abbild.write_text(json.dumps(self.bestand), encoding="utf-8")
+        ergebnis = self.generiere()
+        self.assertEqual(ergebnis.returncode, 1)
+        self.assertIn("Ungültiges HA-Abbild", ergebnis.stderr)
+        self.assertNotIn("Traceback", ergebnis.stderr)
+        self.assertFalse(self.oeffentlich.exists() or self.lokal.exists())
+
+    def test_zweites_zuhause_ohne_drucker_mit_zwei_etagen(self):
+        self.umgebung["HOMI_ZUHAUSE"] = str(REPO / "zuhause" / "beispiel.toml")
+        self.bestand["floors"] = [{"floor_id": "eg", "name": "Unten"}, {"floor_id": "og", "name": "Oben"}]
+        self.bestand["areas"] = [
+            {"area_id": "oben", "name": "Galerie", "floor_id": "og"},
+            {"area_id": "flur", "name": "Flur", "floor_id": "eg"},
+            {"area_id": "ruhe_oben", "name": "Koje", "floor_id": "og"},
+            {"area_id": "unten", "name": "Wohnküche", "floor_id": "eg"},
+            {"area_id": "leer", "name": "Vorrat", "floor_id": "eg"},
+        ]
+        def eintrag(eid, bereich, name, *labels):
+            return {"entity_id": eid, "name": name, "domain": eid.split(".")[0], "device_class": None,
+                    "manufacturer": None, "model": None, "area_id": bereich, "device_id": None, "labels": labels}
+
+        self.bestand["entities"] = [
+            eintrag("fan.decke", "oben", "Ventilator", "zeigen"),
+            eintrag("sensor.dunkel", "flur", "Helligkeit", "zeigen"),
+            eintrag("light.tisch", "ruhe_oben", "Leuchte", "zeigen"),
+            eintrag("media_player.klein", "ruhe_oben", "Box", "zeigen"),
+            eintrag("light.leuchte", "unten", "Leuchte", "zeigen"),
+            eintrag("light.stern", "leer", "Stern", "liebling"),
+            eintrag("light.kein_bereich", None, "Ohne Bereich", "zeigen"),
+        ]
+        self.abbild.write_text(json.dumps(self.bestand), encoding="utf-8")
+        ergebnis = self.generiere()
+        self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
+        config = json.loads(self.lokal.read_bytes())
+        karten = {v["path"]: v["cards"][0] for v in config["views"]}
+        self.assertEqual(len(karten), len(config["views"]))
+        self.assertEqual([(v["path"], v["title"]) for v in config["views"] if v["path"] != "homi"
+                          and "orbit" in v["cards"][0]["custom_fields"]],
+                         [("kueche", "Wohnküche"), ("schlafzimmer", "Koje"),
+                          ("sonstiges", "Galerie"), ("sonstiges-2", "Flur")])
+        self.assertNotIn("light.kein_bereich", self.lokal.read_text(encoding="utf-8"))
+        self.assertNotIn(b"Koje", self.oeffentlich.read_bytes())
+        self.assertNotIn(b"light.tisch", self.oeffentlich.read_bytes())
+        self.assertEqual(karten["gesicht"]["variables"]["print_names"], {})
+        self.assertEqual(karten["gesicht"]["variables"]["hints"], {})
+        self.assertNotIn("target-humidity", json.dumps(karten["geraet-ventilator"]))
+        oben = karten["schlafzimmer"]["custom_fields"]["orbit"]["card"]["custom_fields"]
+        self.assertIn('const room = "schlafzimmer"', oben["center"])
+        self.assertIn("light-color-temp", json.dumps(karten["geraet-leuchte"]["custom_fields"]["sheet"]))
+        self.assertNotIn("light-color-temp", json.dumps(karten["geraet-leuchte-2"]["custom_fields"]["sheet"]))
+        self.assertEqual(oben["n0"]["card"]["hold_action"]["navigation_path"], "/dashboard-homi/geraet-leuchte-2")
+        self.assertEqual(karten["geraet-leuchte-2"]["custom_fields"]["back"]["card"]["name"], "Koje")
+        rechts = karten["homi"]["custom_fields"]["right"]["card"]["custom_fields"]["top"]["card"]["custom_fields"]
+        self.assertEqual([f["card"]["entity"] for f in rechts.values() if f["card"]["template"] == "orbit_fav"],
+                         ["light.stern"])
+
+    def test_keine_raumknoten_ohne_dashboard_label(self):
+        for e in self.bestand["entities"]:
+            e["labels"] = []
+        self.abbild.write_text(json.dumps(self.bestand), encoding="utf-8")
+        ergebnis = self.generiere()
+        self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
+        config = json.loads(self.lokal.read_bytes())
+        felder = config["views"][0]["cards"][0]["custom_fields"]["orbit"]["card"]["custom_fields"]
+        self.assertEqual(set(felder), {"center"})
+        self.assertFalse(any(v["path"].startswith("geraet-") for v in config["views"]))
+
+    def test_geraetefamilien_klima_und_wlan_schutz(self):
+        ergebnis = self.generiere()
+        self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
+        config = json.loads(self.lokal.read_bytes())
+        karten = {v["path"]: v["cards"][0] for v in config["views"]}
+        vorlage = config["button_card_templates"]["orbit_layout"]["variables"]
+        for e in self.bestand["entities"]:
+            if e["entity_id"].endswith("_druckstatus"):
+                teile = vorlage["printers"][e["entity_id"]]
+                self.assertIn("druckfortschritt", teile)
+                self.assertTrue({"pause", "resume", "stop", "kamera", "druckraumbeleuchtung"} <= teile.keys())
+                self.assertLessEqual(set(teile.values()), {t["entity_id"] for t in self.bestand["entities"]
+                                                           if t["device_id"] == e["device_id"]})
+        self.assertEqual(vorlage["humidifiers"], {"fan.probe_luft": "humidifier.probe_vernebler"})
+        self.assertIn("sensor.probe_ladung", json.dumps(karten["geraet-saros"]))
+        self.assertIn("binary_sensor.probe_luft_filterwechsel", karten["gesicht"]["variables"]["hints"])
+        for raum, klima in (("buero", ["sensor.probe_messung_warm", "sensor.probe_messung_feucht"]),
+                            ("werkstatt", []), ("schlafzimmer", ["sensor.probe_luft_temperatur",
+                                                                "sensor.probe_luft_luftfeuchtigkeit"])):
+            links = karten[raum]["custom_fields"]["left"]["card"]["custom_fields"]["top"]["card"]
+            self.assertEqual(links["custom_fields"]["c1"]["card"]["variables"]["climate"], klima)
+        technik = karten["technik"]["custom_fields"]
+        self.assertNotIn("orbit_roomoff", json.dumps(technik))
+        wlan = technik["orbit"]["card"]["custom_fields"]
+        for key in ("n0", "n1"):
+            self.assertEqual(wlan[key]["card"]["tap_action"], {"action": "more-info"})
+            self.assertEqual(wlan[key]["card"]["hold_action"], {"action": "more-info"})
+        self.assertEqual(wlan["n2"]["card"]["tap_action"], {"action": "toggle"})
+        rechts = karten["homi"]["custom_fields"]["right"]["card"]["custom_fields"]["top"]["card"]["custom_fields"]
+        self.assertEqual({f["card"]["entity"] for f in rechts.values() if f["card"]["template"] == "orbit_fav"},
+                         {e["entity_id"] for e in self.bestand["entities"] if "liebling" in e["labels"]})
+
+    def test_umbenannter_drucker_und_gleichnamiger_fremdsensor(self):
+        for e in self.bestand["entities"]:
+            if e["entity_id"] == "sensor.probe_drucker_a_druckstatus":
+                e.update(entity_id="sensor.probe_auftrag", name="Auftrag", device_class="enum")
+            elif e["entity_id"] == "sensor.probe_drucker_b_druckstatus":
+                e.update(manufacturer="Beispiel", model="Messgerät")
+        self.abbild.write_text(json.dumps(self.bestand), encoding="utf-8")
+        ergebnis = self.generiere()
+        self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
+        config = json.loads(self.lokal.read_bytes())
+        drucker = config["button_card_templates"]["orbit_layout"]["variables"]["printers"]
+        self.assertEqual(set(drucker), {"sensor.probe_auftrag"})
+        self.assertEqual(drucker["sensor.probe_auftrag"]["pause"], "button.probe_drucker_a_druck_pause")
+        knoten = next(v for v in config["views"] if v["path"] == "werkstatt")
+        felder = knoten["cards"][0]["custom_fields"]["orbit"]["card"]["custom_fields"]
+        sensor = next(f["card"] for k, f in felder.items() if k.startswith("n")
+                      and f["card"]["entity"] == "sensor.probe_drucker_b_druckstatus")
+        self.assertEqual(sensor["tap_action"], {"action": "more-info"})
+        self.assertEqual(sensor["hold_action"], {"action": "more-info"})
 
     def test_wecker_und_timer_nutzen_die_detailvorlage(self):
         ergebnis = self.generiere()
@@ -205,28 +357,23 @@ class OrbitGeneratorTest(unittest.TestCase):
                 self.assertGreaterEqual(int(stil["min-height"].removesuffix("px")), 56)
 
     def test_raumringe_verteilen_nur_echte_knoten(self):
-        quelltext = self.generator.read_text(encoding="utf-8")
-        probe = ('for anzahl in (0, 2):\n'
-                 '    config["views"].append(room_view({"key": f"probe-{anzahl}", "name": "Probe",\n'
-                 '                                      "devices": ROOMS[0]["devices"][:anzahl]}))\n\n')
-        einstieg = 'if __name__ == "__main__":'
-        self.generator.write_text(quelltext.replace(einstieg, probe + einstieg), encoding="utf-8")
         ergebnis = self.generiere()
         self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
-        config = json.loads(self.oeffentlich.read_text(encoding="utf-8"))
+        config = json.loads(self.lokal.read_bytes())
         karten = {ansicht["path"]: ansicht["cards"][0] for ansicht in config["views"]}
         self.assertNotIn("orbit_empty", config["button_card_templates"])
-        anzahl_knoten = {"wohnzimmer": 5, "schlafzimmer": 8, "kueche": 1, "bad": 5,
-                        "werkstatt": 3, "technik": 3, "buero": 7, "probe-0": 0, "probe-2": 2}
+        ausgewaehlt = [e for e in self.bestand["entities"] if "zeigen" in e["labels"]]
+        anzahl_knoten = Counter(e["area_id"] for e in ausgewaehlt)
+        self.assertEqual([p for p in karten if p in anzahl_knoten],
+                         [a["area_id"] for a in self.bestand["areas"] if a["area_id"] in anzahl_knoten])
         for pfad, anzahl in anzahl_knoten.items():
             with self.subTest(pfad=pfad):
                 orbit = karten[pfad]["custom_fields"]["orbit"]["card"]
                 felder = orbit["custom_fields"]
                 knoten = [name for name in felder if name.startswith("n")]
                 self.assertEqual(knoten, [f"n{i}" for i in range(anzahl)])
-                if anzahl == 0:
-                    self.assertEqual(set(felder), {"center"})
-                    continue
+                self.assertEqual({felder[n]["card"]["entity"] for n in knoten},
+                                 {e["entity_id"] for e in ausgewaehlt if e["area_id"] == pfad})
 
                 daten = re.search(r"const P=(.*?);const slots=(.*?);", felder["rings"])
                 self.assertIsNotNone(daten)
@@ -309,11 +456,8 @@ class OrbitGeneratorTest(unittest.TestCase):
         self.oeffentlich.write_bytes(b"vorheriger Stand")
         for wert in (self.ip, "vacuum.roborock_" + "zz_" + "82364"):
             with self.subTest(wert=wert):
-                self.generator.write_text(
-                    quelltext.replace('if __name__ == "__main__":', f'config["probe"] = {wert!r}\n\n'
-                                      'if __name__ == "__main__":'),
-                    encoding="utf-8",
-                )
+                self.generator.write_text(quelltext.replace('"button_card_templates": vorlagen,',
+                                          f'"button_card_templates": vorlagen, "probe": {wert!r},'), encoding="utf-8")
                 ergebnis = self.generiere()
                 self.assertEqual(ergebnis.returncode, 1, ergebnis.stderr)
                 self.assertIn("vertraulichen Wert", ergebnis.stderr)

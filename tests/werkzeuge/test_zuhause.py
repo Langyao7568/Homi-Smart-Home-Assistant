@@ -5,7 +5,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "werkzeuge"))
-from zuhause import ROLLEN, Persoenlichkeit, lade_zuhause, zuhause_pfad
+from zuhause import ROLLEN, Persoenlichkeit, Raum, lade_zuhause, raumtyp_raten, zuhause_pfad
 
 
 BEISPIEL = REPO / "zuhause" / "beispiel.toml"
@@ -22,6 +22,23 @@ def test_beispiel_zuhause():
     assert zuhause.regeln.haupt_wlan_ausschalten_erlaubt is False
     assert zuhause.regeln.alles_aus_domaenen == ("light",)
     assert zuhause.regeln.raum_an_aus_domaenen == ("light", "cover", "fan", "media_player")
+    assert zuhause.raeume == (Raum("Wohnküche", "kueche"), Raum("ruhe_oben", "schlafzimmer"),
+                              Raum("Galerie", "sonstiges"))
+
+
+def test_raeume_sind_optional(tmp_path):
+    datei = tmp_path / "ohne.toml"
+    datei.write_text(BEISPIEL.read_text(encoding="utf-8").split("[[raeume]]")[0], encoding="utf-8")
+    assert lade_zuhause(datei).raeume == ()
+
+
+@pytest.mark.parametrize(("name", "typ"), [
+    ("Küche", "kueche"), ("BÜRO", "buero"), ("Bad OG", "bad"), ("Badezimmer", "bad"),
+    ("Schlafzimmer 2", "schlafzimmer"), ("Werkstatt", "werkstatt"), ("Technikraum", "technik"),
+    ("Wohnzimmer", "wohnzimmer"), ("Atelier", "sonstiges"),
+])
+def test_typ_aus_bereichsname(name, typ):
+    assert raumtyp_raten(name) == typ
 
 
 def test_pfad(monkeypatch, tmp_path):
@@ -59,6 +76,11 @@ def test_rollen_fuer_mensch_und_satellit(tmp_path, rolle):
     ('["light"]', '"light"', "alles_aus_domaenen"),
     ('"media_player"', "1", "raum_an_aus_domaenen"),
     ('"pc1.example"', "42", "anschluss.PC1_HOST"),
+    ('bereich = "Galerie"', 'bereich = " wohnküche "', "Doppelter Bereich"),
+    ('bereich = "Galerie"', 'bereich = ""', r"raeume.*bereich"),
+    ('typ = "sonstiges"', 'typ = "privat"', r"raeume.*typ"),
+    ('typ = "sonstiges"', "", r"raeume.*typ"),
+    ('[anschluss]', '[[raeume]]\n[anschluss]', r"raeume.*bereich"),
     ("[regeln]", "[privat", "TOML.*Zeile"),
 ])
 def test_fehler_ohne_private_werte(tmp_path, alt, neu, meldung):

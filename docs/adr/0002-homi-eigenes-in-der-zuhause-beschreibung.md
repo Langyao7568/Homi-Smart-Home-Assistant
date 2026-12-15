@@ -1,6 +1,6 @@
 # Homi-Eigenes steht in der Zuhause-Beschreibung, Geräte kennt Home Assistant
 
-Homi soll von unserer Wohnung auf ein Haus und auf die Zuhause von Kunden wachsen, ohne dass jemand jedes Zuhause von Hand nachbaut. Deshalb hat jedes Zuhause eine Zuhause-Beschreibung. Darin steht nur, was Home Assistant nicht weiß: die Persönlichkeit, die Menschen und ihre Rollen, welche Geräte Homi steuern darf und Homis Regeln, etwa dass „Alles aus“ nur Lichter meint. Geräte, ihre Namen und ihre Räume kennt allein Home Assistant. Dashboard, Automationen und Homis Anweisungstext werden aus beidem erzeugt und nicht mehr von Hand gepflegt.
+Homi soll von unserer Wohnung auf ein Haus und auf die Zuhause von Kunden wachsen, ohne dass jemand jedes Zuhause von Hand nachbaut. Deshalb hat jedes Zuhause eine Zuhause-Beschreibung. Darin steht nur, was Home Assistant nicht weiß: die Persönlichkeit, die Menschen und ihre Rollen, welche Geräte Homi steuern darf und Homis Regeln, etwa dass „Alles aus“ nur Lichter meint. Geräte, ihre Namen und ihre Räume kennt allein Home Assistant. Dashboard, Automationen und Homis Anweisungstext werden aus beidem erzeugt und nicht mehr von Hand gepflegt. Welche Geräte das Dashboard zeigt, bestimmt das Label „Homi-Dashboard“ in Home Assistant, die Favoriten bestimmt das Label „Homi-Favorit“. So pflegt ein Kunde das in der gewohnten App.
 
 ## Considered Options
 

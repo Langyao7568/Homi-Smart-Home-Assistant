@@ -44,6 +44,19 @@ haupt_wlan_ausschalten_erlaubt = false
 alles_aus_domaenen = ["light"]
 raum_an_aus_domaenen = ["light", "cover", "fan", "media_player"]
 
+# Die Reihenfolge gilt für die Raumknoten. Verweise per Bereichsname oder ID.
+[[raeume]]
+bereich = "Wohnküche"
+typ = "kueche"
+
+[[raeume]]
+bereich = "ruhe_oben"
+typ = "schlafzimmer"
+
+[[raeume]]
+bereich = "Galerie"
+typ = "sonstiges"
+
 [anschluss]
 HA_URL = "https://ha.example"
 PC1_HOST = "pc1.example"
