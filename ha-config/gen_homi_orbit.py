@@ -70,7 +70,6 @@ I_MOON = line_icon('<path d="M30 24A12 12 0 0 1 16 10a12 12 0 1 0 14 14z" stroke
 I_BOOK = line_icon('<path d="M6 10c5-2 10-2 14 1 4-3 9-3 14-1v20c-5-2-10-2-14 1-4-3-9-3-14-1zM20 11v20" stroke="{C}" stroke-width="2.2" stroke-linejoin="round"/>')
 I_LEAF = line_icon('<path d="M8 32C8 18 18 8 32 8c0 14-10 24-24 24zM8 32l12-12" stroke="{C}" stroke-width="2.2" stroke-linecap="round"/>')
 I_DIM = line_icon('<circle cx="20" cy="20" r="7" stroke="{C}" stroke-width="2.2"/><path d="M20 5v4M20 31v4M5 20h4M31 20h4" stroke="{C}" stroke-width="2.2" stroke-linecap="round"/>')
-I_PLUS = line_icon('<path d="M20 12v16M12 20h16" stroke="{C}" stroke-width="2.2" stroke-linecap="round"/>')
 I_BACK = '<svg viewBox="0 0 22 22" fill="none" aria-hidden="true"><path d="M14 4l-7 7 7 7" stroke="var(--o-accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 I_WAVE = '<svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M2 14h3M7 9v10M11 5v18M15 9v10M19 11v6M23 13v2" stroke="var(--o-accent)" stroke-width="2.2" stroke-linecap="round"/></svg>'
 I_NIGHT = '<svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M20 16A9 9 0 0 1 10 6a9 9 0 1 0 10 10z" stroke="var(--o-accent)" stroke-width="2"/></svg>'
@@ -816,7 +815,7 @@ ROOMS = [
     {"key": "kueche", "name": "Küche", "icon": I_POT, "devices": [
         {"e": SAUGER_ENTITAET, "name": "Saugi", "kind": "vacuum", "face": F_SAUGI},
     ]},
-    {"key": "bad", "name": "Bad", "icon": I_BATH, "min_nodes": 6, "devices": [
+    {"key": "bad", "name": "Bad", "icon": I_BATH, "devices": [
         {"e": "vacuum.bad_saros_20_sonic", "name": "Saros", "kind": "vacuum", "face": F_SAROS},
         {"e": "light.badezimmer", "name": "Badlicht", "kind": "light", "face": F_LIGHT},
         {"e": "light.waschraum", "name": "Waschraum", "kind": "light", "face": F_LIGHT2},
@@ -852,6 +851,7 @@ FAVORITES = [
 # ---------------------------------------------------------------- Hilfen
 # Orbit-Koordinatensystem 608 x 744, Zentrum 304/372
 CX, CY, RX, RY = 304, 372, 228, 262
+GEAR_SIZE = "36px"
 
 
 def positions(n):
@@ -919,6 +919,17 @@ def s(px):
     return "calc(%spx * var(--o-s, 1))" % px
 
 
+def font_size(px):
+    return "max(12px, %s)" % s(px)
+
+
+def tablet_portrait(css):
+    return "@media (aspect-ratio < 1 / 1) {\n@container (700px < width <= 1000px) {\n" + css + "\n}\n}\n"
+
+
+SINGLE_LINE = [{"white-space": "nowrap"}, {"overflow": "hidden"}, {"text-overflow": "ellipsis"}, {"max-width": "100%"}]
+
+
 def tap_for(dev):
     k, e = dev["kind"], dev["e"]
     if dev.get("safe"):
@@ -970,13 +981,8 @@ def room_node(room, top=False):
     }
 
 
-def empty_node(top=False):
-    return {"type": "custom:button-card", "template": "orbit_empty", "variables": {"top": top}}
-
-
 def orbit_card(nodes, slot_ents, center_js, gear_devices=(), center_width=s(130)):
-    n = len(nodes)
-    pts = positions(n)
+    pts = positions(len(nodes))
     custom_fields = {}
     field_styles = {}
     for i, card in enumerate(nodes):
@@ -985,12 +991,15 @@ def orbit_card(nodes, slot_ents, center_js, gear_devices=(), center_width=s(130)
         x, y = pts[i]
         left, top = "%.2f%%" % (x / 608 * 100), "%.2f%%" % (y / 744 * 100)
         is_top = i == 0
+        width = s(150)
+        if i < len(gear_devices):
+            width = "min(%s, %.2f%%)" % (width, min(x, 608 - x) / CX * 100)
         field_styles[key] = [
             {"position": "absolute"},
             {"left": left},
             {"top": top},
             {"transform": "translate(-50%%, %s)" % (("calc(-100%% + %s)" % s(42)) if is_top else ("calc(-1 * %s)" % s(42)))},
-            {"width": s(150)},
+            {"width": width},
             {"z-index": "2"},
         ]
         if i < len(gear_devices) and has_detail(gear_devices[i]):
@@ -1002,23 +1011,25 @@ def orbit_card(nodes, slot_ents, center_js, gear_devices=(), center_width=s(130)
                 "name": "%s einstellen" % dev["name"], "tooltip": "%s einstellen" % dev["name"],
                 "tap_action": navigate(device_path(dev)),
             }}
-            field_styles[gear] = [{"position": "absolute"}, {"left": "calc(%s + %s)" % (left, s(22))},
-                                  {"top": "calc(%s - %s)" % (top, s(45))}, {"z-index": "3"}]
-    rings_js = (
-        "[[[ " + ACTIVE_JS +
-        "const P=%s;const slots=%s;let lines='';" % (json.dumps(pts), json.dumps(slot_ents)) +
-        "slots.forEach((ents,i)=>{if(!ents||!ents.length)return;const [x,y]=P[i];const dx=x-304,dy=y-372,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;"
-        "const x1=304+ux*98,y1=372+uy*98,x2=x-ux*54,y2=y-uy*54;const on=ents.some(act);"
-        "lines+=on?`<line x1='${x1}' y1='${y1}' x2='${x2}' y2='${y2}' style='stroke:var(--o-accent);stroke-width:2.5'/><circle cx='${(x1+x2)/2}' cy='${(y1+y2)/2}' r='4' style='fill:var(--o-accent)'/>`"
-        ":`<line x1='${x1}' y1='${y1}' x2='${x2}' y2='${y2}' style='stroke:var(--o-line);stroke-width:1.5;stroke-dasharray:4 6'/>`;});"
-        "return `<svg viewBox='0 0 608 744' width='100%' height='100%' preserveAspectRatio='xMidYMid meet'>"
-        "<circle cx='304' cy='372' r='250' style='fill:none;stroke:var(--o-line);stroke-width:1.5;stroke-dasharray:3 7'/>"
-        "<circle cx='304' cy='372' r='165' style='fill:none;stroke:var(--o-line);stroke-width:1'/>"
-        "<circle cx='304' cy='372' r='94' style='fill:var(--o-core);stroke:var(--o-accent);stroke-width:1.5'/>${lines}</svg>`; ]]]"
-    )
-    custom_fields["rings"] = rings_js
+            gear_left = "min(calc(%s + %s), calc(100%% - %s))" % (left, s(22), GEAR_SIZE)
+            gear_top = "calc(%s - var(--o-gear-offset, %s))" % (top, s(45))
+            field_styles[gear] = [{"position": "absolute"}, {"left": gear_left},
+                                  {"top": gear_top}, {"z-index": "3"}]
+    if nodes:
+        custom_fields["rings"] = (
+            "[[[ " + ACTIVE_JS +
+            "const P=%s;const slots=%s;let lines='';" % (json.dumps(pts), json.dumps(slot_ents)) +
+            "slots.forEach((ents,i)=>{if(!ents||!ents.length)return;const [x,y]=P[i];const dx=x-304,dy=y-372,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;"
+            "const x1=304+ux*98,y1=372+uy*98,x2=x-ux*54,y2=y-uy*54;const on=ents.some(act);"
+            "lines+=on?`<line x1='${x1}' y1='${y1}' x2='${x2}' y2='${y2}' style='stroke:var(--o-accent);stroke-width:2.5'/><circle cx='${(x1+x2)/2}' cy='${(y1+y2)/2}' r='4' style='fill:var(--o-accent)'/>`"
+            ":`<line x1='${x1}' y1='${y1}' x2='${x2}' y2='${y2}' style='stroke:var(--o-line);stroke-width:1.5;stroke-dasharray:4 6'/>`;});"
+            "return `<svg viewBox='0 0 608 744' width='100%' height='100%' preserveAspectRatio='xMidYMid meet'>"
+            "<circle cx='304' cy='372' r='250' style='fill:none;stroke:var(--o-line);stroke-width:1.5;stroke-dasharray:3 7'/>"
+            "<circle cx='304' cy='372' r='165' style='fill:none;stroke:var(--o-line);stroke-width:1'/>"
+            "<circle cx='304' cy='372' r='94' style='fill:var(--o-core);stroke:var(--o-accent);stroke-width:1.5'/>${lines}</svg>`; ]]]"
+        )
+        field_styles["rings"] = [{"position": "absolute"}, {"inset": "0"}, {"z-index": "1"}]
     custom_fields["center"] = center_js
-    field_styles["rings"] = [{"position": "absolute"}, {"inset": "0"}, {"z-index": "1"}]
     field_styles["center"] = [{"position": "absolute"}, {"left": "50%"}, {"top": "50%"},
                               {"transform": "translate(-50%, -50%)"}, {"width": center_width}, {"z-index": "2"}]
     return {
@@ -1062,7 +1073,7 @@ templates = {
         "template": "orbit_layout",
         "entity": "sun.sun",
         "triggers_update": ["sun.sun", "input_select.homi_modus"],
-        "variables": {"handy": "'orbit' 'left' 'right'"},
+        "variables": {"handy": "'orbit' 'left' 'right'", "portrait": "'clock clock' 'orbit orbit' 'left right'"},
         "styles": {
             "card": [{"background": "var(--o-bg)"},
                      {"color": "var(--o-text)"}, {"font-family": "var(--o-font)"},
@@ -1076,21 +1087,42 @@ templates = {
         "extra_styles": (
             "[[[ const modus = states['input_select.homi_modus']?.state;\n"
             "const night = modus === 'Nacht' || (modus !== 'Tag' && entity?.state === 'below_horizon');\n"
-            "const p = night ? {bg:'#0f2a33',glass:'rgba(255,255,255,0.05)',line:'rgba(120,200,210,0.22)',text:'#e8f6f8',muted:'#7f98a3',accent:'#5cc6cd',soft:'rgba(92,198,205,0.10)',roof:'#2aa9b0',core:'rgba(92,198,205,0.07)',glow:'rgba(92,198,205,0.18)',ok:'#7fd3a4',badge:'#0f2a33'}\n"
+            "const p = night ? {bg:'#0f2a33',glass:'rgba(255,255,255,0.05)',line:'rgba(120,200,210,0.22)',text:'#e8f6f8',muted:'#96aeb9',accent:'#5cc6cd',soft:'rgba(92,198,205,0.10)',roof:'#2aa9b0',core:'rgba(92,198,205,0.07)',glow:'rgba(92,198,205,0.18)',ok:'#7fd3a4',badge:'#0f2a33'}\n"
             "  : {bg:'#eaf1f4',glass:'rgba(255,255,255,0.82)',line:'rgba(14,154,167,0.25)',text:'#0d2430',muted:'#5a7380',accent:'#0aa3ae',soft:'rgba(10,163,174,0.08)',roof:'#077a83',core:'rgba(10,163,174,0.06)',glow:'rgba(10,163,174,0.14)',ok:'#13a865',badge:'#ffffff'};\n"
             "const vars = Object.entries(p).map(([k,v]) => `--o-${k}: ${v};`).join(' ');\n"
             "return `:host, #aspect-ratio { display: block !important; height: 100%; }\n#container > div { min-width: 0; min-height: 0; }\n:host { container-type: inline-size; ${vars} --o-font: 'Space Grotesk', system-ui, sans-serif; --o-mono: 'Space Grotesk', system-ui, sans-serif; --o-s: 1; }\n"
+            "#card { --ha-font-size-xs: " + font_size(14) + "; --ha-font-size-s: var(--ha-font-size-xs); }\n"
             "@container (min-width: 1380px) { #card { --o-s: 1.15; } }\n"
             "@container (min-width: 1680px) { #card { --o-s: 1.3; } }\n"
             "@container (max-width: 1100px) { #card { --o-s: 0.88; } }\n"
-            # Handy (schmal, Hochformat): eine Spalte, Seite scrollt. Tablets sind breiter und bleiben unverändert.
+            # Auf dem Handy gehören Uhr und Schnellknöpfe weiterhin zum selben Block.
             "@container (max-width: 700px) {\n"
             " #card { --o-s: 0.7; height: auto !important; min-height: 100dvh !important; }\n"
             " #container { grid-template-areas: ${variables.handy} !important; grid-template-columns: minmax(0, 1fr) !important;"
             " grid-template-rows: auto !important; padding: 12px 14px 28px !important; gap: 22px !important; height: auto !important; }\n"
+            " #container:has(> #clock) { row-gap: 0 !important; }\n"
+            " #clock, #clock ~ #right { margin-top: 22px; }\n"
             " #orbit { width: 100%; aspect-ratio: 608 / 744; height: auto; }\n"
+            " #container:not(:has(> #clock)) > #orbit { padding-block: clamp(0px, calc((400px - 100cqw) / 4), 10px); }\n"
             "}\n"
-            "@container (max-width: 380px) { #card { --o-s: 0.64; } }`; ]]]"
+            "@container (max-width: 380px) { #card { --o-s: 0.64; --o-gear-offset: " + s(32) + "; } }\n"
+            + tablet_portrait("""
+ #card:has(#orbit) {
+   height: auto !important;
+   min-height: calc(100dvh - var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px)) !important;
+ }
+ #container:has(> #orbit) {
+   grid-template-areas: ${variables.portrait} !important;
+   grid-template-columns: minmax(0, 1fr) !important;
+   grid-template-rows: auto !important;
+   gap: 22px !important; height: auto !important; align-items: start;
+ }
+ #container:has(> #clock) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+ #clock ~ #left { align-self: start !important; margin-top: 0 !important; }
+ #orbit { width: min(100%, 640px); aspect-ratio: 1; justify-self: center; }
+ /* Ringgrafik und Knoten behalten dasselbe 608-zu-744-Koordinatensystem. */
+ #orbit > button-card { width: calc(100% * 608 / 744); margin-inline: auto; }
+""") + "`; ]]]"
         ),
     },
     "orbit_column": {
@@ -1114,20 +1146,18 @@ templates = {
             "grid": [{"grid-template-areas": "[[[ return variables.top ? `'status' 'title' 'face'` : `'face' 'title' 'status'`; ]]]"},
                      {"grid-template-columns": "minmax(0, 1fr)"}, {"justify-items": "center"}, {"row-gap": s(5)}],
             "custom_fields": {
-                "title": [{"font": "600 %s/1.15 var(--o-font)" % s(17)}, {"white-space": "nowrap"}, {"overflow": "hidden"},
-                          {"text-overflow": "ellipsis"}, {"max-width": "100%"}],
-                "status": [{"font": "500 %s/1.2 var(--o-mono)" % s(12)}],
+                "title": [{"font": "600 %s/1.15 var(--o-font)" % font_size(17)}] + SINGLE_LINE,
+                "status": [{"font": "500 %s/1.2 var(--o-mono)" % font_size(14)}] + SINGLE_LINE,
             },
         },
         "extra_styles": (
             ".face { position: relative; width: %s; height: %s; border-radius: 50%%; box-sizing: border-box;"
             " display: flex; align-items: center; justify-content: center; background: var(--o-glass); border: 1px solid var(--o-line); }\n"
             ".face.on { border: 2px solid var(--o-accent); }\n"
-            ".face.empty { background: none; border: 1.5px dashed var(--o-line); }\n"
             ".face svg { width: 58%%; height: 58%%; display: block; }\n"
             ".badge { position: absolute; right: -4px; top: -4px; min-width: %s; height: %s; padding: 0 6px; box-sizing: border-box;"
             " border-radius: 999px; background: var(--o-accent); color: var(--o-badge); font: 600 %s/%s var(--o-mono); text-align: center; }\n"
-        ) % (s(84), s(84), s(26), s(26), s(13), s(26)),
+        ) % (s(84), s(84), s(26), s(26), font_size(14), s(26)),
     },
     "orbit_node": {
         "template": "orbit_node_base",
@@ -1141,7 +1171,7 @@ templates = {
     "orbit_gear": {
         "icon": "mdi:cog-outline", "show_name": False,
         "styles": {
-            "card": [{"height": "36px"}, {"width": "36px"}, {"padding": "0"}, {"border-radius": "50%"},
+            "card": [{"height": GEAR_SIZE}, {"width": GEAR_SIZE}, {"padding": "0"}, {"border-radius": "50%"},
                      {"background": "var(--o-glass)"}, {"border": "1px solid var(--o-line)"}, {"box-shadow": "none"}],
             "grid": [{"grid-template-areas": "'i'"}, {"grid-template-columns": "1fr"}, {"grid-template-rows": "1fr"}],
             "img_cell": [{"width": "22px"}, {"height": "22px"}],
@@ -1167,23 +1197,13 @@ templates = {
             ]]]""",
         },
     },
-    "orbit_empty": {
-        "template": "orbit_node_base",
-        "tap_action": {"action": "none"},
-        "variables": {"top": False},
-        "custom_fields": {
-            "face": "<div class='face empty'>%s</div>" % I_PLUS.replace("{C}", "var(--o-muted)"),
-            "title": "<span style='color:var(--o-muted)'>Platz frei</span>",
-            "status": "",
-        },
-    },
     "orbit_action": {
         "show_icon": False,
         "styles": {
             "card": [{"height": s(92)}, {"border-radius": s(22)}, {"border": "1px solid var(--o-line)"},
                      {"background": "var(--o-glass)"}, {"color": "var(--o-text)"}, {"box-shadow": "none"}, {"padding": "0"}],
             "grid": [{"grid-template-areas": "'ic' 'n'"}, {"grid-template-rows": "auto auto"}, {"align-content": "center"}, {"row-gap": s(8)}],
-            "name": [{"font": "600 %s/1.1 var(--o-font)" % s(13)}],
+            "name": [{"font": "600 %s/1.1 var(--o-font)" % font_size(16)}],
             "custom_fields": {"ic": [{"width": s(26)}, {"height": s(26)}, {"justify-self": "center"}]},
         },
         "extra_styles": "#ic svg { width: 100%; height: 100%; display: block; }",
@@ -1201,8 +1221,8 @@ templates = {
                      {"color": "var(--o-text)"}, {"box-shadow": "none"}],
             "grid": [{"grid-template-areas": "'f n st'"}, {"grid-template-columns": "%s minmax(0, 1fr) auto" % s(30)},
                      {"column-gap": s(10)}, {"align-items": "center"}],
-            "name": [{"justify-self": "start"}, {"font": "500 %s/1.2 var(--o-font)" % s(15)}],
-            "custom_fields": {"f": [{"width": s(30)}, {"height": s(30)}], "st": [{"font": "500 %s/1 var(--o-mono)" % s(13)}]},
+            "name": [{"justify-self": "start"}, {"font": "500 %s/1.2 var(--o-font)" % font_size(16)}] + SINGLE_LINE,
+            "custom_fields": {"f": [{"width": s(30)}, {"height": s(30)}], "st": [{"font": "500 %s/1 var(--o-mono)" % font_size(14)}]},
         },
         "extra_styles": "#f svg { width: 100%; height: 100%; display: block; }",
     },
@@ -1214,7 +1234,7 @@ templates = {
             "card": [{"background": "none"}, {"border": "0"}, {"box-shadow": "none"}, {"padding": "0"}, {"overflow": "visible"},
                      {"color": "var(--o-text)"}],
             "grid": [{"grid-template-areas": "'w' 'n'"}, {"justify-items": "center"}, {"row-gap": s(14)}],
-            "name": [{"font": "600 %s/1 var(--o-font)" % s(17)}],
+            "name": [{"font": "600 %s/1 var(--o-font)" % font_size(17)}],
         },
         "extra_styles": (".ring { width: %s; height: %s; border-radius: 50%%; border: 2px solid var(--o-accent); background: var(--o-soft);"
                          " display: flex; align-items: center; justify-content: center; }\n"
@@ -1228,7 +1248,7 @@ templates = {
             "card": [{"height": s(48)}, {"width": "fit-content"}, {"padding": "0 %s 0 %s" % (s(18), s(12))}, {"border-radius": "999px"},
                      {"border": "1px solid var(--o-line)"}, {"background": "var(--o-glass)"}, {"color": "var(--o-text)"}, {"box-shadow": "none"}],
             "grid": [{"grid-template-areas": "'b n'"}, {"grid-template-columns": "%s auto" % s(22)}, {"column-gap": s(8)}, {"align-items": "center"}],
-            "name": [{"font": "600 %s/1 var(--o-font)" % s(15)}],
+            "name": [{"font": "600 %s/1 var(--o-font)" % font_size(15)}],
             "custom_fields": {"b": [{"width": s(22)}, {"height": s(22)}]},
         },
         "extra_styles": "#b svg { width: 100%; height: 100%; display: block; }",
@@ -1247,7 +1267,7 @@ templates = {
             "grid": [{"grid-template-areas": "'m t'"}, {"grid-template-columns": "44px minmax(0, 1fr)"}, {"column-gap": s(12)},
                      {"align-items": "center"}, {"height": "auto"}],
             "custom_fields": {"t": [{"justify-self": "start"}, {"text-align": "left"}, {"white-space": "normal"},
-                                    {"font": "400 %s/1.3 var(--o-font)" % s(15)}, {"color": "var(--o-text)"}]},
+                                    {"font": "400 16px/1.3 var(--o-font)"}, {"color": "var(--o-text)"}]},
         },
     },
     "orbit_roomhead": {
@@ -1259,19 +1279,27 @@ templates = {
                  "const num = (id) => { const v = Number(states[id]?.state); return states[id] && String(states[id].state).trim() !== '' && Number.isFinite(v) ? v : null; };"
                  "const [t, h] = (variables.climate || []).map(num);"
                  "const clima = [t !== null && t !== undefined ? t.toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' °C' : '',"
-                 " h !== null && h !== undefined ? Math.round(h) + ' % Luftfeuchte' : ''].filter(Boolean).join(' · ');"
-                 "return clima ? `${base} · ${clima}` : base; ]]]",
+                 " h !== null && h !== undefined ? Math.round(h) + ' % Luftfeuchte' : ''];"
+                 "const pills = [base, ...clima].filter(Boolean).map(label => `<span>${label}</span>`).join('');"
+                 "return `<div class='room-stats'>${pills}</div>`; ]]]",
             "h": "[[[ return variables.label; ]]]",
         },
         "styles": {
             "card": [{"height": "auto"}],
-            "grid": [{"grid-template-areas": "'k' 'h'"}, {"justify-items": "start"}, {"row-gap": s(6)}, {"height": "auto"}],
+            "grid": [{"grid-template-areas": "'h' 'k'"}, {"grid-template-columns": "minmax(0, 1fr)"},
+                     {"justify-items": "start"}, {"row-gap": "12px"}, {"height": "auto"}],
             "custom_fields": {
-                "k": [{"font": "500 %s/1.35 var(--o-mono)" % s(12)}, {"color": "var(--o-accent)"},
-                      {"white-space": "normal"}, {"text-align": "left"}],
-                "h": [{"font": "600 %s/1 var(--o-font)" % s(44)}, {"color": "var(--o-text)"}, {"white-space": "normal"}, {"text-align": "left"}],
+                "k": [{"justify-self": "stretch"}, {"white-space": "normal"}, {"text-align": "left"}],
+                "h": [{"font": "600 clamp(30px, 14cqi, 44px)/1 var(--o-font)"}, {"color": "var(--o-text)"},
+                      {"white-space": "nowrap"}, {"overflow": "visible"}, {"text-align": "left"}],
             },
         },
+        "extra_styles": """
+#container { container-type: inline-size; }
+.room-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.room-stats span { padding: 6px 10px; border-radius: 999px; background: var(--o-soft);
+    color: var(--o-text); font: 500 14px/1.3 var(--o-font); }
+""",
     },
     "orbit_active": {
         "triggers_update": "all",
@@ -1295,25 +1323,46 @@ templates = {
             "card": [{"height": "auto"}, {"padding": "%s %s" % (s(12), s(14))}, {"border-radius": s(20)}, {"background": "var(--o-glass)"},
                      {"border": "1px solid var(--o-line)"}],
             "grid": [{"grid-template-areas": "'h' 'l'"}, {"grid-template-columns": "minmax(0, 1fr)"}, {"row-gap": s(6)}, {"height": "auto"}],
-            "custom_fields": {"h": [{"justify-self": "start"}, {"font": "600 %s/1.2 var(--o-font)" % s(17)}, {"color": "var(--o-text)"}],
+            "custom_fields": {"h": [{"justify-self": "start"}, {"font": "600 %s/1.2 var(--o-font)" % font_size(14)}, {"color": "var(--o-text)"}],
                               "l": [{"justify-self": "stretch"}, {"text-align": "left"}]},
         },
         "extra_styles": (".row { display: flex; justify-content: space-between; gap: 8px; padding: %s 0; border-top: 1px solid var(--o-line);"
                          " font: 500 %s/1.2 var(--o-font); color: var(--o-text); }\n"
-                         ".row .r { color: var(--o-muted); white-space: nowrap; }\n.row.more { color: var(--o-muted); }") % (s(7), s(15)),
+                         ".row span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n"
+                         ".row .r, .row.more { color: var(--o-muted); font-size: %s; }") % (s(7), font_size(16), font_size(14)),
     },
     "orbit_roomoff": {
-        "show_icon": False, "name": "Raum aus",
-        "custom_fields": {"ic": I_POWER},
+        "show_icon": False,
+        "variables": {
+            "toggles": [], "lamps": [],
+            "any_on": """[[[
+                const values = variables.toggles.map(id => states[id]?.state);
+                return values.some(value => ['on', 'playing', 'buffering'].includes(value));
+            ]]]""",
+        },
+        "name": "[[[ return variables.any_on ? 'Raum aus' : variables.lamps.length ? 'Raum an' : 'Alles aus'; ]]]",
+        "tap_action": {
+            "action": "[[[ return variables.any_on || variables.lamps.length ? 'perform-action' : 'none'; ]]]",
+            "perform_action": "[[[ return variables.any_on ? 'homeassistant.turn_off' : 'homeassistant.turn_on'; ]]]",
+            "target": {
+                "entity_id": "[[[ return variables.any_on ? variables.toggles.join(', ') : variables.lamps.join(', '); ]]]",
+            },
+        },
+        "custom_fields": {"ic": I_POWER.replace("var(--o-accent)", "currentColor")},
         "styles": {
-            "card": [{"height": s(64)}, {"border-radius": s(22)}, {"border": "1px solid var(--o-line)"}, {"background": "var(--o-glass)"},
-                     {"color": "var(--o-text)"}, {"box-shadow": "none"}],
+            # Eine Breite in styles.card setzt am button-card-Host max-width: fit-content.
+            "card": [{"height": s(64)}, {"min-height": "56px"}, {"padding": "0"}, {"box-sizing": "border-box"}, {"border-radius": s(22)},
+                     {"border": "1px solid var(--o-line)"}, {"box-shadow": "none"},
+                     {"background": "[[[ return variables.any_on ? 'var(--o-accent)' : 'var(--o-glass)'; ]]]"},
+                     {"color": "[[[ return variables.any_on ? 'var(--o-badge)' : variables.lamps.length ? 'var(--o-text)' : 'var(--o-muted)'; ]]]"}],
             "grid": [{"grid-template-areas": "'ic n'"}, {"grid-template-columns": "%s auto" % s(22)}, {"justify-content": "center"},
                      {"column-gap": s(10)}, {"align-items": "center"}],
-            "name": [{"font": "600 %s/1 var(--o-font)" % s(16)}],
+            "name": [{"font": "600 %s/1 var(--o-font)" % font_size(16)}],
             "custom_fields": {"ic": [{"width": s(22)}, {"height": s(22)}]},
         },
-        "extra_styles": "#ic svg { width: 100%; height: 100%; display: block; }",
+        "extra_styles": (":host { display: block; width: 100%; }\n"
+                         "#aspect-ratio { display: block !important; }\n"
+                         "#ic svg { width: 100%; height: 100%; display: block; }"),
     },
 }
 
@@ -1351,21 +1400,24 @@ WEATHER_ICONS = {
 }
 
 CLOCK = {
-    "type": "markdown",
-    "content": (
-        "{% set d = now() -%}\n"
-        "{% set tage = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] -%}\n"
-        "{% set monate = ['Jan', 'Feb', 'März', 'Apr', 'Mai', 'Juni', 'Juli', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'] -%}\n"
-        "# {{ d.strftime('%H:%M') }}\n\n"
-        "{{ tage[d.weekday()] }}, {{ d.day }}. {{ monate[d.month - 1] }}"
-    ),
-    "card_mod": {"style": {
-        ".": "ha-card { background: none; border: 0; box-shadow: none; text-align: left; font-family: var(--o-font); }\nha-markdown { padding: 0 !important; }",
-        "ha-markdown$": (
-            "p { margin: 0; color: var(--o-muted); font: 400 calc(16px * var(--o-s, 1))/1.4 var(--o-font); }\n"
-            "h1 { margin: 0 0 6px; color: var(--o-text); font: 500 calc(84px * var(--o-s, 1))/0.95 var(--o-font); letter-spacing: -3px; }"
-        ),
-    }},
+    "type": "custom:button-card", "template": "orbit_layout", "update_timer": "5s",
+    "styles": {
+        "card": [{"height": "auto"}],
+        "grid": [{"grid-template-areas": "'display'"}, {"grid-template-columns": "minmax(0, 1fr)"}, {"height": "auto"}],
+        "custom_fields": {"display": [{"text-align": "left"}]},
+    },
+    "custom_fields": {"display": """[[[
+        const now = new Date();
+        const clock = now.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
+        const days = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+        const months = ['Jan', 'Feb', 'März', 'Apr', 'Mai', 'Juni', 'Juli', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+        const date = `${days[now.getDay()]}, ${now.getDate()}. ${months[now.getMonth()]}`;
+        return html`<h1>${clock}</h1><p>${date}</p>`;
+    ]]]"""},
+    "extra_styles": """
+#display p { margin: 0; color: var(--o-muted); font: 400 %s/1.4 var(--o-font); }
+#display h1 { margin: 0 0 6px; color: var(--o-text); font: 500 %s/0.95 var(--o-font); letter-spacing: -3px; }
+""" % (font_size(16), font_size(84)),
 }
 
 
@@ -1382,8 +1434,9 @@ def clock_card():
         "const rounded = Math.round(temperature);"
         # Wie das bisherige Jinja round() rundet die Anzeige bei .5 zur geraden Zahl.
         "const degrees = rounded % 2 !== 0 && rounded - temperature === .5 ? rounded - 1 : rounded;"
-        "return html`<div class=\"clock-weather\">${icon}<span>${degrees} "
-        "${temperature_unit || '°C'}, ${label}</span></div>`; ]]]"
+        "return html`<div class=\"clock-weather\">${icon}"
+        "<span class=\"clock-temperature\">${degrees} ${temperature_unit || '°C'}</span>"
+        "<span class=\"clock-condition\">${label}</span></div>`; ]]]"
     )
     return {
         "type": "custom:button-card", "template": "orbit_layout", "entity": WEATHER_ENTITY,
@@ -1393,15 +1446,21 @@ def clock_card():
             "card": [{"height": "auto"}, {"cursor": "pointer"}],
             "grid": [{"grid-template-areas": "'clock' 'weather'"}, {"grid-template-columns": "minmax(0, 1fr)"},
                      {"height": "auto"}],
-            "custom_fields": {"clock": [{"pointer-events": "none"}], "weather": [{"pointer-events": "none"}]},
+            "custom_fields": {
+                "clock": [{"pointer-events": "none"}],
+                "weather": [{"pointer-events": "none"}, {"height": s(29)}, {"margin-top": "14px"}],
+            },
         },
         "extra_styles": """
 #card:focus-visible { outline: 2px solid var(--o-accent); outline-offset: 4px; }
-.clock-weather { display: flex; align-items: center; gap: 8px; margin-top: 14px; text-align: left;
-  white-space: normal; color: var(--o-text); font: 500 calc(24px * var(--o-s, 1))/1.2 var(--o-font); }
+.clock-weather { display: flex; align-items: center; gap: 8px; height: 100%%; text-align: left;
+  white-space: nowrap; color: var(--o-text); font: 600 %s/1.2 var(--o-font); }
 .clock-weather svg { width: calc(26px * var(--o-s, 1)); height: calc(26px * var(--o-s, 1)); flex: none; }
-""",
-        "custom_fields": {"clock": {"card": CLOCK}, "weather": weather},
+.clock-temperature { flex: none; }
+.clock-condition { min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  color: var(--o-muted); font: 400 clamp(14px, %s, 16px)/1.2 var(--o-font); }
+""" % (font_size(24), s(16)),
+        "custom_fields": {"clock": {"card": CLOCK, "do_not_eval": True}, "weather": weather},
     }
 
 
@@ -1423,12 +1482,13 @@ SZENEN_LINKS = [
 ]
 
 FLAT_ACTION_STYLES = {
-    "card": [{"height": s(60)}, {"border-radius": s(18)}, {"padding": "0 %s" % s(10)}],
+    "card": [{"height": s(60)}, {"border-radius": s(18)}, {"padding": "0 %s" % s(7)}],
     "grid": [{"grid-template-areas": "'ic n' 'ic sub'"}, {"grid-template-columns": "%s minmax(0, 1fr)" % s(20)},
-             {"grid-template-rows": "auto auto"}, {"column-gap": s(8)}, {"row-gap": s(2)}, {"align-content": "center"}],
-    "name": [{"justify-self": "start"}, {"text-align": "left"}],
+             {"grid-template-rows": "auto auto"}, {"column-gap": s(6)}, {"row-gap": s(2)}, {"align-content": "center"}],
+    "name": [{"justify-self": "start"}, {"text-align": "left"}] + SINGLE_LINE,
     "custom_fields": {"ic": [{"width": s(20)}, {"height": s(20)}, {"justify-self": "start"}],
-                      "sub": [{"justify-self": "start"}, {"font": "400 %s/1.1 var(--o-font)" % s(11)}, {"color": "var(--o-muted)"}]},
+                      "sub": [{"justify-self": "start"}, {"font": "400 %s/1.1 var(--o-font)" % font_size(14)},
+                              {"color": "var(--o-muted)"}] + SINGLE_LINE},
 }
 
 
@@ -1460,44 +1520,65 @@ def scene_card(scene, label, icon, sub="Schlafzimmer"):
 def actions_grid():
     modus = {
         "type": "custom:button-card", "template": "orbit_action", "entity": "input_select.homi_modus",
-        "name": "[[[ const m = states['input_select.homi_modus']; return m ? 'Modus: ' + m.state : 'Modus'; ]]]",
+        "name": "Modus",
         "tap_action": {"action": "perform-action", "perform_action": "input_select.select_next",
                        "target": {"entity_id": "input_select.homi_modus"}},
-        "custom_fields": {"ic": I_MODE},
+        "custom_fields": {"ic": I_MODE, "sub": "[[[ return states['input_select.homi_modus']?.state ?? ''; ]]]"},
     }
-    # Variante B (2026-12-08): 2 x 4 flache Knöpfe, vier Schlafzimmer-Szenen dazu.
-    cards = [action_card("script.homi_gute_nacht", "Gute Nacht", I_NIGHT),
-             action_card("script.homi_alle_schlafen", "Alles aus", I_POWER),
-             action_card("script.homi_jetzt_saugen", "Saugen", I_VAC),
-             modus] + [scene_card(e, n, i) for e, n, i in SZENEN_LINKS]
-    cards += [scene_card("scene.schlafzimmer_gedimmt", "Gedimmt", I_GEDIMMT_KLEIN),
-              scene_card("scene.schlafzimmer_gedimmt", "", "")]
-    # Plätze e-h: ein Knopf je Platz, der auf dem Schlafzimmer-Tablet die Schlafzimmer-Szene und sonst
-    # die Büro-/Wohnzimmer-Variante zeigt und schaltet (button-card wertet Vorlagen auch in tap_action aus).
+    alles_aus = action_card("script.homi_alle_schlafen", "Alles aus", I_POWER)
+    saugen = action_card("script.homi_jetzt_saugen", "Saugen", I_VAC)
+    gute_nacht = action_card("script.homi_gute_nacht", "Gute Nacht", I_NIGHT)
+    szenen = [scene_card(e, n, i) for e, n, i in SZENEN_LINKS]
+    szenen += [scene_card("scene.schlafzimmer_gedimmt", "Gedimmt", I_GEDIMMT_KLEIN),
+               scene_card("scene.schlafzimmer_gedimmt", "", "")]
     buero = [(e, n, sub, i.replace("{C}", "var(--o-accent)"), "scene.turn_on") for e, n, sub, i in SZENEN_BUERO]
     buero.append((["light.wohnzimmer_wohnzimmer_1", "light.wohnzimmer_wohnzimmer_2"], "Licht aus", "Wohnzimmer", I_POWER, "light.turn_off"))
     buero += [(e, n, sub, i.replace("{C}", "var(--o-accent)"), "scene.turn_on") for e, n, sub, i in SZENEN_BUERO_2]
-    wahl = lambda a, b: "[[[ return %s ? %s : %s; ]]]" % (T2_JS, json.dumps(a, ensure_ascii=False), json.dumps(b, ensure_ascii=False))
-    for card, (e, n, sub, ic, act) in zip(cards[4:], buero):
+
+    def wahl(schlafzimmer, standard):
+        return "[[[ return %s ? %s : %s; ]]]" % (
+            T2_JS, json.dumps(schlafzimmer, ensure_ascii=False), json.dumps(standard, ensure_ascii=False),
+        )
+
+    for card, (e, n, sub, ic, act) in zip(szenen, buero):
         card["name"] = wahl(card["name"], n)
         card["custom_fields"] = {"ic": wahl(card["custom_fields"]["ic"], ic), "sub": wahl("Schlafzimmer", sub)}
         card["tap_action"] = {"action": "perform-action", "perform_action": wahl("scene.turn_on", act),
                               "target": {"entity_id": wahl(card["entity"], e)}}
-    for card in cards:
-        card["styles"] = FLAT_ACTION_STYLES
-    # Platz j auf dem Schlafzimmer-Tablet: unsichtbar und nicht antippbar (Raster bleibt gleich hoch).
-    cards[9]["styles"] = {**FLAT_ACTION_STYLES, "card": FLAT_ACTION_STYLES["card"] + [
-        {"visibility": "[[[ return %s ? 'hidden' : 'visible'; ]]]" % T2_JS}]}
-    # Flach ist zu wenig Platz für "Modus: Auto": Zustand in die zweite Zeile.
-    modus["name"] = "Modus"
-    modus["custom_fields"]["sub"] = "[[[ return states['input_select.homi_modus']?.state ?? ''; ]]]"
-    keys = "abcdefghij"
+
+    flat_styles = {**FLAT_ACTION_STYLES, "card": FLAT_ACTION_STYLES["card"] + [
+        {"min-height": "56px"}, {"box-sizing": "border-box"},
+    ]}
+    for card in (alles_aus, saugen, modus, gute_nacht, *szenen):
+        card["styles"] = flat_styles
+
+    wecker, timer = time_shortcuts()
+    arbeiten, film, gemuetlich, licht, zocken, feierabend = szenen
+    # Derselbe Knopf schaltet je nach Gerät das Licht aus oder aktiviert die Szene Nachtlicht.
+    cards = {
+        "schnell": label_card("Schnell"), "wecker": wecker, "timer": timer,
+        "alles_aus": alles_aus, "saugen": saugen, "modus": modus, "licht_aus": licht,
+        "szenen": label_card("Szenen"), "gute_nacht": gute_nacht, "arbeiten": arbeiten,
+        "film": film, "gemuetlich": gemuetlich, "nachtlicht": licht, "zocken": zocken, "feierabend": feierabend,
+    }
+    anfang = "'schnell schnell' 'wecker timer' 'alles_aus saugen'"
+    szenenzeilen = "'szenen szenen' 'gute_nacht arbeiten' 'film gemuetlich'"
+    areas = wahl(
+        f"{anfang} 'modus .' {szenenzeilen} 'nachtlicht zocken'",
+        f"{anfang} 'modus licht_aus' {szenenzeilen} 'zocken feierabend'",
+    )
     return {
         "type": "custom:button-card", "template": "orbit_layout",
         "styles": {"card": [{"height": "auto"}],
-                   "grid": [{"grid-template-areas": "'a b' 'c d' 'e f' 'g h' 'i j'"}, {"grid-template-columns": "repeat(2, minmax(0, 1fr))"},
-                            {"gap": s(10)}, {"height": "auto"}]},
-        "custom_fields": {k: {"card": c} for k, c in zip(keys, cards)},
+                   "grid": [{"grid-template-areas": areas}, {"grid-template-columns": "repeat(2, minmax(0, 1fr))"},
+                            {"gap": s(8)}, {"height": "auto"}],
+                   "custom_fields": {
+                       "szenen": [{"margin-top": s(4)}],
+                       "licht_aus": [{"display": wahl("none", "block")}],
+                       "nachtlicht": [{"display": wahl("block", "none")}],
+                       "feierabend": [{"display": wahl("none", "block")}],
+                   }},
+        "custom_fields": {key: {"card": card, "do_not_eval": True} for key, card in cards.items()},
     }
 
 
@@ -1574,6 +1655,11 @@ def service_action(entity, service, data=None):
 
 
 FULL_WIDTH_FIELD = [{"width": "100%"}, {"min-width": "0"}, {"justify-self": "stretch"}, {"align-self": "stretch"}]
+NATIVE_CARD_STYLES = [
+    {"--ha-card-background": "transparent"}, {"--card-background-color": "transparent"},
+    {"--ha-card-border-width": "0"}, {"--ha-card-box-shadow": "none"},
+    {"--primary-text-color": "var(--o-text)"}, {"--secondary-text-color": "var(--o-muted)"},
+]
 
 
 def detail_sheet(cards):
@@ -1622,7 +1708,7 @@ def detail_screen(back_name, back_path, sheet, dev=None, columns="minmax(0, 1fr)
             "card": [{"height": "auto"}, {"aspect-ratio": "1"}, {"max-width": "440px"}, {"margin": "auto"},
                      {"background": "radial-gradient(circle, var(--o-core) 0 34%, var(--o-line) 34% 34.4%, transparent 34.4% 54%, var(--o-line) 54% 54.3%, transparent 54.3%)"}],
             "grid": [{"grid-template-areas": "'mascot'"}, {"place-items": "center"}],
-            "custom_fields": {"mascot": [{"width": "clamp(104px, 51%, 224px)"}, {"overflow": "visible"}]},
+            "custom_fields": {"mascot": [{"width": "var(--o-mascot-width, clamp(104px, 51%, 224px))"}, {"overflow": "visible"}]},
         },
         "custom_fields": {"mascot": detail_mood_js(dev)},
         "extra_styles": ANIM_CSS + (RIDE_CSS if dev is not None and dev["kind"] == "vacuum" else "")
@@ -1635,12 +1721,15 @@ def detail_screen(back_name, back_path, sheet, dev=None, columns="minmax(0, 1fr)
     return {
         "type": "custom:button-card", "template": "orbit_screen",
         "styles": {
-            "card": [{"height": "auto"}, {"min-height": "calc(100dvh - var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px))"}],
-            "grid": [{"grid-template-areas": "'back sheet' 'homi sheet'"},
+            "card": [{"min-height": "calc(100dvh - var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px))"}],
+            "grid": [{"grid-template-areas": "'back back' 'homi sheet'"},
                      {"grid-template-columns": columns},
-                     {"grid-template-rows": "auto 1fr"}, {"min-height": "inherit"}, {"align-items": "start"},
-                     {"padding": "clamp(16px, 3vw, 32px)"}, {"gap": "clamp(12px, 3vw, 32px)"}],
-            "custom_fields": {"homi": [{"align-self": "center"}], "sheet": FULL_WIDTH_FIELD},
+                     {"grid-template-rows": "auto minmax(0, 1fr)"}, {"align-items": "center"},
+                     {"padding": "clamp(16px, 3vw, 32px)"}, {"gap": "clamp(12px, 2vw, 24px)"}],
+            "custom_fields": {
+                "back": [{"align-self": "start"}, {"justify-self": "start"}],
+                "sheet": [{"width": "100%"}, {"min-width": "0"}, {"--vertical-stack-card-gap": "8px"}],
+            },
         },
         "custom_fields": {
             "back": {"card": back},
@@ -1655,20 +1744,34 @@ if (typeof FontFace === 'function' && document.fonts && !Array.from(document.fon
 }
 return `
 :host { --o-font: 'Homi Space Grotesk', 'Space Grotesk', system-ui, sans-serif; --o-mono: var(--o-font); }
+/* Die verschachtelten Button-Cards bringen 100 % Höhe aus ihrer Vorlage mit. */
+#homi, #sheet { height: fit-content; }
+@container (width > 720px) {
+    #sheet { max-height: 100%; overflow-y: auto; overscroll-behavior-y: contain; border-radius: 28px; }
+}
 @container (max-width: 720px) {
+    #card { height: auto !important; }
     #container { grid-template-areas: 'back homi' 'sheet sheet' !important;
                  grid-template-columns: minmax(0, 1fr) minmax(120px, 40%) !important;
-                 grid-template-rows: auto 1fr !important; }
+                 grid-template-rows: auto 1fr !important; height: auto !important; min-height: inherit; }
     #homi { max-width: 180px; justify-self: end; width: 100%; }
+    #sheet { align-self: start; }
 }
-`; ]]]""",
+""" + tablet_portrait("""
+    #card { height: auto !important; }
+    #container { grid-template-areas: 'back' 'homi' 'sheet' !important;
+                 grid-template-columns: minmax(0, 1fr) !important;
+                 grid-template-rows: auto !important; height: auto !important; align-content: start; }
+    #homi { width: 100%; max-width: 200px; justify-self: center; --o-mascot-width: 100%; }
+    #sheet { max-width: 640px; justify-self: center; max-height: none; overflow-y: auto; }
+""") + "`; ]]]",
     }
 
 
 def label_card(text):
     return {"type": "custom:button-card", "template": "orbit_layout", "custom_fields": {"t": text},
             "styles": {"card": [{"height": "auto"}], "grid": [{"grid-template-areas": "'t'"}, {"height": "auto"}],
-                       "custom_fields": {"t": [{"justify-self": "start"}, {"font": "500 %s/1 var(--o-mono)" % s(12)},
+                       "custom_fields": {"t": [{"justify-self": "start"}, {"font": "500 %s/1 var(--o-mono)" % font_size(14)},
                                               {"letter-spacing": "2px"}, {"color": "var(--o-muted)"}]}}}
 
 
@@ -1837,10 +1940,23 @@ WEATHER_SEARCH_JS = WEATHER_PLACE_JS + """
 """
 
 
+# ha-input verwendet für Text und Feldfläche eigene Variablen.
+ORBIT_INPUT_STYLE = """
+ha-input {
+  --wa-form-control-value-color: var(--o-text);
+  --ha-color-neutral-60: var(--o-muted);
+  --ha-color-border-neutral-loud: var(--o-line);
+  --ha-color-form-background: transparent;
+  --ha-color-form-background-hover: var(--o-soft);
+  --ha-color-form-background-disabled: transparent;
+}
+"""
+
+
 def weather_search():
     search = {
         "type": "entities", "show_header_toggle": False,
-        "entities": [{"entity": WEATHER_PLACE_ENTITY, "name": "Ort suchen", "icon": "mdi:magnify"}],
+        "entities": [{"entity": WEATHER_PLACE_ENTITY, "name": "Ort eingeben", "icon": "mdi:magnify"}],
         "card_mod": {"style": {
             ".": """
 ha-card { background: var(--o-soft); border: 1px solid var(--o-line); border-radius: 18px; box-shadow: none;
@@ -1849,10 +1965,20 @@ ha-card { background: var(--o-soft); border: 1px solid var(--o-line); border-rad
 ha-card:focus-within { border-color: var(--o-accent); }
 ha-card .card-content { padding: 5px 12px; }
 """,
-            "hui-input-text-entity-row $": """
+            "hui-input-text-entity-row $": {
+                # Die Entitätszeile setzt ihren lokalisierten Platzhalter fest. Im leeren Feld
+                # übernimmt die native Beschriftung diese Rolle, beim Fokus rückt sie nach oben.
+                ".": """
 ha-input, ha-textfield { flex: 1; min-width: 0; --mdc-text-field-fill-color: transparent; }
-ha-input::part(wa-base) { background: transparent; }
-""",
+ha-input::part(wa-input)::placeholder { opacity: 0; }
+""" + ORBIT_INPUT_STYLE,
+                "ha-input $": {"wa-input $": """
+:host(:not(:focus-within)) [part~="label"]:has(+ [part~="base"] > input:placeholder-shown) {
+  padding-top: var(--ha-space-5) !important;
+  font-size: var(--ha-font-size-m) !important;
+}
+"""},
+            },
         }},
     }
     return {
@@ -1861,7 +1987,8 @@ ha-input::part(wa-base) { background: transparent; }
             "card": [{"height": "auto"}],
             "grid": [{"display": "flex"}, {"flex-wrap": "wrap"}, {"align-items": "center"}, {"gap": "8px"}],
             "custom_fields": {
-                "search": [{"flex": "1 1 190px"}, {"min-width": "0"}, {"pointer-events": "auto"}],
+                "search": [{"flex": "1 1 190px"}, {"min-width": "0"}, {"min-height": "60px"},
+                           {"pointer-events": "auto"}] + NATIVE_CARD_STYLES,
                 "chips": [{"flex": "0 1 auto"}, {"min-width": "0"}, {"pointer-events": "auto"}],
             },
         },
@@ -2078,7 +2205,7 @@ def current_weather():
 .weather-days li + li { border-top: 1px solid var(--o-line); }
 .weather-days li > span:nth-child(n+3) { text-align: right; white-space: nowrap; }
 .weather-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.weather-source { margin: 10px 0 0; font: 400 12px/1.4 var(--o-font); }
+.weather-source { margin: 10px 0 0; font: 400 14px/1.4 var(--o-font); }
 .weather-source a { color: var(--o-muted); pointer-events: auto; }
 """,
     }
@@ -2090,10 +2217,9 @@ def forecast_section(label, forecast_type):
         "show_current": False, "show_forecast": True, "tap_action": {"action": "none"},
     }
     section = stack([label_card(label), forecast], gap=6)
-    section["styles"]["custom_fields"] = {"c1": FULL_WIDTH_FIELD + [
-        {"--ha-card-background": "var(--o-soft)"}, {"--ha-card-border-width": "0px"},
-        {"--ha-card-border-radius": "18px"}, {"--ha-card-box-shadow": "none"},
-        {"--primary-text-color": "var(--o-text)"}, {"--secondary-text-color": "var(--o-muted)"},
+    section["styles"]["custom_fields"] = {"c1": FULL_WIDTH_FIELD + NATIVE_CARD_STYLES + [
+        {"min-height": "96px"}, {"background": "var(--o-soft)"}, {"border-radius": "18px"},
+        {"--ha-card-border-radius": "18px"},
         {"font-family": "var(--o-font)"},
     ]}
     return section
@@ -2455,11 +2581,54 @@ def device_switch(dev, *, label_prefix=""):
     }
 
 
+SLIDER_DISPLAY = {
+    "light-brightness": ("mdi:brightness-6", "brightness", 100 / 255, "%"),
+    "light-color-temp": ("mdi:thermometer", "color_temp_kelvin", 1, "K"),
+    "media-player-volume-slider": ("mdi:volume-high", "volume_level", 100, "%"),
+    "fan-speed": ("mdi:fan", "percentage", 1, "%"),
+    "target-humidity": ("mdi:water-percent", "humidity", 1, "%"),
+}
+
+
+def slider_heading(entity, name, feature):
+    icon, attribute, scale, unit = SLIDER_DISPLAY[feature]
+    label = "[[[ " + DEVICE_OFFLINE_JS + """
+if (offline) return '';
+if (['off', 'standby'].includes(entity.state)) return 'aus';
+const value = entity.attributes?.[%s];
+return Number.isFinite(value) ? Math.round(value * %s) + %s : '';
+]]]""" % (json.dumps(attribute), scale, json.dumps(" " + unit))
+    return {
+        "type": "custom:button-card", "template": "orbit_layout", "entity": entity,
+        "name": name, "icon": icon, "label": label, "show_name": True, "show_icon": True, "show_label": True,
+        "styles": {
+            "card": [{"height": "auto"}, {"color": "var(--o-text)"}],
+            "grid": [{"grid-template-areas": "'i n l'"}, {"grid-template-columns": "20px minmax(0, 1fr) max-content"},
+                     {"grid-template-rows": "auto"}, {"column-gap": "8px"}, {"height": "auto"}],
+            "img_cell": [{"width": "20px"}, {"height": "20px"}, {"align-self": "center"}],
+            "icon": [{"width": "20px"}, {"color": "var(--o-accent)"}],
+            "name": [{"justify-self": "start"}, {"align-self": "center"}, {"text-align": "left"},
+                     {"white-space": "normal"}, {"overflow-wrap": "anywhere"}, {"font": "600 15px/1.2 var(--o-font)"}],
+            "label": [{"justify-self": "end"}, {"align-self": "center"}, {"font": "500 14px/1.2 var(--o-font)"},
+                      {"color": "var(--o-muted)"}, {"font-variant-numeric": "tabular-nums"}],
+        },
+    }
+
+
 def device_tile(entity, name, feature):
-    height = 32 if feature == "light-color-temp" else 56
+    height = 48 if feature == "light-color-temp" else 56
     slider = {"type": feature}
     if feature == "media-player-volume-slider":
         slider["show_mute_button"] = False
+    # Farbtemperatur behält den nativen Verlauf der Spur.
+    track_style = ":host ha-control-slider { --control-slider-inset-shadow: inset 0 0 0 1px var(--o-line); }"
+    if feature != "light-color-temp":
+        track_style += """
+        :host ha-control-slider {
+          --control-slider-background: var(--o-soft);
+          --control-slider-background-opacity: 1;
+        }
+        """
     tile = {
         "type": "tile", "entity": entity, "name": name, "hide_state": True, "color": "var(--o-accent)",
         "show_entity_picture": False, "features_position": "bottom",
@@ -2479,17 +2648,26 @@ def device_tile(entity, name, feature):
               --clear-background-color: var(--o-bg);
               font-family: var(--o-font);
             }
+            /* Die Slots liegen im Tile-Shadow-Root und lassen sich ohne weiteren Einstieg ausblenden. */
+            ha-tile-container { --row-height: 0px; }
+            ha-tile-container > ha-tile-icon[slot="icon"],
+            ha-tile-container > ha-tile-info[slot="info"] { display: none !important; }
             ha-card hui-card-features {
               padding: 0;
               --feature-color: var(--o-accent);
               --feature-height: %dpx;
             }
             """ % height,
-            "ha-tile-container $": ".row { display: none; }",
+            "ha-tile-container $": ".row > .content { display: none !important; }",
+            "hui-card-features $": {"hui-card-feature $": {f"hui-{feature}-card-feature $": track_style}},
         }},
     }
     # Der native Stack erzeugt den hui-card-Container für card-mod.
-    return {"type": "vertical-stack", "cards": [tile]}
+    slider_stack = {"type": "vertical-stack", "cards": [tile]}
+    control = stack([slider_heading(entity, name, feature), slider_stack], gap=8)
+    control["custom_fields"]["c0"]["do_not_eval"] = True
+    control["styles"]["custom_fields"] = {"c1": FULL_WIDTH_FIELD + NATIVE_CARD_STYLES + [{"min-height": f"{height}px"}]}
+    return control
 
 
 def device_button(entity, name, icon, service, *, primary=False):
@@ -2508,12 +2686,12 @@ def device_button(entity, name, icon, service, *, primary=False):
     }
 
 
-def device_control_row(fields, *, entity=None, compact=False):
+def device_control_row(fields, *, entity=None, compact=False, gap=8):
     """Die Felder sind eine Karten-Gruppe oder ein JS-Template für eine dynamische Gruppe."""
     row = {
         "type": "custom:button-card", "template": "orbit_layout", "custom_fields": fields,
         "styles": {"card": [{"height": "auto"}],
-                   "grid": [{"display": "flex"}, {"flex-wrap": "wrap"}, {"gap": "8px"}, {"height": "auto"}]},
+                   "grid": [{"display": "flex"}, {"flex-wrap": "wrap"}, {"gap": "%dpx" % gap}, {"height": "auto"}]},
         "extra_styles": LAYOUT_STYLES + (
             "#container > div { flex: %s; max-width: 100%%; }\n" % ("0 0 auto" if compact else "1 1 88px")
             + "#container > #heading { flex: 0 0 100%; text-align: left; color: var(--o-muted); font: 500 14px/1.3 var(--o-font); }"
@@ -2618,7 +2796,7 @@ return fields;
     return {
         "type": "custom:button-card", "entity": entity, "template": "orbit_layout", "custom_fields": fields,
         "styles": {"card": [{"height": "auto"}], "grid": [{"height": "auto"}, {"display": "flex"},
-                   {"flex-direction": "column"}, {"gap": "12px"}],
+                   {"flex-direction": "column"}, {"gap": "16px"}],
                    "custom_fields": {key: FULL_WIDTH_FIELD for key in ("brightness", "temperature", "colors")}},
     }
 
@@ -2747,7 +2925,7 @@ def printer_job(dev):
         "extra_styles": LAYOUT_STYLES + """
 .print-job { display: grid; gap: 12px; text-align: left; color: var(--o-text); font: 500 15px/1.3 var(--o-font); }
 .print-task { display: grid; gap: 2px; overflow-wrap: anywhere; }
-.print-task span, .print-job dt { color: var(--o-muted); font-size: 13px; }
+.print-task span, .print-job dt { color: var(--o-muted); font-size: 14px; }
 .print-task strong { font-weight: 600; }
 .print-track { display: grid; place-items: center; position: relative; overflow: hidden; isolation: isolate;
     min-height: 36px; border-radius: 999px; background: var(--o-soft); border: 1px solid var(--o-line); }
@@ -2828,9 +3006,9 @@ def air_panel(dev):
 .air dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
 @container (max-width: 420px) { .air dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .air dl div { min-width: 0; padding: 7px 10px; border-radius: 14px; background: var(--o-soft); }
-.air dt { color: var(--o-muted); font-size: 13px; }
+.air dt { color: var(--o-muted); font-size: 14px; }
 .air dd { margin: 2px 0 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
-.air dd small { display: block; font-size: 12px; font-weight: 500; color: var(--o-muted); }
+.air dd small { display: block; font-size: 14px; font-weight: 500; color: var(--o-muted); }
 .air .hints { display: flex; flex-wrap: wrap; gap: 8px; }
 .air .hints:empty { display: none; }
 .air .hint { flex: 1 1 auto; display: flex; align-items: center; justify-content: flex-start; text-align: left; gap: 8px; margin: 0; padding: 6px 12px; font-size: 14px; border-radius: 14px;
@@ -2841,10 +3019,10 @@ def air_panel(dev):
     }
 
 
-def half_row(cards):
+def half_row(cards, *, gap=8):
     """Karten zweispaltig nebeneinander."""
-    row = device_control_row({"c%d" % i: {"card": card, "do_not_eval": True} for i, card in enumerate(cards)})
-    row["extra_styles"] = row["extra_styles"].replace("flex: 1 1 88px", "flex: 1 1 calc(50% - 8px)")
+    row = device_control_row({"c%d" % i: {"card": card, "do_not_eval": True} for i, card in enumerate(cards)}, gap=gap)
+    row["extra_styles"] = row["extra_styles"].replace("flex: 1 1 88px", "flex: 1 1 calc(50%% - %dpx)" % gap)
     return row
 
 
@@ -2891,7 +3069,7 @@ def device_panel(room, dev):
                     oscillate]
         cards.extend([
             air_panel(dev),
-            half_row([device_tile(entity, "Stärke", "fan-speed"), device_tile(humidifier, "Ziel-Luftfeuchte", "target-humidity")]),
+            half_row([device_tile(entity, "Stärke", "fan-speed"), device_tile(humidifier, "Ziel-Luftfeuchte", "target-humidity")], gap=16),
             half_row(switches),
             device_chips(entity, "Modus", "preset_modes", "preset_mode", "fan.set_preset_mode",
                          {"auto": "Automatisch", "manual": "Manuell"}),
@@ -3154,6 +3332,7 @@ const timerEntity = '""" + TABLET_TIMER + """';
 const timer = states[timerEntity];
 const available = ['idle', 'active', 'paused'].includes(timer?.state);
 const canCancel = ['active', 'paused'].includes(timer?.state);
+const presetDuration = String(timer?.attributes?.duration ?? '').split(':').reduce((total, part) => total * 60 + Number(part), 0);
 let seconds = NaN;
 if (timer?.state === 'active') {
     const end = Date.parse(timer.attributes?.finishes_at);
@@ -3184,6 +3363,7 @@ return html`<div class="homi-time-controls" @touchstart=${stopOuterAction} @touc
     </div>
     <div class="homi-time-grid presets" role="group" aria-label="Timer-Schnellwahl">
         ${[1, 3, 5, 10, 15, 30].map((minutes) => html`<button type="button" ?disabled=${!available}
+            ?data-current=${canCancel && presetDuration === minutes * 60}
             @click=${(event) => startTimer(event, minutes)}>${minutes} min</button>`)}
     </div>
     <button type="button" ?disabled=${!canCancel} @click=${cancelTimer}>Abbrechen</button></div>`;
@@ -3192,8 +3372,8 @@ return html`<div class="homi-time-controls" @touchstart=${stopOuterAction} @touc
 TIME_CONTROLS_CSS = """
 .homi-time-controls { display: grid; gap: 14px; }
 .homi-time-readout { text-align: center; padding: 2px 0 6px; }
-.homi-time-value { font: 600 clamp(54px, 12vw, 82px)/1 var(--o-font); font-variant-numeric: tabular-nums; }
-.homi-time-readout p { margin: 6px 0 0; color: var(--o-accent); font: 500 16px/1.3 var(--o-font); }
+.homi-time-value { color: var(--o-text); font: 600 clamp(54px, 12vw, 82px)/1 var(--o-font); font-variant-numeric: tabular-nums; }
+.homi-time-readout p { margin: 6px 0 0; color: var(--o-accent); font: 700 20px/1.3 var(--o-font); }
 .homi-time-readout > span, .homi-time-group > span {
     display: block; color: var(--o-muted); font: 500 14px/1.3 var(--o-font);
 }
@@ -3204,13 +3384,15 @@ TIME_CONTROLS_CSS = """
 .homi-time-grid.presets { grid-template-columns: repeat(3, minmax(64px, 1fr)); }
 #controls button {
     min-width: 64px; min-height: 64px; width: 100%; box-sizing: border-box; padding: 6px;
-    border: 1px solid var(--o-line); border-radius: 16px; background: var(--o-glass); color: var(--o-text);
-    font: 600 18px/1.2 var(--o-font); cursor: pointer; touch-action: manipulation;
+    border: 1px solid var(--o-line); border-radius: 999px; background: var(--o-soft); color: var(--o-text);
+    font: 700 19px/1.2 var(--o-font); cursor: pointer; touch-action: manipulation;
 }
-#controls button[aria-pressed='true'] { background: var(--o-accent); border-color: var(--o-accent); color: var(--o-bg); }
+#controls button:is([aria-pressed='true'], [data-current], :active):not(:disabled) {
+    background: var(--o-accent); border-color: var(--o-accent); color: var(--o-badge);
+}
 #controls button:active:not(:disabled) { box-shadow: inset 0 0 0 2px currentColor; }
 #controls button:focus-visible { outline: 2px solid var(--o-accent); outline-offset: 2px; }
-#controls button:disabled { opacity: 0.55; cursor: default; }
+#controls button:disabled { color: var(--o-muted); cursor: default; }
 @container (max-width: 350px) {
     .homi-time-grid.minutes { grid-template-columns: repeat(2, minmax(64px, 1fr)); }
 }
@@ -3229,7 +3411,7 @@ ALARM_WHEEL_CSS = """
     height: calc(3 * var(--row-height)); padding-block: var(--row-height);
     overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-type: y mandatory;
     scrollbar-width: none; touch-action: pan-y; user-select: none;
-    border-radius: 16px; background: var(--o-bg);
+    border-radius: 16px; background: var(--o-soft); box-shadow: inset 0 0 0 1px var(--o-line);
 }
 .homi-alarm-wheel::-webkit-scrollbar { display: none; }
 .homi-alarm-wheel:focus-visible { outline: 2px solid var(--o-accent); outline-offset: 2px; }
@@ -3238,8 +3420,7 @@ ALARM_WHEEL_CSS = """
     color: var(--o-muted); font: 600 26px/1 var(--o-font); font-variant-numeric: tabular-nums; cursor: pointer;
 }
 .homi-alarm-wheel > .selected {
-    border-radius: 12px; background: var(--o-glass); box-shadow: inset 0 0 0 1px var(--o-accent);
-    color: var(--o-accent); font-size: 32px;
+    border-radius: 999px; background: var(--o-accent); color: var(--o-badge); font-size: 32px;
 }
 """
 
@@ -3266,34 +3447,28 @@ def time_shortcuts():
             "type": "custom:button-card", "template": "orbit_action", "name": label, "disable_kbd": False,
             "tap_action": navigate(path),
             "custom_fields": {"ic": '<ha-icon icon="%s" aria-hidden="true"></ha-icon>' % icon},
-            "styles": {"card": [{"height": "64px"}, {"min-width": "64px"}, {"padding": "4px"}, {"pointer-events": "auto"}],
-                       "name": [{"font": "600 13px/1.15 var(--o-font)"}, {"white-space": "normal"}]},
+            "styles": {"card": [{"height": "auto"}, {"min-height": "64px"}, {"min-width": "64px"}, {"padding": "4px"},
+                                {"pointer-events": "auto"}],
+                       "grid": [{"row-gap": "4px"}],
+                       "name": [{"font": "600 %s/1.15 var(--o-font)" % font_size(16)}, {"white-space": "normal"},
+                                {"overflow-wrap": "anywhere"}]},
             "extra_styles": "#ic { color: var(--o-accent); --mdc-icon-size: 22px; }"
                             "#card:focus-visible { outline: 2px solid var(--o-accent); outline-offset: 2px; }",
         }
 
     alarm = shortcut("wecker", alarm_label, "mdi:alarm")
     alarm["triggers_update"] = [WECKZEIT, WECKER_AKTIV]
-    return half_row([alarm, shortcut("timer", "Timer", "mdi:timer-outline")])
+    return alarm, shortcut("timer", "Timer", "mdi:timer-outline")
 
 
 def time_view(name, path, icon, controls):
     heading = detail_head(name, "", '<ha-icon icon="%s" aria-hidden="true"></ha-icon>' % icon)
     heading["extra_styles"] += ".detail-head p:empty { display: none; }"
-    back = {"type": "custom:button-card", "template": "orbit_back", "name": "Übersicht", "disable_kbd": False,
-            "tap_action": navigate("homi"),
-            "styles": {"card": [{"height": "64px"}, {"min-width": "64px"}, {"pointer-events": "auto"}]}}
-    screen_card = stack([back, detail_sheet([heading, controls])], gap=12)
-    screen_card["custom_fields"]["c1"]["do_not_eval"] = True
-    screen_card["styles"]["card"] += [{"background": "var(--o-bg)"}, {"min-height": "100dvh"}]
-    screen_card["styles"]["grid"] += [{"width": "min(100%, 552px)"}, {"margin": "0 auto"},
-                                     {"padding": "clamp(12px, 3vw, 16px)"}, {"align-content": "start"}]
-    screen_card["styles"]["custom_fields"] = {"c0": [{"justify-self": "start"}], "c1": FULL_WIDTH_FIELD}
-    screen_card["extra_styles"] = LAYOUT_STYLES + """
-:host { container-type: inline-size; --o-bg: #0f2a33; --o-glass: rgba(255,255,255,0.05);
-    --o-line: rgba(120,200,210,0.22); --o-text: #e8f6f8; --o-muted: #9eb4bd; --o-accent: #5cc6cd;
-    --o-soft: rgba(92,198,205,0.10); --o-font: 'Homi Space Grotesk', 'Space Grotesk', system-ui, sans-serif; }
-"""
+    sheet = detail_sheet([heading, controls])
+    screen_card = detail_screen("Übersicht", "homi", sheet)
+    back = screen_card["custom_fields"]["back"]["card"]
+    back["disable_kbd"] = False
+    back["styles"] = {"card": [{"height": "64px"}, {"min-width": "64px"}, {"pointer-events": "auto"}]}
     return {"title": name, "path": path, "type": "panel", "subview": True,
             "back_path": "%s/homi" % BASE, "cards": [screen_card]}
 
@@ -3309,9 +3484,7 @@ def overview_view():
     all_ents = [e for sl in slots for e in sl if e not in PRINTER_ENTITIES]
     watch = watched_entities(d for r in ROOMS for d in r["devices"])
     orbit = orbit_card(nodes, slots, mood_center_js(all_ents, watch, printer_ents=PRINTER_ENTITIES))
-    left = column(clock_card(), time_shortcuts(), actions_grid())
-    left["custom_fields"]["top"]["do_not_eval"] = True
-    left["custom_fields"]["mid"]["do_not_eval"] = True
+    left = actions_grid()
     items = [{"e": d["e"], "n": {"Alle": "Alle Lampen", "Mitte": "Lampe Mitte"}.get(d["name"], d["name"]), "r": r["name"]}
              for r in ROOMS for d in r["devices"] if d["kind"] != "scene" and not d.get("safe")]
     active = {"type": "custom:button-card", "template": "orbit_active", "variables": {"items": items}}
@@ -3322,7 +3495,15 @@ def overview_view():
     right = column(stack([label_card("Favoriten")] + [fav_card(f) for f in FAVORITES] + [active]), None,
                    unten_rechts)
     screen_card = screen(left, orbit, right)
+    screen_card["custom_fields"] = {"clock": {"card": clock_card(), "do_not_eval": True}, **screen_card["custom_fields"]}
     screen_card["custom_fields"]["left"]["do_not_eval"] = True
+    screen_card["variables"] = {"handy": "'orbit' 'clock' 'left' 'right'"}
+    # Die beiden freien Zeilen halten Uhr und Schnellknöpfe gemeinsam vertikal zentriert.
+    screen_card["styles"] = {
+        "grid": [{"grid-template-areas": "'. orbit right' 'clock orbit right' 'left orbit right' '. orbit right'"},
+                 {"grid-template-rows": "minmax(0, 1fr) auto auto minmax(0, 1fr)"}, {"row-gap": "0"}],
+        "custom_fields": {"clock": [{"align-self": "start"}], "left": [{"align-self": "stretch"}, {"margin-top": s(14)}]},
+    }
     return {"title": "Homi", "path": "homi", "type": "panel", "cards": [screen_card]}
 
 
@@ -3330,9 +3511,6 @@ def room_view(room):
     devs = room["devices"]
     nodes = [node_card(d, top=(i == 0)) for i, d in enumerate(devs)]
     slots = [[d["e"]] if d["kind"] != "scene" else [] for d in devs]
-    while len(nodes) < room.get("min_nodes", 4):
-        nodes.append(empty_node(top=(len(nodes) == 0)))
-        slots.append([])
     ents = [d["e"] for d in devs if d["kind"] != "scene"]
     center = mood_center_js(ents, watched_entities(devs), room_key=room["key"])
     orbit = orbit_card(nodes, slots, center, gear_devices=devs, center_width="min(%s, 24%%)" % s(106))
@@ -3342,22 +3520,16 @@ def room_view(room):
     left = column(stack([{"type": "custom:button-card", "template": "orbit_back"}, head], gap=18), None, None)
     lamps = [d["e"] for d in devs if d["kind"] == "light" and not d.get("safe") and d["e"] in toggles]
     off = {"type": "custom:button-card", "template": "orbit_roomoff",
-           "tap_action": {"action": "perform-action", "perform_action": "homeassistant.turn_off", "target": {"entity_id": toggles}}}
-    if lamps:
-        # Ist alles aus, wird der Knopf zu "Raum an" und schaltet die Lampen des Raums wieder ein.
-        any_on = "const anyOn = %s.some(id => ['on','playing','buffering'].includes((states[id]||{}).state));" % json.dumps(toggles)
-        off["triggers_update"] = toggles
-        off["name"] = "[[[ " + any_on + " return anyOn ? 'Raum aus' : 'Raum an'; ]]]"
-        off["tap_action"] = {
-            "action": "perform-action",
-            "perform_action": "[[[ " + any_on + " return anyOn ? 'homeassistant.turn_off' : 'homeassistant.turn_on'; ]]]",
-            "target": {"entity_id": "[[[ " + any_on + " return anyOn ? %s : %s; ]]]" % (
-                json.dumps(", ".join(toggles)), json.dumps(", ".join(lamps)))},
-        }
+           "triggers_update": toggles, "variables": {"toggles": toggles, "lamps": lamps}}
     bubble = {"type": "custom:button-card", "template": "orbit_bubble", "variables": {"ents": ents}}
-    right = column(stack([bubble, off] if toggles else [bubble], gap=12), None, None)
+    room_controls = stack([bubble, off] if toggles else [bubble], gap=12)
+    room_controls["styles"]["custom_fields"] = {key: FULL_WIDTH_FIELD for key in room_controls["custom_fields"]}
+    right = column(room_controls, None, None)
+    right["styles"] = {"custom_fields": {"top": FULL_WIDTH_FIELD}}
+    screen_card = screen(left, orbit, right)
+    screen_card["variables"] = {"handy": "'left' 'orbit' 'right'", "portrait": "'left' 'orbit' 'right'"}
     return {"title": room["name"], "path": room["key"], "type": "panel", "subview": True,
-            "back_path": "%s/homi" % BASE, "cards": [dict(screen(left, orbit, right), variables={"handy": "'left' 'orbit' 'right'"})]}
+            "back_path": "%s/homi" % BASE, "cards": [screen_card]}
 
 
 def device_view(room, dev):
@@ -3370,16 +3542,14 @@ def weather_view():
     heading = detail_head("Wetter", "", '<ha-icon icon="mdi:weather-partly-cloudy" aria-hidden="true"></ha-icon>')
     heading["extra_styles"] += ".detail-head p:empty { display: none; }"
     sheet = detail_sheet([heading, weather_search(), current_weather()])
-    # Eine Seite ohne Scrollen auf den Tablets (2026-12-09): Homi-Spalte schmal, Blatt breit, darin zwei Spalten.
+    # Homi-Spalte schmal, Blatt breit für zwei Wetterspalten.
     sheet["styles"]["grid"] = [g for g in sheet["styles"]["grid"] if "row-gap" not in g] + [{"row-gap": "10px"}]
     sheet["styles"]["card"] = [c for c in sheet["styles"]["card"] if "padding" not in c] + [{"padding": "clamp(14px, 2vw, 20px)"}]
     screen_card = detail_screen("Übersicht", "homi", sheet, columns="minmax(0, 0.62fr) minmax(0, 1.5fr)")
-    screen_card["styles"]["grid"] = [g for g in screen_card["styles"]["grid"] if "padding" not in g and "gap" not in g] + [
-        {"padding": "clamp(14px, 2vw, 22px)"}, {"gap": "clamp(12px, 2vw, 22px)"}]
     mascot = screen_card["custom_fields"]["homi"]["card"]
     mascot["entity"] = WEATHER_PLACE_ENTITY
     mascot["triggers_update"] = [WEATHER_ENTITY] + VOICE_WATCH
-    mascot["styles"]["custom_fields"]["mascot"] = [{"width": "48%"}]
+    mascot["styles"]["custom_fields"]["mascot"] = [{"width": "var(--o-mascot-width, 48%)"}]
     mascot["custom_fields"]["mascot"] = ("[[[ " + SELECTED_WEATHER_JS + WEATHER_SCENE_JS
                                           + "return renderWeatherScene(condition, temperatureC); ]]]")
     mascot["extra_styles"] += WEATHER_SCENE_CSS
@@ -3492,16 +3662,21 @@ FACE_CSS = MUETZE_FACE_CSS + """
 @keyframes t-schnarch { 0%, 100% { transform: scale(.7); } 50% { transform: scale(1.05); } }
 @keyframes t-zett { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -12px) scale(1.2); } }
 @keyframes t-glow { from { opacity: .7; } to { opacity: 1; } }
-.tface-info { position: absolute; left: 3.5%; top: 13%; color: var(--t-ink); text-align: left; }
-.tface-clock { font: 700 clamp(28px, 6vh, 60px)/1 var(--o-font); letter-spacing: -.02em; opacity: .8; }
-.tface-date { margin-top: .6vh; opacity: .7; font: 500 clamp(15px, 2.6vh, 26px)/1.2 var(--o-font); }
-.tface-weather { margin-top: .4vh; opacity: .85; font: 600 clamp(16px, 3vh, 30px)/1.2 var(--o-font); }
+.tface-info { position: absolute; left: 3.5%; top: 13%; text-align: left; }
+.tface-clock { color: #fff; font: 700 clamp(28px, 6vh, 60px)/1 var(--o-font); letter-spacing: -.02em; }
+.tface-date, .tface-weather { color: rgba(255, 255, 255, .88); }
+.tface-date { margin-top: .6vh; font: 500 clamp(15px, 2.6vh, 26px)/1.2 var(--o-font); }
+.tface-weather { margin-top: .4vh; font: 600 clamp(16px, 3vh, 30px)/1.2 var(--o-font); }
+.tface-wrap.nacht .tface-clock { color: rgba(255, 255, 255, .64); }
+.tface-wrap.nacht :is(.tface-date, .tface-weather) { color: rgba(255, 255, 255, .58); }
 .tface-problem { position: absolute; left: 50%; bottom: 21%; transform: translateX(-50%); max-width: 88%;
   padding: .7em 1.2em; border-radius: 999px; background: rgba(4, 18, 26, .82); color: #ffd28a; text-align: center;
   font: 600 clamp(15px, 2.6vh, 26px)/1.25 var(--o-font); }
 .tface-problem[hidden], .tface-care[hidden] { display: none; }
-.tface-care { position: absolute; left: 0; right: 0; bottom: 12.5%; text-align: center; color: var(--t-ink); opacity: .6;
-  font: 500 clamp(14px, 2.3vh, 22px)/1.2 var(--o-font); }
+.tface-care, .tface-jubel { padding: .55em 1.2em; border-radius: 999px; background: rgba(4, 18, 26, .82); color: #ffe9a8; }
+.tface-care { position: absolute; left: 50%; bottom: max(16px, 6%); transform: translateX(-50%);
+  box-sizing: border-box; width: max-content; max-width: 90%; text-align: center; white-space: normal; overflow-wrap: anywhere;
+  font: 600 clamp(16px, 2.6vh, 26px)/1.25 var(--o-font); }
 .tface.sorge .smile { opacity: 0; } .tface.sorge .flat { opacity: 1; }
 .tface.sorge .glint, .tface.sorge .glint2 { animation: none; transform: translate(0, 1.5px); }
 /* Aufwachen (Wecker, 6 s): z verblassen, gähnen + strecken, Augen gehen blinzelnd auf, Zipfelmütze fliegt weg, dann fröhlich. */
@@ -3643,8 +3818,8 @@ FACE_CSS += """
 .tface.jubel .cheek { animation: t-glow .6s ease-in-out infinite alternate; }
 .tface.jubel .konfetti { opacity: 1; }
 .tface.jubel .konfetti rect { animation: t-ju-konfetti 2.7s cubic-bezier(.3, .1, .7, .6) var(--d, 0s) both; }
-.tface-wrap.jubel .tface-jubel { display: block; position: absolute; left: 50%; bottom: 21%; padding: .55em 1.2em; border-radius: 999px;
-  background: rgba(4, 18, 26, .82); color: #ffe9a8; white-space: nowrap; font: 600 clamp(15px, 2.6vh, 26px)/1.25 var(--o-font);
+.tface-wrap.jubel .tface-jubel { display: block; position: absolute; left: 50%; bottom: 21%;
+  white-space: nowrap; font: 600 clamp(15px, 2.6vh, 26px)/1.25 var(--o-font);
   animation: t-ju-pille 5s ease-out both; }
 @keyframes t-ju-sprung { 0% { transform: none; } 5% { transform: translateY(1.5%) scale(1.03, .95); } 12% { transform: translateY(-8%) scale(.98, 1.05); }
   19% { transform: translateY(1%) scale(1.03, .96); } 26% { transform: translateY(-6%) scale(.99, 1.03); } 33% { transform: translateY(1%) scale(1.02, .97); }
@@ -3780,10 +3955,10 @@ FACE_JS = (
     "const hints = " + json.dumps(FACE_HINTS, ensure_ascii=False) + ";"
     "const offline = Object.entries(watch).filter(([id]) => !states[id] || ['unavailable', 'offline'].includes(states[id].state))"
     ".map(([, name]) => name + ' offline');"
-    # Störungen (offline): besorgter Blick + auffälliger Hinweis. Pflege (Dyson): nur ruhige Zeile, nachts aus.
+    # Störungen (offline): besorgter Blick + auffälliger Hinweis. Pflege (Dyson): ruhiges Schild, nachts aus.
     "const shorten = (list) => list.length > 3 ? list.slice(0, 3).join(' · ') + ' · +' + (list.length - 3) : list.join(' · ');"
     "const problem = shorten(offline);"
-    "const care = night ? '' : shorten(Object.entries(hints).filter(([id]) => states[id]?.state === 'on').map(([, text]) => text));"
+    "const care = night ? '' : Object.entries(hints).filter(([id]) => states[id]?.state === 'on').map(([, text]) => text).join(' · ');"
     "const moodCalm = mood === 'ruhe' && problem ? 'sorge' : mood;"
     "const [geste, gesteDauer] = [['g-zwinkern', 1.8], ['g-umschauen', 3.6], ['g-gaehnen', 3.6], ['', 0], ['', 0]]"
     "[(Math.imul(Math.floor(Date.now() / 40000), 2654435761) >>> 0) % 5];"
@@ -3829,9 +4004,53 @@ def einkauf_view():
     heading = detail_head("Einkaufsliste", "Per Sprache: „Setz Milch auf die Einkaufsliste“, „Was steht drauf?“, „Hak Milch ab“.",
                           '<ha-icon icon="mdi:cart-outline" aria-hidden="true"></ha-icon>')
     liste = {"type": "todo-list", "entity": EINKAUF, "hide_create": False,
-             "card_mod": {"style": "ha-card { background: transparent; box-shadow: none; border: 0; }"}}
+             "card_mod": {"style": """
+:host { display: block; height: 100%; }
+ha-card {
+  display: flex;
+  flex-direction: column;
+  text-align: start;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  --primary-text-color: var(--o-text);
+  --secondary-text-color: var(--o-muted);
+  --divider-color: var(--o-line);
+  --ha-checkbox-border-color: var(--o-accent);
+  --ha-checkbox-background-color: transparent;
+  --ha-checkbox-background-color-hover: var(--o-soft);
+  --ha-checkbox-checked-background-color: var(--o-accent);
+  --ha-checkbox-checked-background-color-hover: var(--o-accent);
+  --ha-checkbox-checked-icon-color: var(--o-badge);
+}
+ha-card .addRow { padding: 0 0 8px; flex: none; }
+ha-sortable { display: block; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+ha-input, ha-list-item-option { --primary-color: var(--o-accent); }
+ha-list-item-option { --disabled-text-color: var(--o-muted); }
+.editRow {
+  --ha-row-item-min-height: 52px;
+  --ha-row-item-gap: 8px;
+  --ha-row-item-padding-inline: 8px;
+  font-size: 18px;
+}
+.completed .summary { color: var(--o-muted); text-decoration: line-through; }
+.header ha-icon-button[slot="trigger"] { color: var(--o-text); }
+.handle { color: var(--o-muted); }
+.addRow .addButton {
+  --ha-icon-button-size: 48px;
+  color: var(--o-accent);
+  --ha-color-on-disabled-quiet: var(--o-muted);
+}
+""" + ORBIT_INPUT_STYLE + """
+.addRow ha-input { min-width: 0; --ha-color-form-background: var(--o-soft); }
+.addRow ha-input::part(wa-base) { min-height: 52px; border-radius: 16px; }
+"""}}
     sheet = detail_sheet([heading, liste])
+    sheet["styles"]["card"] += [{"height": "100%"}, {"box-sizing": "border-box"}]
+    sheet["styles"]["grid"] += [{"grid-template-rows": "auto minmax(0, 1fr)"}, {"height": "100%"}]
+    sheet["styles"]["custom_fields"]["c1"] = FULL_WIDTH_FIELD + NATIVE_CARD_STYLES
     screen_card = detail_screen("Übersicht", "homi", sheet)
+    screen_card["styles"]["custom_fields"]["sheet"].append({"height": "70dvh"})
     return {"title": "Einkaufsliste", "path": "einkauf", "type": "panel", "subview": True,
             "back_path": "%s/homi" % BASE, "cards": [screen_card]}
 

@@ -1,0 +1,1390 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Optik-Vorschläge für das Homi-Dashboard</title>
+  <style>
+    :root {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      color: #142e39;
+      background: #f5f8f9;
+      --page-line: #ccdadd;
+      --page-muted: #4e6670;
+      --page-accent: #086c75;
+      --page-soft: #e4eff0;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body, h1, h2, h3, h4, p, figure, ul { margin: 0; }
+    a { color: inherit; }
+    :where(a, [tabindex]):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+    .page-width {
+      width: min(1640px, 100% - 2 * clamp(16px, 3.5vw, 56px));
+      margin-inline: auto;
+    }
+
+    .page-header {
+      position: sticky;
+      z-index: 2;
+      top: 0;
+      background: #f5f8f9;
+      border-bottom: 1px solid var(--page-line);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-block: 16px;
+    }
+
+    .product-name { color: var(--page-accent); font-size: 0.875rem; font-weight: 650; }
+
+    h1 {
+      font-size: clamp(1.65rem, 3.5vw, 3.125rem);
+      line-height: 1.06;
+      letter-spacing: -0.045em;
+    }
+
+    .theme-switch {
+      display: flex;
+      flex: none;
+      gap: 2px;
+      min-inline-size: 0;
+      margin: 0;
+      padding: 3px;
+      border: 1px solid var(--page-line);
+      border-radius: 999px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .theme-option {
+      display: flex;
+      align-items: center;
+      gap: 0.4em;
+      padding: 8px 12px;
+      border-radius: 999px;
+      color: var(--page-muted);
+      font-size: 0.875rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .theme-option:has(:checked) { background: var(--page-accent); color: #fff; }
+    .theme-option:has(:focus-visible) { outline: 2px solid var(--page-accent); outline-offset: 3px; }
+
+    .proposal-index {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      padding-block: 18px;
+      font-size: 0.875rem;
+    }
+
+    .proposal-index a {
+      padding: 6px 10px;
+      border: 1px solid var(--page-line);
+      border-radius: 999px;
+      text-decoration: none;
+    }
+
+    .proposal-index a:hover { background: var(--page-soft); }
+    .proposal-index b { margin-inline-end: 0.3em; color: var(--page-accent); }
+
+    .proposals {
+      --o-bg: #eaf1f4;
+      --o-glass: rgba(255,255,255,0.82);
+      --o-line: rgba(14,154,167,0.25);
+      --o-text: #0d2430;
+      --o-muted: #5a7380;
+      --o-accent: #0aa3ae;
+      --o-soft: rgba(10,163,174,0.08);
+      --o-roof: #077a83;
+      --o-badge: #ffffff;
+      padding-block-end: 48px;
+    }
+
+    body:has(#nacht:checked) .proposals {
+      --o-bg: #0f2a33;
+      --o-glass: rgba(255,255,255,0.05);
+      --o-line: rgba(120,200,210,0.22);
+      --o-text: #e8f6f8;
+      --o-muted: #7f98a3;
+      --o-accent: #5cc6cd;
+      --o-soft: rgba(92,198,205,0.10);
+      --o-roof: #2aa9b0;
+      --o-badge: #0f2a33;
+    }
+
+    .proposal {
+      padding-block: clamp(24px, 4vw, 56px);
+      border-top: 1px solid var(--page-line);
+      scroll-margin-top: 7.5rem;
+    }
+
+    .proposal-heading {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+      gap: 6px clamp(10px, 2vw, 24px);
+      margin-block-end: 20px;
+    }
+
+    .proposal-number {
+      display: grid;
+      grid-row: 1 / span 2;
+      place-items: center;
+      width: clamp(32px, 4vw, 48px);
+      aspect-ratio: 1;
+      border: 1px solid var(--page-line);
+      border-radius: 50%;
+      color: var(--page-accent);
+      font-weight: 700;
+    }
+
+    .proposal-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+
+    h2 {
+      font-size: clamp(1.25rem, 2.45vw, 2.125rem);
+      line-height: 1.16;
+      letter-spacing: -0.028em;
+      text-wrap: balance;
+    }
+
+    .priority {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--page-soft);
+      color: var(--page-accent);
+      font-size: 0.8125rem;
+      font-weight: 700;
+    }
+
+    .problem, .proposal-note { max-width: 90ch; color: var(--page-muted); line-height: 1.5; }
+    .problem strong { margin-inline-end: 0.5em; color: #142e39; }
+    .proposal-note { grid-column: 2; }
+
+    .comparison {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+      gap: clamp(16px, 2.8vw, 40px);
+    }
+
+    .comparison-column, .shot-stack { display: grid; gap: 10px; }
+    .shot-stack { gap: clamp(10px, 1.5vw, 20px); }
+    .comparison h3 { font-size: 0.9375rem; color: var(--page-muted); }
+    .comparison .after h3 { color: var(--page-accent); }
+
+    .before-shot img, .placeholder {
+      display: block;
+      width: 100%;
+      border: 1px solid var(--page-line);
+      border-radius: 10px;
+    }
+
+    .before-shot img { height: auto; image-rendering: auto; }
+    .before-shot figcaption { margin-top: 5px; color: var(--page-muted); font-size: 0.875rem; }
+
+    .placeholder {
+      display: grid;
+      place-items: center;
+      min-height: 100px;
+      aspect-ratio: 16 / 10;
+      padding: 12px;
+      background: var(--page-soft);
+      color: var(--page-muted);
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    .portrait-shot .placeholder { aspect-ratio: 10 / 16; }
+
+    .size-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      text-align: left;
+    }
+
+    .size-table caption { margin-block-end: 4px; font-weight: 650; text-align: left; }
+    .size-table :is(th, td) { padding: 7px 8px; border-bottom: 1px solid var(--page-line); }
+    .size-table thead th { color: var(--page-muted); }
+    .size-table tbody th { font-weight: 500; }
+    .size-table td:last-child { color: var(--page-accent); font-weight: 700; }
+
+    .symbol-library { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+    .icon {
+      width: 1.15em;
+      height: 1.15em;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Eine Einheit entspricht einem Pixel auf dem jeweiligen Tablet-Raster. */
+    .mockup {
+      position: relative;
+      container-type: inline-size;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      border-radius: 10px;
+      outline: 1px solid var(--page-line);
+      outline-offset: -1px;
+      background: var(--o-bg);
+    }
+
+    .mockup--secondary { width: 76%; }
+    .mockup--portrait { aspect-ratio: 10 / 16; }
+    .mockup--face { background: #0e9aa7; }
+
+    .tablet {
+      --u: 0.078125cqw;
+      position: absolute;
+      inset: 0;
+      color: var(--o-text);
+      font-size: calc(20 * var(--u));
+      line-height: 1.25;
+    }
+
+    .tablet--portrait { --u: 0.125cqw; }
+    .tablet ul { list-style: none; padding: 0; }
+
+    .detail {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      align-items: center;
+      gap: calc(30 * var(--u));
+      padding: calc(46 * var(--u));
+    }
+
+    .leaf {
+      min-width: 0;
+      padding: calc(34 * var(--u));
+      border: 1px solid var(--o-line);
+      border-radius: calc(28 * var(--u));
+      background: var(--o-glass);
+    }
+
+    .leaf-title {
+      display: flex;
+      align-items: center;
+      gap: calc(12 * var(--u));
+      font-size: calc(32 * var(--u));
+      letter-spacing: -0.025em;
+    }
+
+    .leaf-title .icon { color: var(--o-accent); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(8 * var(--u));
+      min-height: calc(44 * var(--u));
+      padding-inline: calc(18 * var(--u));
+      border: 1px solid var(--o-line);
+      border-radius: 999px;
+      background: var(--o-soft);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pill--selected { border-color: var(--o-accent); }
+    .pill--accent { background: var(--o-accent); border-color: var(--o-accent); color: #0d2430; }
+
+    .back-pill {
+      position: absolute;
+      top: calc(32 * var(--u));
+      left: calc(46 * var(--u));
+      background: var(--o-glass);
+    }
+
+    .homi-ring, .orbit {
+      --ring-inset: calc(16 * var(--u));
+      position: relative;
+      display: grid;
+      place-items: center;
+      justify-self: center;
+      aspect-ratio: 1;
+    }
+
+    .homi-ring::before, .homi-ring::after,
+    .orbit::before, .orbit::after {
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--o-line);
+      border-radius: 50%;
+      content: '';
+    }
+
+    .homi-ring::after, .orbit::after { inset: var(--ring-inset); }
+    .homi-ring { width: calc(304 * var(--u)); }
+    .homi-figure { display: block; width: 56%; height: auto; aspect-ratio: 1; }
+
+    .clock-leaf { display: grid; gap: calc(18 * var(--u)); text-align: center; }
+
+    .readout {
+      color: var(--o-text);
+      font-size: calc(108 * var(--u));
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.065em;
+      line-height: 1;
+    }
+
+    .timer-status { margin-top: calc(8 * var(--u)); color: var(--o-accent); font-weight: 700; }
+
+    .timer-presets, .alarm-states {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(10 * var(--u));
+    }
+
+    .alarm-states { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .timer-presets .pill, .alarm-states .pill { min-height: calc(52 * var(--u)); }
+    .timer-cancel { justify-self: center; }
+
+    .shopping-leaf {
+      display: grid;
+      align-content: space-between;
+      gap: calc(16 * var(--u));
+      min-height: calc(560 * var(--u));
+    }
+
+    .add-entry, .shopping-row {
+      display: flex;
+      align-items: center;
+      gap: calc(12 * var(--u));
+      height: calc(52 * var(--u));
+      padding-inline: calc(14 * var(--u));
+      border-radius: calc(16 * var(--u));
+      background: var(--o-soft);
+      font-size: calc(18 * var(--u));
+    }
+
+    .add-entry {
+      justify-content: space-between;
+      padding-inline-end: calc(6 * var(--u));
+      color: var(--o-muted);
+    }
+
+    .add-button {
+      display: grid;
+      place-items: center;
+      width: calc(40 * var(--u));
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--o-accent);
+      color: #0d2430;
+    }
+
+    .shopping-list {
+      display: grid;
+      align-content: start;
+      gap: calc(20 * var(--u));
+      max-height: calc(324 * var(--u));
+      overflow: auto;
+      padding: 0 calc(8 * var(--u)) calc(20 * var(--u)) 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--o-line) transparent;
+    }
+
+    .shopping-list h5 { margin: 0 0 calc(8 * var(--u)); font-size: calc(20 * var(--u)); }
+    .shopping-list ul { display: grid; gap: calc(8 * var(--u)); }
+
+    .mock-check {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: calc(24 * var(--u));
+      aspect-ratio: 1;
+      border: 1px solid var(--o-line);
+      border-radius: calc(6 * var(--u));
+      background: var(--o-badge);
+    }
+
+    .mock-check .icon { width: 80%; height: 80%; color: var(--o-accent); }
+    .shopping-row s { color: var(--o-muted); }
+
+    .overview {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: center;
+      gap: calc(30 * var(--u));
+      padding: calc(52 * var(--u));
+    }
+
+    .overview-left, .summaries, .clock-block { display: grid; gap: calc(22 * var(--u)); }
+    .clock-block { gap: calc(8 * var(--u)); }
+    .clock-block .readout { font-size: calc(94 * var(--u)); }
+    .clock-date, .weather-reading { color: var(--o-muted); }
+    .weather-reading { display: flex; align-items: center; gap: calc(8 * var(--u)); }
+    .weather-reading .icon { color: var(--o-accent); }
+
+    .shortcuts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: calc(10 * var(--u));
+    }
+
+    .shortcut, .summary-row {
+      display: flex;
+      align-items: center;
+      gap: calc(10 * var(--u));
+      padding: calc(10 * var(--u)) calc(12 * var(--u));
+      border-radius: calc(16 * var(--u));
+      background: var(--o-soft);
+    }
+
+    .shortcut { min-height: calc(76 * var(--u)); }
+    .shortcut-text { display: grid; gap: calc(3 * var(--u)); }
+
+    .tile-icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: calc(36 * var(--u));
+      aspect-ratio: 1;
+      border-radius: calc(12 * var(--u));
+      background: var(--o-badge);
+      color: var(--o-accent);
+    }
+
+    .tile-name { font-size: calc(16 * var(--u)); font-weight: 600; }
+    .tile-sub { color: var(--o-muted); font-size: calc(14 * var(--u)); }
+
+    .summary-title {
+      margin-block-end: calc(8 * var(--u));
+      color: var(--o-muted);
+      font-size: calc(14 * var(--u));
+      font-weight: 700;
+      letter-spacing: 0.09em;
+    }
+
+    .summary-list { display: grid; gap: calc(6 * var(--u)); }
+    .summary-row { justify-content: space-between; min-height: calc(52 * var(--u)); }
+
+    .device-leaf { display: grid; gap: calc(26 * var(--u)); }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(12 * var(--u));
+      padding: calc(12 * var(--u)) calc(16 * var(--u));
+      border-radius: calc(16 * var(--u));
+      background: var(--o-soft);
+    }
+
+    .switch-state { display: flex; align-items: center; gap: calc(8 * var(--u)); }
+
+    .mock-switch {
+      position: relative;
+      width: calc(46 * var(--u));
+      height: calc(26 * var(--u));
+      border-radius: 999px;
+      background: var(--o-accent);
+    }
+
+    .mock-switch::after {
+      position: absolute;
+      inset: calc(4 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u)) auto;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #fff;
+      content: '';
+    }
+
+    .slider-states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(16 * var(--u)); }
+
+    .slider-state {
+      display: grid;
+      gap: calc(10 * var(--u));
+      padding: calc(14 * var(--u));
+      border: 1px solid var(--o-line);
+      border-radius: calc(16 * var(--u));
+    }
+
+    .slider-state h5 { margin: 0; color: var(--o-muted); font-size: calc(18 * var(--u)); }
+    .slider-heading, .slider-label { display: flex; align-items: center; gap: calc(6 * var(--u)); }
+    .slider-heading { justify-content: space-between; font-size: calc(18 * var(--u)); }
+    .slider-label { font-weight: 600; }
+    .slider-label .icon { color: var(--o-accent); }
+
+    .slider-track {
+      position: relative;
+      height: calc(48 * var(--u));
+      overflow: hidden;
+      border: 1px solid var(--o-line);
+      border-radius: 999px;
+      background: var(--o-soft);
+    }
+
+    .slider-track--off { background: color-mix(in srgb, var(--o-soft) 55%, transparent); }
+
+    .slider-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: var(--value);
+      border-radius: inherit;
+      background: var(--o-accent);
+    }
+
+    .slider-grip {
+      position: absolute;
+      top: 50%;
+      left: max(calc(13 * var(--u)), var(--value));
+      transform: translate(-50%, -50%);
+      width: calc(4 * var(--u));
+      height: calc(24 * var(--u));
+      border-radius: 999px;
+      background: #fff;
+      box-shadow: 0 0 0 1px rgba(13,36,48,0.28);
+    }
+
+    .room {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.92fr);
+      align-items: center;
+      gap: calc(16 * var(--u));
+      padding: calc(46 * var(--u));
+    }
+
+    .room-name { margin-block-end: calc(18 * var(--u)); font-size: calc(44 * var(--u)); letter-spacing: -0.04em; }
+
+    .room-stats { display: grid; grid-template-columns: repeat(3, max-content); gap: calc(6 * var(--u)); }
+
+    .room-stats li {
+      padding: calc(10 * var(--u));
+      border: 1px solid var(--o-line);
+      border-radius: calc(14 * var(--u));
+      background: var(--o-soft);
+      font-size: calc(16 * var(--u));
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .orbit { width: calc(278 * var(--u)); }
+
+    .orbit-node {
+      position: absolute;
+      z-index: 1;
+      top: var(--y);
+      left: var(--x);
+      transform: translate(-50%, -50%);
+    }
+
+    .orbit-button {
+      display: grid;
+      place-items: center;
+      width: calc(54 * var(--u));
+      aspect-ratio: 1;
+      border: 1px solid var(--o-line);
+      border-radius: 50%;
+      background: var(--o-badge);
+      color: var(--o-accent);
+    }
+
+    .orbit-name {
+      --label-gap: calc(8 * var(--u));
+      position: absolute;
+      top: calc(100% + var(--label-gap));
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: calc(16 * var(--u));
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .orbit-node--above .orbit-name { top: auto; bottom: calc(100% + var(--label-gap)); }
+
+    .orbit-node--left .orbit-name, .orbit-node--right .orbit-name {
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .orbit-node--left .orbit-name { left: auto; right: calc(100% + var(--label-gap)); }
+    .orbit-node--right .orbit-name { left: calc(100% + var(--label-gap)); }
+
+    .room-actions { display: grid; gap: calc(16 * var(--u)); padding: calc(24 * var(--u)); }
+    .room-actions .homi-ring { --ring-inset: calc(7 * var(--u)); width: calc(112 * var(--u)); }
+    .room-actions .homi-figure { width: 66%; }
+
+    .speech {
+      position: relative;
+      padding: calc(14 * var(--u));
+      border: 1px solid var(--o-line);
+      border-radius: calc(16 * var(--u));
+      background: var(--o-soft);
+      font-size: calc(16 * var(--u));
+      text-align: center;
+    }
+
+    .speech::before {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translate(-50%, -100%);
+      border: calc(7 * var(--u)) solid transparent;
+      border-top: 0;
+      border-bottom-color: var(--o-line);
+      content: '';
+    }
+
+    .room-off { min-height: calc(56 * var(--u)); }
+
+    .weather-leaf { display: grid; gap: calc(20 * var(--u)); }
+    .location-row { display: flex; align-items: stretch; gap: calc(10 * var(--u)); }
+
+    .search-field {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      min-width: 0;
+      min-height: calc(54 * var(--u));
+      gap: calc(10 * var(--u));
+      padding-inline: calc(14 * var(--u));
+      border: 1px solid var(--o-line);
+      border-radius: calc(16 * var(--u));
+      background: var(--o-soft);
+      color: var(--o-muted);
+      font-size: calc(18 * var(--u));
+    }
+
+    .face { display: grid; place-items: center; color: rgba(255,255,255,0.88); }
+
+    .face-clock {
+      position: absolute;
+      top: calc(38 * var(--u));
+      left: calc(46 * var(--u));
+      display: grid;
+      gap: calc(4 * var(--u));
+    }
+
+    .face-clock .readout { color: #ffffff; font-size: calc(58 * var(--u)); }
+    .face-art { width: 54%; height: auto; transform: translateY(calc(10 * var(--u))); }
+
+    .care-note {
+      position: absolute;
+      bottom: calc(44 * var(--u));
+      display: flex;
+      align-items: center;
+      gap: calc(10 * var(--u));
+      padding: calc(14 * var(--u)) calc(22 * var(--u));
+      border-radius: calc(18 * var(--u));
+      background: rgba(4,18,26,0.82);
+      color: #ffe9a8;
+      font-size: calc(18 * var(--u));
+      font-weight: 600;
+    }
+
+    .portrait {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: calc(24 * var(--u));
+      padding: calc(36 * var(--u));
+    }
+
+    .portrait .clock-block {
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      padding: calc(22 * var(--u)) calc(26 * var(--u));
+    }
+
+    .portrait .clock-block .readout { grid-row: 1 / span 2; font-size: calc(80 * var(--u)); }
+    .portrait .clock-block .clock-date, .portrait .clock-block .weather-reading { justify-self: end; }
+    .portrait .orbit { align-self: center; width: calc(390 * var(--u)); }
+    .portrait .orbit > ul { position: absolute; inset: 0; }
+    .portrait .orbit-button { width: calc(60 * var(--u)); }
+    .portrait .homi-ring { width: calc(178 * var(--u)); }
+    .portrait .homi-figure { width: 61%; }
+
+    .portrait-columns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: calc(14 * var(--u));
+    }
+
+    .portrait-columns .leaf { padding: calc(16 * var(--u)); }
+    .portrait-columns .shortcuts { align-self: start; }
+    .portrait-columns .shortcut { flex-direction: column; align-items: flex-start; gap: calc(5 * var(--u)); }
+    .portrait-columns .summary-row { min-height: calc(43 * var(--u)); }
+
+    @media (max-width: 760px) {
+      .comparison { grid-template-columns: minmax(0, 1fr); }
+      .proposal { scroll-margin-top: 6rem; }
+    }
+
+    @media (max-width: 430px) {
+      .header-inner { gap: 8px; }
+      .theme-option { padding-inline: 8px; }
+      .theme-option .icon { display: none; }
+    }
+  </style>
+  <script>
+    function zeigeBildplatzhalter(bild) {
+      const platzhalter = document.createElement('p');
+      const dateiname = bild.getAttribute('src').split('/').pop();
+      platzhalter.className = 'placeholder';
+      platzhalter.textContent = `Bild fehlt (${dateiname})`;
+      bild.replaceWith(platzhalter);
+    }
+  </script>
+</head>
+<body>
+  <svg class="symbol-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="homi" viewBox="0 0 160 160">
+      <rect x="30" y="54" width="100" height="100" rx="25" fill="#0e9aa7"/>
+      <path d="M13 68 80 7l67 61Z" fill="var(--o-roof)"/>
+      <ellipse cx="57" cy="97" rx="11" ry="13" fill="#0d2430"/>
+      <ellipse cx="103" cy="97" rx="11" ry="13" fill="#0d2430"/>
+      <circle cx="54" cy="93" r="3.5" fill="#fff"/>
+      <circle cx="100" cy="93" r="3.5" fill="#fff"/>
+      <ellipse cx="45" cy="118" rx="9" ry="5" fill="#f2a0a9"/>
+      <ellipse cx="115" cy="118" rx="9" ry="5" fill="#f2a0a9"/>
+      <path d="M71 117q9 12 18 0" fill="none" stroke="#0d2430" stroke-width="3.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+      <path d="M20.5 15.4A9 9 0 0 1 8.6 3.5a9 9 0 1 0 11.9 11.9Z"/>
+    </symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24">
+      <circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m0 4v4l3 2m4-8 2-2"/>
+    </symbol>
+    <symbol id="i-alarm" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2M5 3 2 6m17-3 3 3M7 19l-2 2m12-2 2 2"/>
+    </symbol>
+    <symbol id="i-basket" viewBox="0 0 24 24">
+      <path d="M3 9h18l-2 11H5L3 9Zm4 0 3-6m7 6-3-6m-5 9v5m6-5v5"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-light" viewBox="0 0 24 24">
+      <path d="M9 18h6m-5 3h4M8 15a6 6 0 1 1 8 0l-1 1H9l-1-1Z"/>
+    </symbol>
+    <symbol id="i-air" viewBox="0 0 24 24">
+      <path d="M3 8h13a2.5 2.5 0 1 0-2.5-2.5M3 12h17M3 16h11a2.5 2.5 0 1 1-2.5 2.5"/>
+    </symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24">
+      <path d="M4 9h4l5-4v14l-5-4H4V9Zm12 0a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/>
+    </symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24">
+      <path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 4a4.5 4.5 0 0 1 6 0"/>
+      <circle cx="12" cy="20" r="0.7"/>
+    </symbol>
+    <symbol id="i-blind" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M3 12h18m-18 4h18"/>
+    </symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24">
+      <path d="M8 3v6m8-6v6M6 9h12v2a6 6 0 0 1-12 0V9Zm6 8v4"/>
+    </symbol>
+    <symbol id="i-fan" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="2"/><path d="M10 10C6 3 15 1 15 7c0 1-1 2-2 3m1 2c8-1 6 8 1 6-1-1-2-2-2-4m-2 0c-4 7-11 0-6-3 2-1 3 0 5 0"/>
+    </symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24">
+      <path d="M6 18a4 4 0 0 1-.7-7.9 6.3 6.3 0 0 1 12-.6A4.3 4.3 0 1 1 18 18H6Z"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.2 15.2 4.8 4.8"/>
+    </symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v.5"/></symbol>
+    <symbol id="i-door" viewBox="0 0 24 24"><path d="M4 21h16M6 21V3h12v18m-4-8h.5"/></symbol>
+    <symbol id="i-sofa" viewBox="0 0 24 24">
+      <path d="M6 13V9a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4M5 19v2m14-2v2M3 12h3v3h12v-3h3v7H3v-7Z"/>
+    </symbol>
+    <symbol id="i-kitchen" viewBox="0 0 24 24">
+      <path d="M5 9h14v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V9Zm-2 3h2m14 0h2M3 9h18m-11-3h4"/>
+    </symbol>
+    <symbol id="i-bath" viewBox="0 0 24 24">
+      <path d="M3 13h18l-2 5H5l-2-5Zm4 5-1 2m11-2 1 2M6 13V6a3 3 0 0 1 6 0"/>
+    </symbol>
+    <symbol id="i-bed" viewBox="0 0 24 24">
+      <path d="M3 19V6m18 13v-6a2 2 0 0 0-2-2H8v5M3 16h18m-15-5h2"/>
+    </symbol>
+    <symbol id="i-desk" viewBox="0 0 24 24">
+      <rect x="4" y="4" width="16" height="12" rx="2"/><path d="M12 16v4m-5 0h10"/>
+    </symbol>
+  </svg>
+
+  <header class="page-header">
+    <div class="page-width header-inner">
+      <div>
+        <p class="product-name">Homi-Dashboard</p>
+        <h1>Optik-Vorschläge</h1>
+      </div>
+      <fieldset class="theme-switch">
+        <legend class="visually-hidden">Farbschema der Entwürfe</legend>
+        <label class="theme-option">
+          <input class="visually-hidden" type="radio" name="farbschema" id="tag" checked>
+          <svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>Tag
+        </label>
+        <label class="theme-option">
+          <input class="visually-hidden" type="radio" name="farbschema" id="nacht">
+          <svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg>Nacht
+        </label>
+      </fieldset>
+    </div>
+  </header>
+
+  <nav class="page-width proposal-index" aria-label="Vorschläge">
+    <a href="#wecker-timer"><b>1</b> Wecker und Timer</a>
+    <a href="#detailseiten"><b>2</b> Detailseiten</a>
+    <a href="#schrift"><b>3</b> Schrift</a>
+    <a href="#schieberegler"><b>4</b> Schieberegler</a>
+    <a href="#raumseiten"><b>5</b> Raumseiten</a>
+    <a href="#wetter"><b>6</b> Wetter</a>
+    <a href="#gesicht"><b>7</b> Gesicht</a>
+    <a href="#hochformat"><b>8</b> Hochformat</a>
+  </nav>
+
+  <main class="page-width proposals">
+    <section class="proposal" id="wecker-timer" aria-labelledby="titel-wecker-timer">
+      <header class="proposal-heading">
+        <span class="proposal-number">1</span>
+        <div class="proposal-title">
+          <h2 id="titel-wecker-timer">Wecker und Timer im Tag-Modus hell und im gleichen Aufbau wie die anderen Seiten</h2>
+          <span class="priority">Zuerst</span>
+        </div>
+        <p class="problem"><strong>Was stört</strong> Diese beiden Seiten bleiben im Tag-Modus dunkel und haben einen eigenen Aufbau ohne Figur.</p>
+      </header>
+      <div class="comparison">
+        <div class="comparison-column">
+          <h3>Vorher</h3>
+          <div class="shot-stack">
+            <figure class="before-shot">
+              <img src="../lokal/optik/timer-tag.jpg" alt="Timer im Tag-Modus" onerror="zeigeBildplatzhalter(this)">
+              <figcaption>Timer</figcaption>
+            </figure>
+            <figure class="before-shot">
+              <img src="../lokal/optik/wecker-tag.jpg" alt="Wecker im Tag-Modus" onerror="zeigeBildplatzhalter(this)">
+              <figcaption>Wecker</figcaption>
+            </figure>
+          </div>
+        </div>
+        <div class="comparison-column after">
+          <h3>Nachher</h3>
+          <div class="shot-stack">
+            <div class="mockup" role="group" aria-label="Timer-Entwurf">
+              <div class="tablet detail">
+                <span class="pill back-pill"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Übersicht</span>
+                <div class="homi-ring" aria-hidden="true"><svg class="homi-figure"><use href="#homi"/></svg></div>
+                <div class="leaf clock-leaf">
+                  <h4 class="leaf-title"><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg>Timer</h4>
+                  <div>
+                    <p class="readout">05:00</p>
+                    <p class="timer-status">läuft</p>
+                  </div>
+                  <div class="timer-presets" role="group" aria-label="Dauer">
+                    <span class="pill">1 min</span>
+                    <span class="pill">3 min</span>
+                    <span class="pill pill--selected">5 min</span>
+                    <span class="pill">10 min</span>
+                    <span class="pill">15 min</span>
+                    <span class="pill">30 min</span>
+                  </div>
+                  <span class="pill timer-cancel">Abbrechen</span>
+                </div>
+              </div>
+            </div>
+            <div class="mockup mockup--secondary" role="group" aria-label="Wecker-Entwurf">
+              <div class="tablet detail">
+                <span class="pill back-pill"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Übersicht</span>
+                <div class="homi-ring" aria-hidden="true"><svg class="homi-figure"><use href="#homi"/></svg></div>
+                <div class="leaf clock-leaf">
+                  <h4 class="leaf-title"><svg class="icon" aria-hidden="true"><use href="#i-alarm"/></svg>Wecker</h4>
+                  <p class="readout">07:00</p>
+                  <div class="alarm-states">
+                    <span class="pill">Aus</span>
+                    <span class="pill pill--accent">An</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="proposal" id="detailseiten" aria-labelledby="titel-detailseiten">
+      <header class="proposal-heading">
+        <span class="proposal-number">2</span>
+        <div class="proposal-title">
+          <h2 id="titel-detailseiten">Detailseiten: Blatt und Figur auf einer Mittelachse, Einkaufsliste nutzt die Höhe</h2>
+          <span class="priority">Zuerst</span>
+        </div>
+        <p class="problem"><strong>Was stört</strong> Das Blatt sitzt oben, die Figur mittig und bei kurzen Blättern bleibt mehr als die Hälfte der Seite leer, während der Text in der Einkaufsliste mittig und weit vom Kästchen entfernt steht.</p>
+      </header>
+      <div class="comparison">
+        <div class="comparison-column">
+          <h3>Vorher</h3>
+          <div class="shot-stack">
+            <figure class="before-shot">
+              <img src="../lokal/optik/einkauf-tag.jpg" alt="Einkaufsliste im Tag-Modus" onerror="zeigeBildplatzhalter(this)">
+              <figcaption>Einkaufsliste</figcaption>
+            </figure>
+            <figure class="before-shot">
+              <img src="../lokal/optik/geraet-klein-tag.jpg" alt="Detailseite mit kurzem Blatt im Tag-Modus" onerror="zeigeBildplatzhalter(this)">
+              <figcaption>Kurzes Geräteblatt</figcaption>
+            </figure>
+          </div>
+        </div>
+        <div class="comparison-column after">
+          <h3>Nachher</h3>
+          <div class="mockup" role="group" aria-label="Entwurf der Einkaufsliste">
+            <div class="tablet detail">
+              <span class="pill back-pill"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Übersicht</span>
+              <div class="homi-ring" aria-hidden="true"><svg class="homi-figure"><use href="#homi"/></svg></div>
+              <div class="leaf shopping-leaf">
+                <h4 class="leaf-title"><svg class="icon" aria-hidden="true"><use href="#i-basket"/></svg>Einkaufsliste</h4>
+                <div class="add-entry">
+                  <span>Eintrag hinzufügen</span>
+                  <span class="add-button" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span>
+                </div>
+                <div class="shopping-list" tabindex="0" role="region" aria-label="Einkaufseinträge">
+                  <div>
+                    <h5>Offen (3)</h5>
+                    <ul>
+                      <li class="shopping-row"><span class="mock-check" aria-hidden="true"></span>Milch</li>
+                      <li class="shopping-row"><span class="mock-check" aria-hidden="true"></span>Brot</li>
+                      <li class="shopping-row"><span class="mock-check" aria-hidden="true"></span>Äpfel</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5>Erledigt (1)</h5>
+                    <ul>
+                      <li class="shopping-row">
+                        <span class="mock-check" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+                        <s>Reis</s>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="proposal" id="schrift" aria-labelledby="titel-schrift">
+      <header class="proposal-heading">
+        <span class="proposal-number">3</span>
+        <div class="proposal-title">
+          <h2 id="titel-schrift">Schrift-Untergrenze: nichts unter 14 px</h2>
+          <span class="priority">Zuerst</span>
+        </div>
+        <p class="problem"><strong>Was stört</strong> Unterzeilen und Statuswörter sind 11–12 px groß und aus Armlänge am Wandtablet kaum lesbar.</p>
+      </header>
+      <div class="comparison">
+        <div class="comparison-column">
+          <h3>Vorher</h3>
+          <figure class="before-shot">
+            <img src="../lokal/optik/uebersicht-tag.jpg" alt="Dashboard-Übersicht im Tag-Modus" onerror="zeigeBildplatzhalter(this)">
+          </figure>
+        </div>
+        <div class="comparison-column after">
+          <h3>Nachher</h3>
+          <div class="mockup" role="group" aria-label="Schriftgrößen in den Seitenspalten der Übersicht">
+            <div class="tablet overview">
+              <div class="leaf overview-left">
+                <div class="clock-block">
+                  <p class="readout"><time datetime="16:22">16:22</time></p>
+                  <p class="clock-date">Freitag, 6. November</p>
+                  <p class="weather-reading"><svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg>Leicht bewölkt · 19 °C</p>
+                </div>
+                <ul class="shortcuts" aria-label="Schnellknöpfe">
+                  <li class="shortcut">
+                    <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-light"/></svg></span>
+                    <span class="shortcut-text"><span class="tile-name">Deckenlicht</span><span class="tile-sub">Licht an</span></span>
+                  </li>
+                  <li class="shortcut">
+                    <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-air"/></svg></span>
+                    <span class="shortcut-text"><span class="tile-name">Luftreiniger</span><span class="tile-sub">Automatik</span></span>
+                  </li>
+                  <li class="shortcut">
+                    <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker"/></svg></span>
+                    <span class="shortcut-text"><span class="tile-name">Lautsprecher</span><span class="tile-sub">Bereit</span></span>
+                  </li>
+                  <li class="shortcut">
+                    <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-wifi"/></svg></span>
+                    <span class="shortcut-text"><span class="tile-name">Gäste-WLAN</span><span class="tile-sub">Aus</span></span>
+                  </li>
+                  <li class="shortcut">
+                    <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-alarm"/></svg></span>
+                    <span class="shortcut-text"><span class="tile-name">Wecker</span><span class="tile-sub">07:00</span></span>
+                  </li>
+                  <li class="shortcut">
+                    <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg></span>
+                    <span class="shortcut-text"><span class="tile-name">Timer</span><span class="tile-sub">Bereit</span></span>
+                  </li>
+                </ul>
+              </div>
+              <div class="leaf summaries">
+                <div>
+                  <h4 class="summary-title">Favoriten</h4>
+                  <ul class="summary-list">
+                    <li class="summary-row"><span class="tile-name">Deckenlicht</span><span class="tile-sub">60 %</span></li>
+                    <li class="summary-row"><span class="tile-name">Lautsprecher</span><span class="tile-sub">Bereit</span></li>
+                    <li class="summary-row"><span class="tile-name">Gäste-WLAN</span><span class="tile-sub">Aus</span></li>
+                  </ul>
+                </div>
+                <div>
+                  <h4 class="summary-title">Gerade an</h4>
+                  <ul class="summary-list">
+                    <li class="summary-row"><span class="tile-name">Luftreiniger</span><span class="tile-sub">Automatik</span></li>
+                    <li class="summary-row"><span class="tile-name">Stehlampe</span><span class="tile-sub">An</span></li>
+                    <li class="summary-row"><span class="tile-name">Lüftung</span><span class="tile-sub">An</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          <table class="size-table">
+            <caption>Schriftgrößen vorher → nachher</caption>
+            <thead><tr><th scope="col">Text</th><th scope="col">Vorher</th><th scope="col">Nachher</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Unterzeile</th><td>11 px</td><td>14 px</td></tr>
+              <tr><th scope="row">Status</th><td>12 px</td><td>14 px</td></tr>
+              <tr><th scope="row">Name</th><td>14 px</td><td>16 px</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="proposal" id="schieberegler" aria-labelledby="titel-schieberegler">
+      <header class="proposal-heading">
+        <span class="proposal-number">4</span>
+        <div class="proposal-title">
+          <h2 id="titel-schieberegler">Schieberegler: auch bei „aus“ als Regler erkennbar, mit Wert</h2>
+        </div>
+        <p class="problem"><strong>Was stört</strong> Bei ausgeschaltetem Gerät bleibt eine leere helle Spur ohne Griff, die Beschriftung steht mittig über der Spur und weit vom Symbol entfernt, und der aktuelle Wert fehlt.</p>
+      </header>
+      <div class="comparison">
+        <div class="comparison-column">
+          <h3>Vorher</h3>
+          <div class="shot-stack">
+            <figure class="before-shot">
+              <img src="../lokal/optik/geraet-lichtgruppe-tag.jpg" alt="Regler der Lichtgruppe im Tag-Modus" onerror="zeigeBildplatzhalter(this)">
+              <figcaption>Lichtgruppe</figcaption>
+            </figure>
+            <figure class="before-shot">
+              <img src="../lokal/optik/geraet-licht-tag.jpg" alt="Regler eines Lichts im Tag-Modus" onerror="zeigeBildplatzhalter(this)">
+              <figcaption>Einzelnes Licht</figcaption>
+            </figure>
+          </div>
+        </div>
+        <div class="comparison-column after">
+          <h3>Nachher</h3>
+          <div class="mockup" role="group" aria-label="Geräteblatt mit Helligkeitsreglern für An und Aus">
+            <div class="tablet detail">
+              <span class="pill back-pill"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Übersicht</span>
+              <div class="homi-ring" aria-hidden="true"><svg class="homi-figure"><use href="#homi"/></svg></div>
+              <div class="leaf device-leaf">
+                <h4 class="leaf-title"><svg class="icon" aria-hidden="true"><use href="#i-light"/></svg>Deckenlicht</h4>
+                <div class="switch-row">
+                  <span>Schalter</span>
+                  <span class="switch-state">An <span class="mock-switch" aria-hidden="true"></span></span>
+                </div>
+                <div class="slider-states">
+                  <div class="slider-state">
+                    <h5>An</h5>
+                    <p class="slider-heading">
+                      <span class="slider-label"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>Helligkeit</span>
+                      <span>60 %</span>
+                    </p>
+                    <div class="slider-track" style="--value: 60%" aria-hidden="true">
+                      <span class="slider-fill"></span><span class="slider-grip"></span>
+                    </div>
+                  </div>
+                  <div class="slider-state">
+                    <h5>Aus</h5>
+                    <p class="slider-heading">
+                      <span class="slider-label"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>Helligkeit</span>
+                      <span>aus</span>
+                    </p>
+                    <div class="slider-track slider-track--off" style="--value: 0%" aria-hidden="true">
+                      <span class="slider-grip"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="proposal" id="raumseiten" aria-labelledby="titel-raumseiten">
+      <header class="proposal-heading">
+        <span class="proposal-number">5</span>
+        <div class="proposal-title">
+          <h2 id="titel-raumseiten">Raumseiten: Seitenspalten größer und ruhiger</h2>
+        </div>
+        <p class="problem"><strong>Was stört</strong> Die winzige Statuszeile links über dem Raumnamen und die beiden kleinen Karten rechts wirken neben dem großen Ring verloren.</p>
+      </header>
+      <div class="comparison">
+        <div class="comparison-column">
+          <h3>Vorher</h3>
+          <figure class="before-shot">
+            <img src="../lokal/optik/raum-schlafzimmer-tag.jpg" alt="Raumseite für das Schlafzimmer im Tag-Modus" onerror="zeigeBildplatzhalter(this)">
+          </figure>
+        </div>
+        <div class="comparison-column after">
+          <h3>Nachher</h3>
+          <div class="mockup" role="group" aria-label="Entwurf der Raumseite">
+            <div class="tablet room">
+              <span class="pill back-pill"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Übersicht</span>
+              <div>
+                <h4 class="room-name">Schlafzimmer</h4>
+                <ul class="room-stats">
+                  <li>1 Gerät an</li>
+                  <li>23,2 °C</li>
+                  <li>44 %</li>
+                </ul>
+              </div>
+              <ul class="orbit" aria-label="Geräte im Raum">
+                <li class="orbit-node orbit-node--above" style="--x: 50%; --y: 0%">
+                  <span class="orbit-button"><svg class="icon" aria-hidden="true"><use href="#i-light"/></svg></span>
+                  <span class="orbit-name">Deckenlicht</span>
+                </li>
+                <li class="orbit-node orbit-node--right" style="--x: 93.3%; --y: 25%">
+                  <span class="orbit-button"><svg class="icon" aria-hidden="true"><use href="#i-speaker"/></svg></span>
+                  <span class="orbit-name">Musik</span>
+                </li>
+                <li class="orbit-node orbit-node--right" style="--x: 93.3%; --y: 75%">
+                  <span class="orbit-button"><svg class="icon" aria-hidden="true"><use href="#i-fan"/></svg></span>
+                  <span class="orbit-name">Lüftung</span>
+                </li>
+                <li class="orbit-node" style="--x: 50%; --y: 100%">
+                  <span class="orbit-button"><svg class="icon" aria-hidden="true"><use href="#i-air"/></svg></span>
+                  <span class="orbit-name">Luftreiniger</span>
+                </li>
+                <li class="orbit-node orbit-node--left" style="--x: 6.7%; --y: 75%">
+                  <span class="orbit-button"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg></span>
+                  <span class="orbit-name">Steckdose</span>
+                </li>
+                <li class="orbit-node orbit-node--left" style="--x: 6.7%; --y: 25%">
+                  <span class="orbit-button"><svg class="icon" aria-hidden="true"><use href="#i-blind"/></svg></span>
+                  <span class="orbit-name">Rollo</span>
+                </li>
+              </ul>
+              <div class="leaf room-actions">
+                <div class="homi-ring" aria-hidden="true"><svg class="homi-figure"><use href="#homi"/></svg></div>
+                <p class="speech">Hier läuft gerade etwas.</p>
+                <span class="pill pill--accent room-off">Raum aus</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="proposal" id="wetter" aria-labelledby="titel-wetter">
+      <header class="proposal-heading">
+        <span class="proposal-number">6</span>
+        <div class="proposal-title">
+          <h2 id="titel-wetter">Wetter: Suchfeld ohne „(leerer Wert)“</h2>
+        </div>
+        <p class="problem"><strong>Was stört</strong> Im leeren Suchfeld steht der technische Text „(leerer Wert)“.</p>
+      </header>
+      <div class="comparison">
+        <div class="comparison-column">
+          <h3>Vorher</h3>
+          <figure class="before-shot">
+            <img src="../lokal/optik/wetter-tag.jpg" alt="Wetterseite mit leerem Suchfeld im Tag-Modus" onerror="zeigeBildplatzhalter(this)">
+          </figure>
+        </div>
+        <div class="comparison-column after">
+          <h3>Nachher</h3>
+          <div class="mockup" role="group" aria-label="Entwurf des Wetter-Suchfelds">
+            <div class="tablet detail">
+              <span class="pill back-pill"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Übersicht</span>
+              <div class="homi-ring" aria-hidden="true"><svg class="homi-figure"><use href="#homi"/></svg></div>
+              <div class="leaf weather-leaf">
+                <h4 class="leaf-title"><svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg>Wetter</h4>
+                <div class="location-row">
+                  <span class="pill pill--selected">Zuhause</span>
+                  <span class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Ort eingeben, z. B. Hamburg</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="proposal" id="gesicht" aria-labelledby="titel-gesicht">
+      <header class="proposal-heading">
+        <span class="proposal-number">7</span>
+        <div class="proposal-title">
+          <h2 id="titel-gesicht">Gesicht: Hinweiszeile als lesbares Schild</h2>
+        </div>
+        <p class="problem"><strong>Was stört</strong> Die Pflegehinweise unten stehen klein und dunkel auf Türkis, ebenso Datum und Wetter oben links.</p>
+      </header>
+      <div class="comparison">
+        <div class="comparison-column">
+          <h3>Vorher</h3>
+          <figure class="before-shot">
+            <img src="../lokal/optik/gesicht-tag.jpg" alt="Gesichtsansicht mit Pflegehinweisen im Tag-Modus" onerror="zeigeBildplatzhalter(this)">
+          </figure>
+        </div>
+        <div class="comparison-column after">
+          <h3>Nachher</h3>
+          <div class="mockup mockup--face" role="group" aria-label="Gesicht mit lesbarem Pflegehinweis">
+            <div class="tablet face">
+              <div class="face-clock">
+                <p class="readout"><time datetime="16:22">16:22</time></p>
+                <p>Freitag, 6. November</p>
+                <p>Leicht bewölkt · 19 °C</p>
+              </div>
+              <svg class="face-art" viewBox="0 0 700 300" aria-hidden="true">
+                <ellipse cx="200" cy="121" rx="58" ry="72" fill="#0d2430"/>
+                <ellipse cx="500" cy="121" rx="58" ry="72" fill="#0d2430"/>
+                <ellipse cx="182" cy="99" rx="16" ry="22" fill="#ffffff"/>
+                <ellipse cx="482" cy="99" rx="16" ry="22" fill="#ffffff"/>
+                <ellipse cx="118" cy="210" rx="49" ry="24" fill="#f2a0a9"/>
+                <ellipse cx="582" cy="210" rx="49" ry="24" fill="#f2a0a9"/>
+                <path d="M309 192q41 62 82 0" fill="none" stroke="#0d2430" stroke-width="12" stroke-linecap="round"/>
+              </svg>
+              <p class="care-note"><svg class="icon" aria-hidden="true"><use href="#i-warning"/></svg>Luftreiniger: Wassertank auffüllen · Filter wechseln</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="proposal" id="hochformat" aria-labelledby="titel-hochformat">
+      <header class="proposal-heading">
+        <span class="proposal-number">8</span>
+        <div class="proposal-title">
+          <h2 id="titel-hochformat">Hochformat: eigene Anordnung statt gequetschtem Querformat</h2>
+        </div>
+        <p class="problem"><strong>Was stört</strong> Im Hochformat (800×1280) fehlt die Uhr, der Ring ist zusammengeschoben und die Beschriftungen überlappen.</p>
+        <p class="proposal-note">Nur nötig, falls ein Tablet hochkant hängt.</p>
+      </header>
+      <div class="comparison">
+        <div class="comparison-column">
+          <h3>Vorher</h3>
+          <figure class="before-shot portrait-shot">
+            <img src="../lokal/optik/hoch-uebersicht.jpg" alt="Dashboard-Übersicht im Hochformat" onerror="zeigeBildplatzhalter(this)">
+          </figure>
+        </div>
+        <div class="comparison-column after">
+          <h3>Nachher</h3>
+          <div class="mockup mockup--portrait" role="group" aria-label="Übersicht im Hochformat 10 zu 16">
+            <div class="tablet tablet--portrait portrait">
+              <div class="leaf clock-block">
+                <p class="readout"><time datetime="16:22">16:22</time></p>
+                <p class="clock-date">Freitag, 6. November</p>
+                <p class="weather-reading"><svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg>Leicht bewölkt · 19 °C</p>
+              </div>
+              <div class="orbit">
+                <div class="homi-ring" aria-hidden="true"><svg class="homi-figure"><use href="#homi"/></svg></div>
+                <ul aria-label="Räume">
+                  <li class="orbit-node orbit-node--above" style="--x: 50%; --y: 0%">
+                    <span class="orbit-button"><svg class="icon" aria-hidden="true"><use href="#i-door"/></svg></span>
+                    <span class="orbit-name">Flur</span>
+                  </li>
+                  <li class="orbit-node orbit-node--right" style="--x: 89%; --y: 19%">
+                    <span class="orbit-button"><svg class="icon" aria-hidden="true"><use href="#i-sofa"/></svg></span>
+                    <span class="orbit-name">Wohnzimmer</span>
+                  </li>
+                  <li class="orbit-node orbit-node--right" style="--x: 99%; --y: 61%">
+                    <span class="orbit-button"><svg class="icon" aria-hidden="true"><use href="#i-kitchen"/></svg></span>
+                    <span class="orbit-name">Küche</span>
+                  </li>
+                  <li class="orbit-node" style="--x: 72%; --y: 95%">
+                    <span class="orbit-button"><svg class="icon" aria-hidden="true"><use href="#i-bath"/></svg></span>
+                    <span class="orbit-name">Bad</span>
+                  </li>
+                  <li class="orbit-node" style="--x: 28%; --y: 95%">
+                    <span class="orbit-button"><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg></span>
+                    <span class="orbit-name">Schlafzimmer</span>
+                  </li>
+                  <li class="orbit-node orbit-node--left" style="--x: 1%; --y: 61%">
+                    <span class="orbit-button"><svg class="icon" aria-hidden="true"><use href="#i-desk"/></svg></span>
+                    <span class="orbit-name">Arbeitszimmer</span>
+                  </li>
+                  <li class="orbit-node orbit-node--left" style="--x: 11%; --y: 19%">
+                    <span class="orbit-button"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></span>
+                    <span class="orbit-name">Balkon</span>
+                  </li>
+                </ul>
+              </div>
+              <div class="portrait-columns">
+                <div class="leaf">
+                  <h4 class="summary-title">Schnellknöpfe</h4>
+                  <ul class="shortcuts">
+                    <li class="shortcut">
+                      <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-light"/></svg></span>
+                      <span class="shortcut-text"><span class="tile-name">Deckenlicht</span><span class="tile-sub">Licht an</span></span>
+                    </li>
+                    <li class="shortcut">
+                      <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-air"/></svg></span>
+                      <span class="shortcut-text"><span class="tile-name">Luftreiniger</span><span class="tile-sub">Automatik</span></span>
+                    </li>
+                    <li class="shortcut">
+                      <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker"/></svg></span>
+                      <span class="shortcut-text"><span class="tile-name">Lautsprecher</span><span class="tile-sub">Bereit</span></span>
+                    </li>
+                    <li class="shortcut">
+                      <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-wifi"/></svg></span>
+                      <span class="shortcut-text"><span class="tile-name">Gäste-WLAN</span><span class="tile-sub">Aus</span></span>
+                    </li>
+                    <li class="shortcut">
+                      <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-alarm"/></svg></span>
+                      <span class="shortcut-text"><span class="tile-name">Wecker</span><span class="tile-sub">07:00</span></span>
+                    </li>
+                    <li class="shortcut">
+                      <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg></span>
+                      <span class="shortcut-text"><span class="tile-name">Timer</span><span class="tile-sub">Bereit</span></span>
+                    </li>
+                  </ul>
+                </div>
+                <div class="leaf summaries">
+                  <div>
+                    <h4 class="summary-title">Favoriten</h4>
+                    <ul class="summary-list">
+                      <li class="summary-row"><span class="tile-name">Deckenlicht</span><span class="tile-sub">60 %</span></li>
+                      <li class="summary-row"><span class="tile-name">Lautsprecher</span><span class="tile-sub">Bereit</span></li>
+                      <li class="summary-row"><span class="tile-name">Gäste-WLAN</span><span class="tile-sub">Aus</span></li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 class="summary-title">Gerade an</h4>
+                    <ul class="summary-list">
+                      <li class="summary-row"><span class="tile-name">Luftreiniger</span><span class="tile-sub">Automatik</span></li>
+                      <li class="summary-row"><span class="tile-name">Stehlampe</span><span class="tile-sub">An</span></li>
+                      <li class="summary-row"><span class="tile-name">Lüftung</span><span class="tile-sub">An</span></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
