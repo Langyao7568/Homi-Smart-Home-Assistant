@@ -55,7 +55,7 @@ Der Ort, an dem Homi denkt: lokal in der **Homi-Box** oder in der Cloud. Sie wir
 _Avoid_: LLM, Modell, Backend
 
 **Persönlichkeit**:
-Name, Gesicht, Stimme und Weckwort, mit denen der Assistent in einem **Zuhause** auftritt. Die Standard-Persönlichkeit heißt Homi. Ein **Kunde** kann gegen Aufpreis eine eigene bekommen.
+Name, Gesicht, Stimme und Weckwort, mit denen der Assistent in einem **Zuhause** auftritt. Das Gesicht ist austauschbar, Homis Gesicht ist das Standardgesicht. Die Standard-Persönlichkeit heißt Homi. Ein **Kunde** kann gegen Aufpreis eine eigene bekommen.
 _Avoid_: Persona, Charakter, Skin
 
 **Homi-tauglich**:
@@ -63,8 +63,28 @@ Eigenschaft einer Gerätefamilie, die wir geprüft haben und für die es bei **K
 _Avoid_: kompatibel, unterstützt, zertifiziert
 
 **Einrichtung**:
-Der einmalige Termin, bei dem wir die **Homi-Box** beim **Kunden** aufstellen und seine **Zuhause-Beschreibung** schreiben.
+Der einmalige Termin, bei dem wir die **Homi-Box** beim **Kunden** aufstellen und seine **Zuhause-Beschreibung** schreiben. Das Hinzufügen eines einzelnen **Satelliten** ist keine Einrichtung, sondern eine **Kopplung**.
 _Avoid_: Installation, Onboarding, Setup
+
+**Ruhebild**:
+Was ein Wand-Tablet zeigt, wenn niemand es benutzt: Homis Gesicht, die Uhrzeit und nur die **Hinweise**, die gerade zählen.
+_Avoid_: Bildschirmschoner, Screensaver, Startseite
+
+**Hinweis**:
+Eine kurze Mitteilung von Homi im **Ruhebild**, etwa dass die Wäsche fertig ist. Persönliche Hinweise erscheinen nur in **privaten Räumen**. Nur dringende Hinweise wie Wasser oder Rauch spricht Homi auch aus, auf allen Tablets und auch nachts.
+_Avoid_: Benachrichtigung, Notification, Meldung
+
+**Privater Raum**:
+Ein Raum, in dem Homi persönliche **Hinweise** wie Termine zeigen darf, etwa Büro oder Schlafzimmer. Alle anderen Räume sind Gemeinschaftsräume, in denen auch **Gäste** stehen können.
+_Avoid_: Privatzimmer, geschützter Bereich
+
+**Kopplung**:
+Der Vorgang, mit dem ein neuer **Satellit** zu einer **Homi-Box** dazukommt und seinen Raum bekommt. Bei der **Einrichtung** machen wir sie zusammen mit dem **Kunden**, später kann er sie allein.
+_Avoid_: Einrichtungsassistent, Pairing, Setup
+
+**Einführung**:
+Die kurze Vorstellung beim ersten Start eines **Satelliten**, in der Homi den **Bewohnern** zeigt, wie man mit ihm spricht und was er kann.
+_Avoid_: Tutorial, Onboarding, Hilfe
 
 **Satellit**:
 Ein Gerät in einem Raum, über das Menschen mit Homi sprechen. Ein Wand-Tablet zeigt dazu Homis Gesicht, ein kleiner Sprach-Satellit hat keinen Bildschirm.
