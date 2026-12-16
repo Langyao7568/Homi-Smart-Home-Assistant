@@ -14,12 +14,13 @@ else:
 
 GESICHT = "dashboard-homi/gesicht"
 STIMME = "esphome.kiosk_satellite_voice"
+NICHT_DA = ["offline", "unavailable", "unknown"]
 
 
 @dataclass(frozen=True)
 class Tablet:
     satellit: Satellit
-    geraet: str
+    geraet: str | None
     raum: str
     wecker: bool
 
@@ -33,12 +34,22 @@ class Tablet:
         return "" if self.satellit.nummer == 1 else " " + self.raum
 
     def eid(self, feld):
+        if self.satellit.app:
+            raise ValueError("Keine Präfix-Ableitung für die Homi-App.")
         domaene, suffix = feld.split(".")
         return f"{domaene}.{self.satellit.geraetepraefix}_{suffix}"
 
     @property
     def assist(self):
+        if self.satellit.app:
+            return self.satellit.app.assist_satellite
         return self.eid("assist_satellite.assist_satellit")
+
+    @property
+    def strom(self):
+        if app := self.satellit.app:
+            return app.battery, app.charging
+        return self.eid("sensor.battery"), self.eid("binary_sensor.charging")
 
     @property
     def seite(self):
@@ -46,15 +57,20 @@ class Tablet:
 
 
 def zuordnen(zuhause, entitaeten, bereiche):
-    """Die stabile Nummer bestimmt die bisherigen HA-IDs, der Sprachsensor das Gerät."""
+    """Die Nummer bestimmt die HA-IDs. App-Geräte löst HA erst beim Ereignis auf."""
     tablets = []
     for s in zuhause.satelliten:
-        if not s.geraetepraefix:
+        if s.nummer is None:
             continue
-        sensor = entitaeten.get(f"sensor.{s.geraetepraefix}_voice_satellite", {})
+        quelle = s.app.assist_satellite if s.app else f"sensor.{s.geraetepraefix}_voice_satellite"
+        sensor = entitaeten.get(quelle, {})
         geraet = sensor.get("device_id")
         raum = bereiche.get(sensor.get("area_id"))
-        if not geraet or not raum or any(t.geraet == geraet for t in tablets):
+        if s.app:
+            raum = raum or s.raum or s.kurzname.capitalize()
+            if zuhause.automationen.wecker == s.kurzname:
+                raise ValueError("Der Wecker braucht die Lautstärke- und Seitenauswahl von Kiosk Satellite.")
+        if (not geraet and not s.app) or not raum or (geraet and any(t.geraet == geraet for t in tablets)):
             raise ValueError("Tablet-Gerät oder Bereich fehlt oder ist nicht eindeutig.")
         tablets.append(Tablet(s, geraet, raum, zuhause.automationen.wecker == s.kurzname))
     if zuhause.automationen.wecker and not any(t.wecker for t in tablets):
@@ -64,6 +80,26 @@ def zuordnen(zuhause, entitaeten, bereiche):
 
 def einzelregeln(t, name, basis, nacht):
     titel = name + " Tablet" + t.zusatz + ": "
+    # Ohne aktuelle Seite und letzte Berührung würde die App die Bedienung unterbrechen.
+    if not t.satellit.app:
+        yield from kiosk_seiten(t, titel, basis)
+    yield sprechsignal(t, titel)
+    yield waechter(t, name)
+    if t.satellit.timer_entitaet:
+        schritte = []
+        if not t.satellit.app:
+            schritte.append(aktion("select.select_option", t.seite, option=GESICHT, optional=True))
+        schritte.extend(tagsueber(nacht))
+        if not t.satellit.app:
+            schritte.append({"delay": {"seconds": 5}})
+        schritte.append(ansage(t.assist, "Dein Timer ist abgelaufen.", False))
+        yield automation(t.kennung + "_timer_ansagen", name + ": Tablet-Timer ansagen" + t.zusatz,
+                         [{"trigger": "event", "event_type": "timer.finished",
+                           "event_data": {"entity_id": t.satellit.timer_entitaet}}],
+                         schritte, max_exceeded="silent")
+
+
+def kiosk_seiten(t, titel, basis):
     stimme = t.eid("sensor.voice_satellite")
     seite = "states(" + zitat(t.eid("sensor.current_page")) + ")"
     kontakt = "states(" + zitat(t.eid("sensor.last_interaction")) + ")"
@@ -89,18 +125,8 @@ def einzelregeln(t, name, basis, nacht):
         {"if": bedingung, "then": [aktion("select.select_option", t.seite, option=zurueck)]},
     ], conditions=None, mode="restart")
 
-    yield sprechsignal(t, titel, stimme)
-    yield waechter(t, name)
-    if t.satellit.timer_entitaet:
-        yield automation(t.kennung + "_timer_ansagen", name + ": Tablet-Timer ansagen" + t.zusatz,
-                         [{"trigger": "event", "event_type": "timer.finished",
-                           "event_data": {"entity_id": t.satellit.timer_entitaet}}],
-                         [dict(zeigen, continue_on_error=True), *tagsueber(nacht),
-                          {"delay": {"seconds": 5}}, ansage(t.assist, "Dein Timer ist abgelaufen.", False)],
-                         max_exceeded="silent")
 
-
-def sprechsignal(t, titel, stimme):
+def sprechsignal(t, titel):
     merker = "input_boolean.homi_spricht"
     if t.zusatz:
         merker += "_" + t.satellit.kurzname
@@ -108,6 +134,24 @@ def sprechsignal(t, titel, stimme):
     else:
         titel += "Sprechsignal"
 
+    if app := t.satellit.app:
+        # Fremde Panels vor dem restart ausschließen, auch bei fehlender Registrierung.
+        eigen = ("trigger.id != 'ton' or (trigger.event.data.get('device_id') and "
+                 "trigger.event.data.device_id == device_id(" + zitat(t.assist) + "))")
+        start = ("trigger.id == 'ton' and trigger.event.data.phase == 'started' and "
+                 "trigger.event.data.kind in ['response', 'announcement']")
+        return automation(t.kennung + "_sprechsignal", titel, [
+            {"trigger": "event", "id": "ton", "event_type": "panel_assistant_speaking"},
+            wechsel(app.status, "zu", NICHT_DA),
+            wechsel(t.assist, "zu", ["idle", "unavailable", "unknown"]),
+            wechsel(app.speaking, "zu", vorher="on"),
+            {"trigger": "homeassistant", "event": "start", "id": "zu"},
+        ], [{"if": [vorlage(start), zustand(app.status, "online")],
+             "then": [aktion("input_boolean.turn_on", merker)],
+             "else": [aktion("input_boolean.turn_off", merker)]}],
+            [vorlage(eigen)], mode="restart", trace={"stored_traces": 40})
+
+    stimme = t.eid("sensor.voice_satellite")
     # Synthese und Ton können beide vor der Automation eingetroffen sein.
     syn = "states('input_text.homi_synthese_zeitstempel')|float(0)"
     ton = "states('input_text.homi_ton_zeitstempel')|float(0)"
@@ -139,27 +183,41 @@ def sprechsignal(t, titel, stimme):
     spricht = "trigger.id == 'ereignis' and trigger.event.data.event_type in ['speaking', 'announcement']"
     return automation(t.kennung + "_sprechsignal", titel, [
         {"trigger": "event", "id": "ereignis", "event_type": STIMME, "event_data": {"device_id": t.geraet}},
-        wechsel(stimme, "ruhe", "idle"),
+        wechsel(stimme, "ruhe", ["idle", "unavailable", "unknown"]),
     ], [{"choose": [{"conditions": [vorlage(spricht)], "sequence": an}], "default": aus}],
         mode="parallel", max=10, trace={"stored_traces": 40})
 
 
+def stromdaten(t):
+    akku, laden = t.strom
+    pruefen = [vorlage("is_number(states(" + zitat(akku) + ")) and states(" + zitat(laden) + ") in ['on','off']")]
+    if app := t.satellit.app:
+        pruefen.append(zustand(app.status, "online"))
+    return pruefen
+
+
 def waechter(t, name):
-    akku, laden = t.eid("sensor.battery"), t.eid("binary_sensor.charging")
+    akku, laden = t.strom
     titel = name + (" Tablet" + t.zusatz + ": Akku" if t.zusatz else ": Tablet-Akku")
     warnung = (t.raum if t.zusatz else name) + "-Tablet: Akku niedrig"
     prozent = "Akku {{ states(" + zitat(akku) + ") | int(0) }} %"
-    ausfall = ('Der Sprachteil des Tablets ist seit {{ as_timestamp(states["' + t.assist
-               + "\"].last_changed) | timestamp_custom('%H:%M') }} Uhr nicht erreichbar (Akku zuletzt {{ states("
-               + zitat(akku) + ") | int('unbekannt') }} %). Kiosk-App öffnen bzw. Strom prüfen.")
+    if app := t.satellit.app:
+        ausfall = "Das Tablet ist seit 5 Minuten nicht erreichbar. Homi-App oder Stromversorgung prüfen."
+        weg_trigger = wechsel(app.status, "weg", NICHT_DA, minuten=5)
+        da_trigger = wechsel(app.status, "da", "online")
+    else:
+        ausfall = ('Der Sprachteil des Tablets ist seit {{ as_timestamp(states["' + t.assist
+                   + "\"].last_changed) | timestamp_custom('%H:%M') }} Uhr nicht erreichbar (Akku zuletzt {{ states("
+                   + zitat(akku) + ") | int('unbekannt') }} %). Kiosk-App öffnen bzw. Strom prüfen.")
+        weg_trigger = wechsel(t.assist, "weg", "unavailable", minuten=5)
+        da_trigger = wechsel(t.assist, "da", vorher="unavailable")
     niedrig = "homi_" + t.kennung + "_akku"
     weg = "homi_" + t.kennung + "_weg"
     melden = "persistent_notification.create"
     loeschen = "persistent_notification.dismiss"
     return automation(t.kennung + "_waechter", titel + " und Erreichbarkeit melden", [
         {"trigger": "numeric_state", "entity_id": akku, "below": 30, "for": {"minutes": 2}, "id": "akku"},
-        wechsel(laden, "akku", "off", minuten=2), wechsel(t.assist, "weg", "unavailable", minuten=5),
-        wechsel(t.assist, "da", vorher="unavailable"), wechsel(laden, "laedt", "on"),
+        wechsel(laden, "akku", "off", minuten=2), weg_trigger, da_trigger, wechsel(laden, "laedt", "on"),
     ], [{"choose": [
         fall("akku", [
             aktion(melden, notification_id=niedrig, title=warnung,
@@ -167,7 +225,8 @@ def waechter(t, name):
                            "sonst fällt " + name + " aus."),
             aktion(t.satellit.notify_dienst, optional=True, title=warnung if t.zusatz else name + ": Akku niedrig",
                    message=prozent + ", lädt nicht. Bitte ans Netzteil."),
-        ], {"condition": "numeric_state", "entity_id": akku, "below": 30}, zustand(laden, "off")),
+        ], *([zustand(app.status, "online")] if app else []),
+             {"condition": "numeric_state", "entity_id": akku, "below": 30}, zustand(laden, "off")),
         fall("weg", [aktion(melden, notification_id=weg, title=name + " nicht erreichbar", message=ausfall)]),
         fall("da", [aktion(loeschen, notification_id=weg)]),
         fall("laedt", [aktion(loeschen, notification_id=niedrig)]),
@@ -177,7 +236,7 @@ def waechter(t, name):
 def pflege(tablets, name, handys):
     triggers, faelle, pruefung = [], [], []
     for t in tablets:
-        akku, laden = t.eid("sensor.battery"), t.eid("binary_sensor.charging")
+        akku, laden = t.strom
         k = t.satellit.pflege_id
         merker = f"input_boolean.homi_tablet{t.satellit.nummer}_akku_gemeldet"
         triggers.extend([
@@ -189,18 +248,26 @@ def pflege(tablets, name, handys):
         laenger = "(" + getrennt + " and (now() - states." + laden + ".last_changed).total_seconds() > 600)"
         text = (t.raum + "-Tablet: Akku {{ states(" + zitat(akku) + ")|int(0) }} %{{ ', lädt nicht' if "
                 + getrennt + " else '' }}. Bitte ans Netzteil, sonst fällt " + name + " dort aus.")
-        melden = [aktion("input_boolean.turn_on", merker),
-                  *handys.meldung(t.raum + "-Tablet braucht Strom", text)]
+        melden = [aktion("input_boolean.turn_on", merker, optional=True),
+                  *handys.meldung(t.raum + "-Tablet braucht Strom", text, optional=True)]
         frei = zustand(merker, "off")
-        faelle.append(fall(k, melden, frei, vorlage(wenig + getrennt)))
-        faelle.append(fall(k + "_laedt", [aktion("input_boolean.turn_off", merker)]))
-        pruefung.append({"if": [frei, vorlage(wenig + laenger)], "then": melden})
+        bereit = stromdaten(t)
+        faelle.append(fall(k, melden, *bereit, frei, vorlage(wenig + getrennt)))
+        faelle.append(fall(k + "_laedt", [aktion("input_boolean.turn_off", merker, optional=True)],
+                           *bereit, zustand(laden, "on")))
+        pruefung.append({"if": [*bereit, frei, vorlage(wenig + laenger)], "then": melden,
+                         "continue_on_error": True})
     triggers.append({"trigger": "time_pattern", "hours": "/1", "id": "pruefen"})
     faelle.append(fall("pruefen", pruefung))
     return automation("tablet_pflege", name + ": Tablet-Pflege (Akku)", triggers, [{"choose": faelle}], mode="queued")
 
 
 def einstellungen(t, name, nachts):
+    if app := t.satellit.app:
+        return [{"if": [zustand(app.status, "online"), zustand(app.bildschirm, "on")],
+                 "continue_on_error": True,
+                 "then": [aktion("light.turn_on", app.bildschirm, optional=True, brightness=10 if nachts else 225)]}]
+
     def setzen(dienst, feld, **daten):
         return aktion(dienst, t.eid(feld), optional=True, **daten)
 
@@ -233,7 +300,9 @@ def ruhemodus(tablets, name, nacht):
     an, aus, wieder_da = [], [], []
     for t in tablets:
         k = t.kennung + "_wieder_da"
-        triggers.append({**wechsel(t.assist, k, vorher="unavailable"), "for": {"seconds": 10}})
+        wieder = (wechsel(t.satellit.app.status, k, "online") if t.satellit.app
+                  else wechsel(t.assist, k, vorher="unavailable"))
+        triggers.append({**wieder, "for": {"seconds": 10}})
         leise = einstellungen(t, name, True)
         normal = einstellungen(t, name, False)
         an.extend(leise)
@@ -246,13 +315,19 @@ def ruhemodus(tablets, name, nacht):
 def ausfaelle(tablets, persoenlichkeit, handys):
     name = persoenlichkeit.name
     namen = {"conversation.homi": name + "s KI", persoenlichkeit.stimme: name + "s Stimme"}
-    namen.update({t.assist: "das " + t.raum + "-Tablet" for t in tablets})
-    lang = ("trigger.to_state.state not in ['unknown'] and "
+    namen.update({t.assist: "das " + t.raum + "-Tablet" for t in tablets if not t.satellit.app})
+    triggers = [wechsel(list(namen), "weg", "unavailable", minuten=5),
+                wechsel(list(namen), "da", vorher="unavailable")]
+    for t in tablets:
+        if app := t.satellit.app:
+            namen[app.status] = "das " + t.raum + "-Tablet"
+            triggers.extend([wechsel(app.status, "weg", NICHT_DA, minuten=5),
+                             wechsel(app.status, "da", "online", vorher=NICHT_DA)])
+    lang = ("trigger.to_state is not none and trigger.from_state is not none and "
+            "trigger.to_state.state not in ['unknown'] and "
             "(trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() >= 300")
     wer = "{{ name[0]|upper ~ name[1:] }}"
-    return automation("ausfall_melden", name + ": Ausfälle melden", [
-        wechsel(list(namen), "weg", "unavailable", minuten=5), wechsel(list(namen), "da", vorher="unavailable"),
-    ], [
+    return automation("ausfall_melden", name + ": Ausfälle melden", triggers, [
         {"variables": {"name": "{{ " + zuordnung(namen) + "[trigger.entity_id] }}"}},
         {"choose": [
             fall("weg", handys.meldung(name + ": Ausfall", wer + " ist seit 5 Minuten nicht erreichbar.")),
@@ -276,4 +351,4 @@ def mitschrift(tablets, name):
         {"variables": {"alle": '{{ liste["' + ziel + '"]' + "['items'] | map(attribute='summary') | sort | list }}"}},
         vorlage("alle | count > 200"),
         aktion("todo.remove_item", ziel, item="{{ alle[:(alle | count) - 200] }}"),
-    ], [vorlage("trigger.event.data.reason == 'voice'")], "queued", max=20)
+    ], [vorlage("trigger.event.data.reason == 'voice' and " + quelle + " in " + namen)], "queued", max=20)

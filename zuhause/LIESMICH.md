@@ -221,11 +221,35 @@ Bei `[[menschen]]` zählt `person_entitaet` für die Anwesenheit der Bewohner.
 Mit `meldungen = false` entfällt der Handyversand einschließlich der Einkaufsliste
 beim Verlassen. Dann darf `notify_dienst` fehlen. Gäste bleiben bei beidem außen vor.
 
-Bei `[[satelliten]]` kennzeichnen eine feste positive `nummer` und das
-`geraetepraefix` ein Tablet. Das HA-Abbild liefert Gerät und Raum über den
-Sprachsensor. Die kleinste Nummer ist das Haupttablet für Ansagen und Meldungen.
+Bei `[[satelliten]]` kennzeichnet eine feste positive `nummer` ein Tablet.
+Für `art = "kiosk_satellite"` (Standard) liefert das HA-Abbild Gerät und Raum
+über den Sprachsensor zum `geraetepraefix`. Die kleinste Nummer ist das Haupttablet für Ansagen und Meldungen.
 Jede `timer_entitaet` bekommt eine eigene Ablaufregel. Die Akku-Pflege verwendet
 den Kurznamen oder eine bisherige `pflege_id`. Nummern beim Umsortieren behalten.
+
+Für die Homi-App ersetzt dieser Block im jeweiligen Satelliten das `geraetepraefix`.
+Die acht Entitäten einzeln aus HA übernehmen. Der optionale `raum` dient als
+Anzeigename, wenn das Abbild der Assist-Entität noch keinen Bereich zuordnet.
+
+```toml
+art = "homi_app"
+raum = "Flur"
+assist_satellite = "assist_satellite.probe"
+speaking = "binary_sensor.probe_speaking"
+battery = "sensor.probe_battery"
+charging = "binary_sensor.probe_charging"
+status = "sensor.panel_status"
+navigieren = "text.panel_ziel"
+bildschirm = "light.panel"
+media_player = "media_player.panel"
+```
+
+HA ordnet `panel_assistant_speaking` über `device_id(assist_satellite)` zur
+Laufzeit dem Tablet zu. Der Ruhemodus dimmt nur den eingeschalteten
+App-Bildschirm. Ansagen verwenden `assist_satellite.announce`. Navigation und
+Mediaplayer bleiben vorerst ungenutzt. Ohne letzte Berührung und aktuelle Seite
+entfallen Bildschirmschoner und automatische Seitenwechsel auch beim Timer.
+Weckwort-Mitschrift und Wecker setzen weiterhin Kiosk Satellite voraus.
 
 Unter `[automationen]` stehen der Kurzname des Wecker-Tablets, Lichtziele,
 Szenen und optional der Saugplan für das vorhandene Saugerpaar. `seiten_basis`

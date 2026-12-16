@@ -32,6 +32,18 @@ class Mensch:
 
 
 @dataclass(frozen=True)
+class AppEntitaeten:
+    assist_satellite: str
+    speaking: str
+    battery: str
+    charging: str
+    status: str
+    navigieren: str
+    bildschirm: str
+    media_player: str
+
+
+@dataclass(frozen=True)
 class Satellit:
     kurzname: str
     rolle: str
@@ -40,6 +52,9 @@ class Satellit:
     nummer: int | None = None
     timer_entitaet: str | None = None
     pflege_id: str | None = None
+    art: str = "kiosk_satellite"
+    app: AppEntitaeten | None = None
+    raum: str | None = None
 
 
 @dataclass(frozen=True)
@@ -186,27 +201,50 @@ def _menschen(daten):
 
 
 def _satelliten(daten):
-    nummern, praefixe, timer = set(), set(), set()
+    nummern, praefixe, timer, entitaeten = set(), set(), set(), set()
+    domaenen = {"assist_satellite": "assist_satellite", "speaking": "binary_sensor",
+                "battery": "sensor", "charging": "binary_sensor", "status": "sensor",
+                "navigieren": "text", "bildschirm": "light", "media_player": "media_player"}
     pflege = {"pruefen"}
     for ort, t, kurzname, rolle in _eintraege(daten, "satelliten"):
         dienst = _verweis(t, "notify_dienst", ort, "notify")
-        if not {"nummer", "geraetepraefix", "timer_entitaet", "pflege_id"} & t.keys():
+        art = t.get("art", "kiosk_satellite")
+        if art not in ("kiosk_satellite", "homi_app"):
+            raise ValueError(f"{ort}.art muss kiosk_satellite oder homi_app sein.")
+        if art == "kiosk_satellite" and domaenen.keys() & t.keys():
+            raise ValueError(f"{ort} enthält App-Entitäten ohne art = homi_app.")
+        if art == "kiosk_satellite" and not {"nummer", "geraetepraefix", "timer_entitaet", "pflege_id"} & t.keys():
             yield Satellit(kurzname, rolle, dienst)
             continue
         nr = t.get("nummer")
         if type(nr) is not int or nr < 1:
             raise ValueError(f"{ort}.nummer muss eine positive ganze Zahl sein.")
-        prefix = _kennung(t.get("geraetepraefix"), f"{ort}.geraetepraefix")
+        prefix = app = raum = None
+        if art == "homi_app":
+            if "geraetepraefix" in t:
+                raise ValueError(f"{ort}.geraetepraefix entfällt bei homi_app.")
+            werte = {feld: _entitaet(_verweis(t, feld, ort, dom), f"{ort}.{feld}")
+                     for feld, dom in domaenen.items()}
+            if len(set(werte.values())) != len(werte) or entitaeten.intersection(werte.values()):
+                raise ValueError(f"Doppelte Tablet-Entität in {ort}.")
+            entitaeten.update(werte.values())
+            app = AppEntitaeten(**werte)
+            if "raum" in t:
+                raum = _text(t, "raum", ort)
+        else:
+            prefix = _kennung(t.get("geraetepraefix"), f"{ort}.geraetepraefix")
         kennung = _kennung(t.get("pflege_id", kurzname), f"{ort}.pflege_id")
         zeit = _verweis(t, "timer_entitaet", ort, "timer") if "timer_entitaet" in t else None
         ausloeser = {kennung, kennung + "_laedt"}
         if nr in nummern or prefix in praefixe or ausloeser & pflege or (zeit and zeit in timer):
             raise ValueError(f"Doppelte Tablet-Zuordnung in {ort}.")
         nummern.add(nr)
-        praefixe.add(prefix)
+        if prefix:
+            praefixe.add(prefix)
         pflege.update(ausloeser)
         timer.add(zeit)
-        yield Satellit(kurzname, rolle, dienst, prefix, nr, zeit, kennung)
+        yield Satellit(kurzname, rolle, dienst, geraetepraefix=prefix, nummer=nr, timer_entitaet=zeit,
+                       pflege_id=kennung, art=art, app=app, raum=raum)
 
 
 def _raeume(daten: dict):

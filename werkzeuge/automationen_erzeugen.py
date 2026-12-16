@@ -230,7 +230,9 @@ def regeln(zuhause, bestand):
     if handys.empfaenger:
         yield tablet.pflege(tablets, name, handys)
         yield tablet.ausfaelle(tablets, zuhause.persoenlichkeit, handys)
-    yield tablet.mitschrift(tablets, name)
+    kiosk = [t for t in tablets if not t.satellit.app]
+    if kiosk:
+        yield tablet.mitschrift(kiosk, name)
     yield erinnerungen(name, nacht, haupt, handys)
     yield begruessung(name, nacht, haupt, sauger)
     if sauger:

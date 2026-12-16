@@ -34,6 +34,7 @@ ha-config/backup-dashboard-*.json
 /zuhause/ha-bestand.json
 /zuhause/automationen.json
 /zuhause/automationen-live.json
+/zuhause/umstellung-buero-probelauf.md
 /zuhause/dashboard-umzug.json
 /zuhause/sicherung/
 .env
