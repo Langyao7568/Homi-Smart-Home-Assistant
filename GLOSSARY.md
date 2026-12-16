@@ -94,6 +94,10 @@ _Avoid_: Tablet (als Oberbegriff), Lautsprecher, Endgerät
 Der Zugang eines **Kunden** zu seiner **Homi-Box**, mit dem er alles bedienen, aber Homi selbst nicht verstellen kann.
 _Avoid_: Benutzerkonto, Login
 
+**Kunden-PIN**:
+Die Geheimzahl des **Kunden**, mit der er an einem Wand-Tablet eine **Kopplung** freigibt. Sie wird bei der **Einrichtung** festgelegt.
+_Avoid_: Passwort, Code, Kopplungscode
+
 **Admin-Zugang**:
 Der volle Zugang zu einer **Homi-Box**, den wir halten.
 _Avoid_: Root, Superuser
