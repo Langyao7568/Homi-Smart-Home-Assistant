@@ -1,16 +1,17 @@
 """Homi-Wächter: Proxy zwischen Home Assistant und Ollama.
 
-Ersetzt Antworten, in denen das Modell eine Schaltung behauptet, ohne dass in
-diesem Gesprächszug ein Werkzeug erfolgreich war. Alles andere geht unverändert
-an Ollama durch.
+Prüft Werkzeugaufrufe und Schaltmeldungen und fragt bei abgebrochenen
+Textantworten einmal nach.
 """
 from __future__ import annotations
 
 import argparse
+import errno
 import http.client
 import json
 import os
 import re
+import socket
 import sys
 import threading
 import time
@@ -23,11 +24,19 @@ STANDARD_HINWEIS = "Ja, Homi. Saugi, Saros, Dyson und Sonos."
 
 ERSATZ_NICHT_VERSTANDEN = "Das habe ich leider nicht verstanden. Welches Gerät meinst du?"
 ERSATZ_NICHT_GEKLAPPT = "Das hat leider nicht geklappt."
+ERSATZ_ABBRUCH = "Das habe ich gerade nicht vollständig hinbekommen, frag bitte noch einmal."
+
+_OFFENE_ENDEN = {
+    "ist", "es", "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "eines",
+    "und", "oder", "mit", "von", "bei", "zu", "im", "in", "auf", "für", "um", "zum", "zur", "vom", "beim",
+    "wird", "hat", "habe", "sind", "ich", "du", "wir", "sehr", "etwa", "aber", "dass", "wie", "so", "noch",
+    "zwischen", "während", "weil", "wenn", "ob", "damit", "sowie", "sondern", "ungefähr",
+}
 
 # Partizipien, mit denen das Modell eine erledigte Schaltung meldet.
 # Ein beliebiges Präfix ist erlaubt: ein-, aus-, an-, um-, zurück-, hoch- usw.
 PARTIZIPIEN = (
-    "geschaltet", "gedimmt", "gestellt", "gesetzt", "geöffnet", "geschlossen",
+    "geschaltet", "angemacht", "gedimmt", "gestellt", "gesetzt", "geöffnet", "geschlossen",
     "gestartet", "gestoppt", "pausiert", "geschickt", "erhöht", "verringert",
     "aktiviert", "gesperrt", "entsperrt", "gefahren", "gedreht", "geregelt",
 )
@@ -38,6 +47,7 @@ _ZUSTAND_JETZT_RE = re.compile(
     re.IGNORECASE,
 )
 _VERNEINUNG_RE = re.compile(r"\b(?:nicht|kein\w*|nirgends|nichts)\b", re.IGNORECASE)
+_ICH_HABE_RE = re.compile(r"\b(?:ich\s+habe?|habe?\s+ich)\b", re.IGNORECASE)
 _FRAGEWORT_RE = re.compile(
     r"^\s*(?:ist|sind|wie|welche\w*|was|wo|wann|läuft|laufen|hast|gibt)\b", re.IGNORECASE
 )
@@ -49,7 +59,21 @@ HOP_BY_HOP = {
 }
 
 
-def behauptet_schaltung(text: str) -> bool:
+def ist_abgebrochen(text: str, done_reason: str | None) -> bool:
+    """Nur für reine Textantworten. Fehlende Satzzeichen allein reichen nicht."""
+    text = text.strip()
+    if not text:
+        return False
+    if done_reason == "length":
+        return True
+    if text.lower() in {"das war es", "so ist es", "das bin ich", "mach ich", "danke sehr", "bitte sehr"}:
+        return False
+    # Das Wort muss ganz am Ende stehen. Satzschlusszeichen und Emojis schließen einen Treffer aus.
+    ende = re.search(r"\b(\w+)[,;:]?$", text)
+    return bool(ende and ende[1].lower() in _OFFENE_ENDEN)
+
+
+def behauptet_schaltung(text: str, *, nutzerfrage: bool = False) -> bool:
     """True, wenn mindestens ein Satz eine erledigte Schaltung meldet.
 
     Fragen und verneinte Sätze zählen nicht als Behauptung.
@@ -60,7 +84,12 @@ def behauptet_schaltung(text: str) -> bool:
             continue
         if _VERNEINUNG_RE.search(satz):
             continue
-        if _PARTIZIP_RE.search(satz) or _ZUSTAND_JETZT_RE.search(satz):
+        if nutzerfrage:
+            # „Ich habe nachgesehen, das Licht ist eingeschaltet“ ist eine Zustandsauskunft.
+            for teil in re.split(r"[,;:]", satz):
+                if _ICH_HABE_RE.search(teil) and _PARTIZIP_RE.search(teil):
+                    return True
+        elif _PARTIZIP_RE.search(satz) or _ZUSTAND_JETZT_RE.search(satz):
             return True
     return False
 
@@ -140,9 +169,9 @@ def zug_auswerten(messages: list, regeln=None) -> dict:
 
 def ersatz_fuer(text: str, zug: dict) -> tuple[str | None, str]:
     """Liefert (Ersatztext, Grund) oder (None, "") wenn der Text bleiben darf."""
-    if zug["erfolg"] or ist_frage(zug["user_text"]):
+    if zug["erfolg"]:
         return None, ""
-    if not behauptet_schaltung(text):
+    if not behauptet_schaltung(text, nutzerfrage=ist_frage(zug["user_text"])):
         return None, ""
     if zug["aktion_versucht"]:
         return ERSATZ_NICHT_GEKLAPPT, "Schaltung behauptet, Werkzeug ohne Erfolg"
@@ -538,6 +567,10 @@ class Protokoll:
         if self.melder and text and self.melder.gesprochen(text):
             self.schreiben({"text": text, "grund": "Satz aus TTS-Zwischenspeicher, Mund-Signal ausgelöst"})
 
+    def chat_antwort(self, ende: dict, versuch: int = 1) -> None:
+        self.schreiben({"versuch": versuch, "done_reason": ende.get("done_reason"),
+                        "eval_count": ende.get("eval_count"), "total_duration": ende.get("total_duration")})
+
     def schreiben(self, eintrag: dict) -> None:
         eintrag = {"zeit": time.strftime("%Y-%m-%dT%H:%M:%S"), **eintrag}
         zeile = json.dumps(eintrag, ensure_ascii=False)
@@ -551,7 +584,9 @@ class Protokoll:
 def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
                  name: str = STANDARD_NAME, hinweis: str = STANDARD_HINWEIS, regeln=STANDARD):
     ziel = urllib.parse.urlsplit(ollama)
-    host = ziel.hostname or "127.0.0.1"
+    host = ziel.hostname or "localhost"
+    if host == "localhost":
+        host = socket.gethostbyname(host)  # Ollama lokal wie bisher über IPv4 ansprechen.
     port = ziel.port or 11434
 
     class Handler(BaseHTTPRequestHandler):
@@ -571,8 +606,12 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
             headers["Host"] = f"{host}:{port}"
             if body or self.command in ("POST", "PUT"):
                 headers["Content-Length"] = str(len(body))
-            conn.request(self.command, self.path, body=body or None, headers=headers)
-            return conn, conn.getresponse()
+            try:
+                conn.request(self.command, self.path, body=body or None, headers=headers)
+                return conn, conn.getresponse()
+            except (OSError, http.client.HTTPException):
+                conn.close()
+                raise
 
         def _kopf(self, resp, chunked: bool, laenge: int | None = None):
             self.send_response(resp.status, resp.reason)
@@ -603,7 +642,7 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
             self.wfile.write(daten)
 
         # -- Durchreichen -------------------------------------------------
-        def _durchreichen(self, body: bytes):
+        def _durchreichen(self, body: bytes, *, chat_stream: bool | None = None):
             try:
                 conn, resp = self._upstream(body)
             except OSError as exc:
@@ -611,6 +650,9 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
                 return
             try:
                 laenge = resp.getheader("Content-Length")
+                if chat_stream is not None and resp.status == 200:
+                    self._chat_ungeprueft(resp, chat_stream)
+                    return
                 if self.command == "HEAD" or resp.status in (204, 304):
                     self._kopf(resp, chunked=False, laenge=int(laenge) if laenge else 0)
                     return
@@ -630,15 +672,39 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
                 conn.close()
 
         # -- /api/chat ----------------------------------------------------
+        def _chat_ungeprueft(self, resp, stream: bool):
+            # Ohne Werkzeugliste nur das Ende für die Statistik merken.
+            if stream:
+                self._kopf(resp, chunked=True)
+                letzte = b""
+                for zeile in resp:
+                    if zeile.strip():
+                        letzte = zeile
+                    self._chunk(zeile)
+            else:
+                letzte = resp.read()
+            try:
+                ende = json.loads(letzte)
+            except ValueError:
+                ende = {}
+            if isinstance(ende, dict):
+                protokoll.chat_antwort(ende)
+            if stream:
+                self._chunk_ende()
+            else:
+                self._kopf(resp, chunked=False, laenge=len(letzte))
+                self.wfile.write(letzte)
+
         def _chat(self, body: bytes):
             try:
                 anfrage = json.loads(body or b"{}")
             except ValueError:
                 self._durchreichen(body)
                 return
+            stream = anfrage.get("stream", True) is not False
             if not anfrage.get("tools"):
                 # Nur Anfragen mit Werkzeugliste (wie von HA) prüfen; alles andere unverändert.
-                self._durchreichen(body)
+                self._durchreichen(body, chat_stream=stream)
                 return
             protokoll.anfragen += 1
             if protokoll.dump:
@@ -646,7 +712,6 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
             messages = anfrage.get("messages") or []
             zug = zug_auswerten(messages, regeln)
             zug["nacht"] = ist_nacht(messages, regeln)
-            stream = anfrage.get("stream", True) is not False
             letzte = messages[-1] if messages and isinstance(messages[-1], dict) else {}
             if letzte.get("role") == "user" and ist_halluzination(zug["user_text"], name, hinweis):
                 # Whisper-Erfindung: gar nicht erst an das Modell geben.
@@ -661,42 +726,92 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
                                      "grund": "Zustimmung ohne Rückfrage", "nacht": zug["nacht"]})
                 self._eigene_antwort(anfrage.get("model") or "", ANTWORT_OHNE_FRAGE, stream)
                 return
-            try:
-                conn, resp = self._upstream(body)
-            except OSError as exc:
-                self._fehler(exc)
+            # Erst nach der Entscheidung einen einzigen HTTP-Kopf an HA schicken.
+            fehler = None
+            for versuch in (1, 2):
+                try:
+                    resp, objs, roh = self._chat_lesen(body, stream)
+                except (OSError, http.client.HTTPException, ValueError) as exc:
+                    if versuch == 1:
+                        self._fehler(exc)
+                        return
+                    fehler = str(exc)
+                    break
+                if not objs:
+                    if versuch == 2:
+                        fehler = f"HTTP {resp.status}" if resp.status != 200 else "Keine Chat-Nachricht"
+                        break
+                    self._kopf(resp, chunked=False, laenge=len(roh))
+                    self.wfile.write(roh)
+                    return
+                ende = objs[-1]
+                protokoll.chat_antwort(ende, versuch)
+                nachrichten = [o.get("message") or {} for o in objs]
+                text = None  # Werkzeugaufrufe können auch erst im letzten Stück stehen.
+                if not any(n.get("tool_calls") for n in nachrichten):
+                    text = "".join(n.get("content") or "" for n in nachrichten)
+                if versuch == 2 and (roh or ende.get("done") is not True or any(o.get("error") for o in objs)
+                                     or (text is not None and not text.strip())):
+                    fehler = "Ungültige oder leere Antwort"
+                    break
+                if text is not None and ist_abgebrochen(text, ende.get("done_reason")):
+                    self._melden(zug, text, None if versuch == 1 else ERSATZ_ABBRUCH, "abgebrochene Antwort")
+                    continue
+                self._chat_ausgeben(resp, objs, roh, stream, zug, text)
                 return
+
+            if fehler is not None:
+                protokoll.schreiben({"grund": "Wiederholung fehlgeschlagen", "fehler": fehler,
+                                     "ersatz": ERSATZ_ABBRUCH})
+            self._eigene_antwort(anfrage.get("model") or "", ERSATZ_ABBRUCH, stream)
+
+        def _chat_lesen(self, body: bytes, stream: bool):
+            conn, resp = self._upstream(body)
             try:
-                if resp.status != 200:
-                    daten = resp.read()
-                    self._kopf(resp, chunked=False, laenge=len(daten))
-                    self.wfile.write(daten)
-                elif stream:
-                    self._chat_stream(resp, zug)
-                else:
-                    self._chat_einzeln(resp, zug)
+                daten = resp.read()
             finally:
                 conn.close()
+            if resp.status != 200:
+                return resp, [], daten
+            objs, roh = [], []
+            for zeile in daten.splitlines(keepends=True) if stream else [daten]:
+                if not zeile.strip():
+                    continue
+                try:
+                    obj = json.loads(zeile)
+                except ValueError:
+                    roh.append(zeile)
+                    continue
+                if not isinstance(obj, dict) or not isinstance(obj.get("message") or {}, dict):
+                    raise ValueError("Ungültige Chat-Nachricht")
+                nachricht = obj.get("message") or {}
+                calls = nachricht.get("tool_calls") or []
+                if not isinstance(nachricht.get("content") or "", str) or not isinstance(calls, list):
+                    raise ValueError("Ungültiger Nachrichteninhalt")
+                if any(not isinstance(c, dict) or not isinstance(c.get("function"), dict)
+                       or not c["function"].get("name") for c in calls):
+                    raise ValueError("Ungültiger Werkzeugaufruf")
+                objs.append(obj)
+            return resp, objs, b"".join(roh)
 
         def _eigene_antwort(self, model: str, text: str, stream: bool):
             basis = {"model": model, "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-            mitte = {**basis, "message": {"role": "assistant", "content": text}, "done": False}
-            ende = {**basis, "message": {"role": "assistant", "content": ""}, "done": True, "done_reason": "stop"}
+            ende = {**basis, "done": True, "done_reason": "stop"}
             if not stream:
-                daten = json.dumps({**mitte, "done": True, "done_reason": "stop"}, ensure_ascii=False).encode("utf-8")
+                ende["message"] = {"role": "assistant", "content": text}
+                daten = json.dumps(ende, ensure_ascii=False).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Content-Length", str(len(daten)))
                 self.end_headers()
                 self.wfile.write(daten)
-                return
-            self.send_response(200)
-            self.send_header("Content-Type", "application/x-ndjson")
-            self.send_header("Transfer-Encoding", "chunked")
-            self.end_headers()
-            for obj in (mitte, ende):
-                self._chunk((json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8"))
-            self._chunk_ende()
+            else:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/x-ndjson")
+                self.send_header("Transfer-Encoding", "chunked")
+                self.end_headers()
+                self._ausgeben_text(basis, ende, text)
+                self._chunk_ende()
             protokoll.gesprochen(text)
 
         def _melden(self, zug, original, ersatz, grund):
@@ -747,27 +862,30 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
                 neu.append(o)
             return neu, None
 
-        def _chat_einzeln(self, resp, zug):
-            daten = resp.read()
-            try:
-                obj = json.loads(daten)
-                nachricht = obj.get("message") or {}
-                if nachricht.get("tool_calls"):
-                    (obj,), ersatz = self._werkzeuge_pruefen([obj], zug)
-                    if ersatz:
-                        obj["message"] = {"role": "assistant", "content": ersatz}
+        def _chat_ausgeben(self, resp, objs, roh, stream, zug, text: str | None):
+            if text is None:
+                objs, ersatz = self._werkzeuge_pruefen(objs, zug)
+            else:
+                ersatz = self._text_pruefen(text, zug)
+            if stream:
+                self._kopf(resp, chunked=True)
+                if ersatz is not None:
+                    self._ausgeben_text(objs[0], objs[-1], ersatz)
                 else:
-                    neu = self._text_pruefen(nachricht.get("content") or "", zug)
-                    if neu is not None:
-                        obj["message"] = {**nachricht, "content": neu}
+                    for o in objs:
+                        self._chunk((json.dumps(o, ensure_ascii=False) + "\n").encode("utf-8"))
+                self._chunk(roh)
+                self._chunk_ende()
+            else:
+                obj = objs[0]
+                if ersatz is not None:
+                    nachricht = {"role": "assistant"} if text is None else obj["message"]
+                    obj["message"] = {**nachricht, "content": ersatz}
                 daten = json.dumps(obj, ensure_ascii=False).encode("utf-8")
-            except ValueError:
-                obj = {}
-            self._kopf(resp, chunked=False, laenge=len(daten))
-            self.wfile.write(daten)
-            nachricht = obj.get("message") or {}
-            if not nachricht.get("tool_calls"):
-                protokoll.gesprochen(nachricht.get("content") or "")
+                self._kopf(resp, chunked=False, laenge=len(daten))
+                self.wfile.write(daten)
+            if ersatz is not None or text is not None:
+                protokoll.gesprochen(ersatz if ersatz is not None else text)
 
         def _ausgeben_text(self, vorlage: dict, ende: dict, text: str):
             basis = dict(vorlage)
@@ -780,50 +898,6 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
             schluss = dict(ende)
             schluss["message"] = {"role": "assistant", "content": ""}
             self._chunk((json.dumps(schluss, ensure_ascii=False) + "\n").encode("utf-8"))
-
-        def _chat_stream(self, resp, zug):
-            # Antworten sind kurz: alles puffern, dann prüfen und ausgeben.
-            self._kopf(resp, chunked=True)
-            roh: list[bytes] = []
-            objs: list[dict] = []
-            while True:
-                zeile = resp.readline()
-                if not zeile:
-                    break
-                if not zeile.strip():
-                    continue
-                try:
-                    objs.append(json.loads(zeile))
-                except ValueError:
-                    roh.append(zeile)
-            if not objs:
-                for z in roh:
-                    self._chunk(z)
-                self._chunk_ende()
-                return
-            ende = objs[-1]
-            gesagt = ""
-            if any((o.get("message") or {}).get("tool_calls") for o in objs):
-                neu, ersatz = self._werkzeuge_pruefen(objs, zug)
-                if ersatz:
-                    self._ausgeben_text(objs[0], ende, ersatz)
-                    gesagt = ersatz
-                else:
-                    for o in neu:
-                        self._chunk((json.dumps(o, ensure_ascii=False) + "\n").encode("utf-8"))
-            else:
-                text = "".join((o.get("message") or {}).get("content") or "" for o in objs)
-                neu = self._text_pruefen(text, zug)
-                if neu is not None:
-                    self._ausgeben_text(objs[0], ende, neu)
-                else:
-                    for o in objs:
-                        self._chunk((json.dumps(o, ensure_ascii=False) + "\n").encode("utf-8"))
-                gesagt = neu if neu is not None else text
-            for z in roh:
-                self._chunk(z)
-            self._chunk_ende()
-            protokoll.gesprochen(gesagt)
 
         # -- Methoden -----------------------------------------------------
         def do_POST(self):
@@ -848,12 +922,22 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
     return Handler
 
 
+class WaechterServer(ThreadingHTTPServer):
+    # Unter Windows kann SO_REUSEADDR sogar einen laufenden Listener überlagern.
+    allow_reuse_address = sys.platform != "win32"
+
+    def server_bind(self):
+        if sys.platform == "win32":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def starten(listen_host: str, listen_port: int, ollama: str, log: Path | None) -> ThreadingHTTPServer:
     protokoll = Protokoll(log)
     name = os.environ.get("HOMI_NAME", "").strip() or STANDARD_NAME
     hinweis = os.environ.get("HOMI_ERKENNUNGSHINWEIS", STANDARD_HINWEIS)
     handler = baue_handler(ollama, protokoll, name=name, hinweis=hinweis, regeln=lade_regeln())
-    server = ThreadingHTTPServer((listen_host, listen_port), handler)
+    server = WaechterServer((listen_host, listen_port), handler)
     server.daemon_threads = True
     server.protokoll = protokoll  # für Tests
     return server
@@ -861,32 +945,41 @@ def starten(listen_host: str, listen_port: int, ollama: str, log: Path | None) -
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Homi-Wächter: Proxy vor Ollama gegen Falschmeldungen")
-    p.add_argument("--listen-host", default="0.0.0.0")
+    p.add_argument("--listen-host", default="")
     p.add_argument("--listen-port", type=int, default=11435)
-    p.add_argument("--ollama", default="http://127.0.0.1:11434")
+    p.add_argument("--ollama", default="http://localhost:11434")
     p.add_argument("--dump", default="", help="letzte geprüfte Chat-Anfrage in diese Datei schreiben (Fehlersuche)")
     p.add_argument("--log-file", default=str(Path(__file__).resolve().parent.parent / "logs" / "waechter.log"))
     p.add_argument("--ton-webhook",
                    help="Mund-Signal bei Sätzen aus dem TTS-Zwischenspeicher; leer = aus")
     a = p.parse_args(argv)
-    if a.ton_webhook is None:
+    webhook_id = os.environ.get("HOMI_TON_WEBHOOK_ID", "").strip()
+    if a.ton_webhook is None and webhook_id:
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "werkzeuge"))
         from lokal import lokaler_wert
 
         ha_url = lokaler_wert("HA_URL").rstrip("/")
-        a.ton_webhook = f"{ha_url}/api/webhook/homi-ton-e3d69d48e737a399"
+        a.ton_webhook = f"{ha_url}/api/webhook/{webhook_id}"
     for strom in (sys.stdout, sys.stderr):
         try:
             strom.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):
             pass
-    server = starten(a.listen_host, a.listen_port, a.ollama, Path(a.log_file) if a.log_file else None)
+    try:
+        server = starten(a.listen_host, a.listen_port, a.ollama, Path(a.log_file) if a.log_file else None)
+    except OSError as exc:
+        # Windows meldet bei exklusiv belegten Ports auch WSAEACCES.
+        if exc.errno == errno.EADDRINUSE or getattr(exc, "winerror", None) in (10013, 10048):
+            print(f"Wächter: Port {a.listen_host or '*'}:{a.listen_port} bereits belegt oder gesperrt.", file=sys.stderr)
+        else:
+            print(f"Wächter: Start auf {a.listen_host or '*'}:{a.listen_port} fehlgeschlagen: {exc}", file=sys.stderr)
+        return 1
     if a.dump:
         server.protokoll.dump = Path(a.dump)
     if a.ton_webhook:
         datei = Path(a.log_file).with_name("gesprochen.jsonl") if a.log_file else None
         server.protokoll.melder = TonMelder(a.ton_webhook, datei=datei)
-    print(f"bereit: {a.listen_host}:{a.listen_port} -> {a.ollama}", flush=True)
+    print(f"bereit: {a.listen_host or '*'}:{a.listen_port} -> {a.ollama}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

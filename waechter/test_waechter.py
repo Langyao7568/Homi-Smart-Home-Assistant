@@ -1,12 +1,19 @@
 import http.client
+import io
 import json
 import os
+import socket
+import sys
+import tempfile
 import threading
 import unittest
-from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from unittest.mock import patch
 
 import waechter as w
+
+LOKAL = socket.gethostbyname("localhost")
 
 ERFOLG = json.dumps({"speech": {}, "response_type": "action_done",
                      "data": {"success": [{"name": "Bad", "type": "area", "id": "bad"}], "failed": []}})
@@ -28,14 +35,14 @@ def namen(calls):
 
 class HalluzinationTest(unittest.TestCase):
     def test_hinweis_der_persoenlichkeit(self):
-        hinweis = "Ja, Luna. Blink, Stern und Wirbel."
-        for text in (hinweis, "BLINK, Stern.", "Ja, Stern, Wirbel.", "Luna."):
-            self.assertTrue(w.ist_halluzination(text, "Luna", hinweis), text)
-        for text in ("Ja.", "Ja, Luna.", "Ja, Stern und Stern.", "Ja, Luna und Stern.",
+        hinweis = "Ja, Teststimme. Blink, Stern und Wirbel."
+        for text in (hinweis, "BLINK, Stern.", "Ja, Stern, Wirbel.", "Teststimme."):
+            self.assertTrue(w.ist_halluzination(text, "Teststimme", hinweis), text)
+        for text in ("Ja.", "Ja, Teststimme.", "Ja, Stern und Stern.", "Ja, Teststimme und Stern.",
                      "Stern an.", "Homi, Saugi.", "Ja, Saugi, Saros."):
-            self.assertFalse(w.ist_halluzination(text, "Luna", hinweis), text)
-        self.assertTrue(w.ist_zustimmung("Ja, Luna.", "Luna"))
-        self.assertFalse(w.ist_zustimmung("Ja, Homi.", "Luna"))
+            self.assertFalse(w.ist_halluzination(text, "Teststimme", hinweis), text)
+        self.assertTrue(w.ist_zustimmung("Ja, Teststimme.", "Teststimme"))
+        self.assertFalse(w.ist_zustimmung("Ja, Homi.", "Teststimme"))
         self.assertFalse(w.ist_halluzination("Ja, Homi und Saugi."))
 
     POSITIV = [
@@ -240,8 +247,6 @@ class TonMelderTest(unittest.TestCase):
         self.assertTrue(m.gesprochen(w.ANTWORT_HALLUZINATION))
 
     def test_datei_ueberlebt_neustart(self):
-        import tempfile
-        from pathlib import Path
         with tempfile.TemporaryDirectory() as d:
             datei = Path(d) / "gesprochen.jsonl"
             w.TonMelder("u", senden=lambda u: None, datei=datei).gesprochen("Hallo Welt.")
@@ -301,6 +306,27 @@ class NachtTest(unittest.TestCase):
         self.assertEqual(w.ohne_rueckfragen("Es ist 3 Uhr."), "Es ist 3 Uhr.")
 
 
+class AbbruchTest(unittest.TestCase):
+    def test_satzreste(self):
+        for text in ("Heute ist es", "Die Temperatur ist", "Morgen wird", "Der Wind kommt aus dem",
+                     "Es regnet mit", "Das gilt FÜR  \n", "Es sind etwa", "Ich denke, dass"):
+            with self.subTest(text=text):
+                self.assertTrue(w.ist_abgebrochen(text, "stop"))
+
+    def test_vollstaendig(self):
+        for text in ("Es ist 12:28", "Es ist 12:28 Uhr", "Heute ist Donnerstag der 17. Dezember 2026",
+                     "Alles klar", "Gern geschehen", "Nein", "Das Licht ist an", "Das Fenster ist zu.",
+                     "Das war es", "So ist es", "Mach ich", "Danke sehr",
+                     "Das war es!", "Wie geht es?", "Heute ist es…", '„Das ist es"', "«Das ist es»",
+                     "(Das ist es)", "Das war es🙂", "Das war es ☀️", "Das war es.  \n", ""):
+            with self.subTest(text=text):
+                self.assertFalse(w.ist_abgebrochen(text, "stop"))
+
+    def test_length_nur_mit_text(self):
+        self.assertTrue(w.ist_abgebrochen("Alles klar.", "length"))
+        self.assertFalse(w.ist_abgebrochen("  ", "length"))
+
+
 class BehauptungTest(unittest.TestCase):
     POSITIV = [
         "Ich habe Sonos im Schlafzimmer ausgeschaltet.",
@@ -321,6 +347,10 @@ class BehauptungTest(unittest.TestCase):
         "Welches Gerät meinst du?",
         "Das freut mich sehr.",
         "Soll ich das Licht im Bad einschalten?",
+        "Habe ich das Wohnzimmer für dich eingeschaltet?",
+        "Ich konnte das Wohnzimmer nicht einschalten.",
+        "Ich habe das Wohnzimmer nicht eingeschaltet.",
+        "Ich habe einen Fehler gemacht.",
         "Meinst du, ich soll das Licht im Waschraum ebenfalls auf Weiß schalten?",
         "Entschuldige, aber ich konnte den Fernsi nicht finden oder ausschalten.",
         "Das hat leider nicht geklappt.",
@@ -417,9 +447,22 @@ class PruefregelTest(unittest.TestCase):
         ))
         self.assertEqual(w.ersatz_fuer("Ich habe Sonos ausgeschaltet.", zug)[0], w.ERSATZ_NICHT_VERSTANDEN)
 
-    def test_frage_wird_nicht_geprueft(self):
+    def test_zustandsauskunft_auf_frage_bleibt(self):
         zug = w.zug_auswerten(verlauf({"role": "user", "content": "Ist das Licht im Bad eingeschaltet?"}))
-        self.assertEqual(w.ersatz_fuer("Ja, das Licht im Bad ist eingeschaltet.", zug), (None, ""))
+        for text in ("Ja, das Licht im Bad ist eingeschaltet.",
+                     "Ich habe nachgesehen. Das Licht ist eingeschaltet.",
+                     "Ich habe nachgesehen, das Licht ist eingeschaltet.",
+                     "Ich habe nachgesehen: Das Licht ist eingeschaltet."):
+            with self.subTest(text=text):
+                self.assertEqual(w.ersatz_fuer(text, zug), (None, ""))
+
+    def test_eigene_schaltmeldung_auch_nach_frage_pruefen(self):
+        zug = w.zug_auswerten(verlauf({"role": "user", "content": "Wich bedrises?"}))
+        for text in ("Ich habe das Wohnzimmer für dich ausgeschaltet.",
+                     "Ich habe die Stehlampe angemacht.",
+                     "Für dich habe ich das Büro auf 50 Prozent gedimmt."):
+            with self.subTest(text=text):
+                self.assertEqual(w.ersatz_fuer(text, zug)[0], w.ERSATZ_NICHT_VERSTANDEN)
 
     def test_ehrliche_antwort_bleibt(self):
         zug = w.zug_auswerten(verlauf({"role": "user", "content": "Mach mal das Dings aus."}))
@@ -429,7 +472,10 @@ class PruefregelTest(unittest.TestCase):
 # ---------------------------------------------------------------- End-to-End
 class FakeOllama(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    antworten = []
+    bodies = []
     antwort_text = "Ich habe Sonos ausgeschaltet."
+    antwort_teile = None
     mit_tool = False
     werkzeuge = None
     anfragen = 0
@@ -437,8 +483,9 @@ class FakeOllama(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def _senden(self, daten: bytes, typ="application/json"):
-        self.send_response(200)
+    def _senden(self, daten: bytes, typ="application/json", status=200):
+        self.send_response(status)
+        self.send_header("X-Fake-Versuch", str(len(self.bodies)))
         self.send_header("Content-Type", typ)
         self.send_header("Content-Length", str(len(daten)))
         self.end_headers()
@@ -453,8 +500,21 @@ class FakeOllama(BaseHTTPRequestHandler):
             self.end_headers()
 
     def do_POST(self):
-        anfrage = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        self.bodies.append(body)
+        anfrage = json.loads(body)
         FakeOllama.anfragen += 1
+        if self.antworten:
+            antwort = self.antworten.pop(0)
+            if antwort is None:
+                self.close_connection = True
+            elif isinstance(antwort, int):
+                self._senden(b'{"error":"Ollama"}', status=antwort)
+            elif isinstance(antwort, list):
+                self._stream(antwort)
+            else:
+                self._senden(json.dumps(antwort).encode())
+            return
         basis = {"model": "gemma4", "created_at": "2026-12-07T22:00:00Z"}
         if not anfrage.get("stream", True):
             msg = {"role": "assistant", "content": self.antwort_text}
@@ -468,11 +528,16 @@ class FakeOllama(BaseHTTPRequestHandler):
             zeilen.append({**basis, "message": {"role": "assistant", "content": "",
                            "tool_calls": [{"function": {"name": "HassTurnOff", "arguments": {"name": "Sonos"}}}]}, "done": False})
         else:
-            for teil in self.antwort_text.split(" "):
-                zeilen.append({**basis, "message": {"role": "assistant", "content": teil + " "}, "done": False})
+            teile = self.antwort_teile or (wort + " " for wort in self.antwort_text.split(" "))
+            for teil in teile:
+                zeilen.append({**basis, "message": {"role": "assistant", "content": teil}, "done": False})
         zeilen.append({**basis, "message": {"role": "assistant", "content": ""}, "done": True,
                        "done_reason": "stop", "eval_count": 7})
+        self._stream(zeilen)
+
+    def _stream(self, zeilen):
         self.send_response(200)
+        self.send_header("X-Fake-Versuch", str(len(self.bodies)))
         self.send_header("Content-Type", "application/x-ndjson")
         self.send_header("Transfer-Encoding", "chunked")
         self.end_headers()
@@ -482,12 +547,39 @@ class FakeOllama(BaseHTTPRequestHandler):
         self.wfile.write(b"0\r\n\r\n")
 
 
+class ServerStartTest(unittest.TestCase):
+    def setUp(self):
+        server = w.starten(LOKAL, 0, "", None)
+        self.addCleanup(server.server_close)
+        self.host, self.port = server.server_address
+
+    def test_zweiter_waechter_auf_gleicher_adresse_scheitert(self):
+        with self.assertRaises(OSError):
+            zweiter = w.starten(self.host, self.port, "", None)
+            self.addCleanup(zweiter.server_close)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows-Socketoption")
+    def test_auch_mit_reuseaddr_kein_zweites_binden(self):
+        with socket.socket() as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            with self.assertRaises(OSError):
+                sock.bind((self.host, self.port))
+
+    def test_belegter_port_meldet_adresse_und_fehlercode(self):
+        args = ["--listen-host", self.host, "--listen-port", str(self.port),
+                "--log-file", "", "--ton-webhook", ""]
+        with patch("sys.stderr", new_callable=io.StringIO) as fehler, patch.object(ThreadingHTTPServer, "serve_forever"):
+            self.assertNotEqual(w.main(args), 0)
+        self.assertIn(f"{self.host}:{self.port}", fehler.getvalue())
+        self.assertIn("belegt", fehler.getvalue())
+
+
 class EndeZuEndeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.fake = ThreadingHTTPServer(("127.0.0.1", 0), FakeOllama)
+        cls.fake = ThreadingHTTPServer((LOKAL, 0), FakeOllama)
         threading.Thread(target=cls.fake.serve_forever, daemon=True).start()
-        cls.proxy = w.starten("127.0.0.1", 0, f"http://127.0.0.1:{cls.fake.server_address[1]}", None)
+        cls.proxy = w.starten(LOKAL, 0, f"http://{LOKAL}:{cls.fake.server_address[1]}", None)
         threading.Thread(target=cls.proxy.serve_forever, daemon=True).start()
         cls.port = cls.proxy.server_address[1]
 
@@ -495,17 +587,23 @@ class EndeZuEndeTest(unittest.TestCase):
     def tearDownClass(cls):
         cls.proxy.shutdown()
         cls.fake.shutdown()
+        cls.proxy.server_close()
+        cls.fake.server_close()
 
     def setUp(self):
+        FakeOllama.antworten = []
+        FakeOllama.bodies = []
         FakeOllama.antwort_text = "Ich habe Sonos ausgeschaltet."
+        FakeOllama.antwort_teile = None
         FakeOllama.mit_tool = False
         FakeOllama.werkzeuge = None
 
     def _post(self, body):
         body.setdefault("tools", [{"type": "function", "function": {"name": "HassTurnOff"}}])
-        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c = http.client.HTTPConnection(LOKAL, self.port, timeout=10)
         c.request("POST", "/api/chat", body=json.dumps(body), headers={"Content-Type": "application/json"})
         r = c.getresponse()
+        self.antwortkopf = r.headers
         daten = r.read()
         c.close()
         return r.status, daten
@@ -516,21 +614,156 @@ class EndeZuEndeTest(unittest.TestCase):
         return "".join(z["message"].get("content", "") for z in zeilen), zeilen
 
     def test_persoenlichkeit_aus_umgebung(self):
-        with patch.dict(os.environ, HOMI_NAME="Luna", HOMI_ERKENNUNGSHINWEIS="Ja, Luna. Blink und Stern."):
+        with patch.dict(os.environ, HOMI_NAME="Teststimme", HOMI_ERKENNUNGSHINWEIS="Ja, Teststimme. Blink und Stern."):
             with w.starten("localhost", 0, f"http://localhost:{self.fake.server_port}", None) as proxy:
                 threading.Thread(target=proxy.serve_forever, daemon=True).start()
                 self.port = proxy.server_port
                 try:
                     for text, erwartet in (("Ja, Blink, Stern.", w.ANTWORT_HALLUZINATION),
-                                           ("Ja, Luna.", w.ANTWORT_OHNE_FRAGE),
+                                           ("Ja, Teststimme.", w.ANTWORT_OHNE_FRAGE),
                                            ("Licht aus.", w.ERSATZ_NICHT_VERSTANDEN)):
                         _, daten = self._post({"messages": verlauf({"role": "user", "content": text})})
                         self.assertEqual(self._text(daten)[0], erwartet)
                 finally:
                     proxy.shutdown()
 
+    @staticmethod
+    def _antwort(*teile, stream=True, grund="stop", calls=None):
+        ende = {"model": "gemma4", "done": True, "done_reason": grund,
+                "eval_count": len(teile), "total_duration": 1260000000,
+                "message": {"role": "assistant", "content": ""}}
+        if calls:
+            ende["message"]["tool_calls"] = calls
+        if not stream:
+            ende["message"]["content"] = "".join(teile)
+            return ende
+        return [{"model": "gemma4", "message": {"role": "assistant", "content": t}, "done": False}
+                for t in teile] + [ende]
+
+    def _wiederholung(self, zweite, *, stream=True, nacht=False):
+        FakeOllama.bodies = []
+        FakeOllama.antworten = [self._antwort("Heute", " ist", " es", stream=stream), zweite]
+        msgs = verlauf({"role": "user", "content": "Wie wird das Wetter?"})
+        if nacht:
+            msgs[0]["content"] += " RUHEMODUS AN"
+        status, daten = self._post({"model": "gemma4", "stream": stream, "messages": msgs})
+        self.assertEqual(status, 200)
+        self.assertEqual(len(FakeOllama.bodies), 2)
+        self.assertEqual(*FakeOllama.bodies)
+        text, zeilen = self._text(daten)
+        self.assertEqual([z["done"] for z in zeilen], [False] * (len(zeilen) - 1) + [True])
+        if not stream:
+            self.assertEqual(len(zeilen), 1)
+        return text, zeilen
+
+    def test_abbruch_text_und_protokoll(self):
+        for stream in (True, False):
+            with self.subTest(stream=stream), tempfile.TemporaryDirectory() as d:
+                pfad = Path(d) / "waechter.log"
+                self.proxy.protokoll.pfad = pfad
+                try:
+                    text, zeilen = self._wiederholung(self._antwort("Es wird sonnig.", stream=stream), stream=stream)
+                finally:
+                    self.proxy.protokoll.pfad = None
+                self.assertEqual(text, "Es wird sonnig.")
+                self.assertEqual(self.antwortkopf.get_all("X-Fake-Versuch"), ["2"])
+                self.assertEqual(zeilen[-1]["eval_count"], 1)
+                log = [json.loads(z) for z in pfad.read_text(encoding="utf-8").splitlines()]
+                self.assertEqual([(e["done_reason"], e["eval_count"], e["total_duration"])
+                                  for e in log if "done_reason" in e],
+                                 [("stop", 3, 1260000000), ("stop", 1, 1260000000)])
+                self.assertEqual([e["original"] for e in log if e.get("grund") == "abgebrochene Antwort"],
+                                 ["Heute ist es"])
+
+    def test_abbruch_werkzeug(self):
+        calls = [aufruf("homi_wettervorhersage")]
+        for stream in (True, False):
+            with self.subTest(stream=stream):
+                text, zeilen = self._wiederholung(self._antwort(stream=stream, calls=calls), stream=stream)
+                self.assertEqual(text, "")
+                self.assertEqual(zeilen[-1]["message"]["tool_calls"], calls)
+
+    def test_keine_wiederholung_mit_spaetem_werkzeug(self):
+        calls = [aufruf("homi_wettervorhersage")]
+        FakeOllama.antworten = [self._antwort("Heute ist es", grund="length", calls=calls)]
+        _, daten = self._post({"messages": verlauf({"role": "user", "content": "Wie wird das Wetter?"})})
+        self.assertEqual(len(FakeOllama.bodies), 1)
+        self.assertEqual(self._text(daten)[1][-1]["message"]["tool_calls"], calls)
+
+    def test_length_trotz_punkt(self):
+        FakeOllama.antworten = [self._antwort("Alles klar.", grund="length"), self._antwort("Es regnet.")]
+        _, daten = self._post({"messages": verlauf({"role": "user", "content": "Wie wird das Wetter?"})})
+        self.assertEqual(self._text(daten)[0], "Es regnet.")
+        self.assertEqual(len(FakeOllama.bodies), 2)
+
+    def test_abbruch_erneut_oder_fehler(self):
+        for stream in (True, False):
+            for zweite in (self._antwort("Morgen wird", stream=stream), 503, None, self._antwort("", stream=stream),
+                           {"error": "Modellfehler"}, {"message": {"content": "Es regnet."}, "done": False},
+                           {"message": {"content": 123}, "done": True}):
+                with self.subTest(stream=stream, zweite=zweite):
+                    text, zeilen = self._wiederholung(zweite, stream=stream)
+                    self.assertNotIn("X-Fake-Versuch", self.antwortkopf)
+                    self.assertEqual(text, "Das habe ich gerade nicht vollständig hinbekommen, frag bitte noch einmal.")
+                    self.assertEqual(len(zeilen), 2 if stream else 1)
+                    self.assertEqual(zeilen[-1]["done_reason"], "stop")
+
+    def test_ohne_tools_nur_statistik(self):
+        for stream in (True, False):
+            with self.subTest(stream=stream), tempfile.TemporaryDirectory() as d:
+                FakeOllama.bodies = []
+                FakeOllama.antworten = [self._antwort("Heute ist es", stream=stream, grund="length")]
+                pfad = Path(d) / "waechter.log"
+                self.proxy.protokoll.pfad = pfad
+                try:
+                    _, daten = self._post({"stream": stream, "tools": [], "messages": []})
+                finally:
+                    self.proxy.protokoll.pfad = None
+                self.assertEqual(len(FakeOllama.bodies), 1)
+                self.assertEqual(self._text(daten)[0], "Heute ist es")
+                self.assertEqual(json.loads(pfad.read_text(encoding="utf-8"))["done_reason"], "length")
+
+    def test_schutzregeln_bei_wiederholung(self):
+        text, _ = self._wiederholung(self._antwort("Ich habe das Licht eingeschaltet."))
+        self.assertEqual(text, w.ERSATZ_NICHT_VERSTANDEN)
+        text, _ = self._wiederholung(self._antwort("Es regnet. Noch etwas?"), nacht=True)
+        self.assertEqual(text, "Es regnet.")
+        for ziel, nacht, erwartet in (("Router", False, w.ANTWORT_GESPERRT), ("Büro", True, w.ANTWORT_NACHT)):
+            text, zeilen = self._wiederholung(self._antwort(calls=[aufruf("HassTurnOn", name=ziel)]), nacht=nacht)
+            self.assertEqual(text, erwartet)
+            self.assertFalse(any(z["message"].get("tool_calls") for z in zeilen))
+
+    def test_zuhause_regeln_bei_wiederholung(self):
+        nacht = {**w.STANDARD_REGELN["nacht"], "marke": "STILLE AN", "nachtlicht": "Flurlicht"}
+        regeln = {**w.STANDARD_REGELN, "nacht": nacht, "skript_schalter": ["test_schalter"]}
+        with tempfile.TemporaryDirectory() as d:
+            pfad = Path(d) / "regeln.json"
+            pfad.write_text(json.dumps(regeln), encoding="utf-8")
+            with patch.dict(os.environ, HOMI_REGELN=str(pfad)):
+                proxy = w.starten(LOKAL, 0, f"http://{LOKAL}:{self.fake.server_port}", None)
+        self.addCleanup(proxy.server_close)
+        threading.Thread(target=proxy.serve_forever, daemon=True).start()
+        self.addCleanup(proxy.shutdown)
+        self.port = proxy.server_port
+
+        msgs = verlauf({"role": "user", "content": "Ist das Licht an?"},
+                       {"role": "assistant", "tool_calls": [aufruf("script__test_schalter")]},
+                       {"role": "tool", "content": json.dumps({"success": True})})
+        meldung = "Ich habe das Licht eingeschaltet."
+        FakeOllama.antworten = [self._antwort("Heute ist es"), self._antwort(meldung)]
+        _, daten = self._post({"messages": msgs})
+        self.assertEqual(self._text(daten)[0], meldung)
+
+        msgs = verlauf({"role": "user", "content": "Licht an."})
+        msgs[0]["content"] += " STILLE AN"
+        FakeOllama.antworten = [self._antwort("Heute ist es"),
+                                self._antwort(calls=[aufruf("HassTurnOn", name="Büro")])]
+        _, daten = self._post({"messages": msgs})
+        self.assertEqual(self._text(daten)[0], "Nachts schalte ich nur das Flurlicht.")
+
     def test_tags_transparent(self):
-        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c = http.client.HTTPConnection(LOKAL, self.port, timeout=10)
+        self.addCleanup(c.close)
         c.request("GET", "/api/tags")
         r = c.getresponse()
         self.assertEqual(r.status, 200)
@@ -543,6 +776,21 @@ class EndeZuEndeTest(unittest.TestCase):
         self.assertEqual(text, w.ERSATZ_NICHT_VERSTANDEN)
         self.assertTrue(zeilen[-1]["done"])
         self.assertEqual(zeilen[-1]["eval_count"], 7)
+
+    def test_vorfall_1029_ohne_werkzeug(self):
+        # Textstücke wie im HA-Lauf vom 17.12.2026.
+        FakeOllama.antwort_teile = ["Ich", " habe", " das", " Wohn", "zimmer",
+                                    " für", " dich", " eingesch", "altet", "."]
+        FakeOllama.antwort_text = "".join(FakeOllama.antwort_teile)
+        for stream in (True, False):
+            with self.subTest(stream=stream):
+                vorher = self.proxy.protokoll.ersetzt
+                status, daten = self._post({"model": "gemma4", "stream": stream,
+                                            "messages": verlauf({"role": "user", "content": "Wich bedrises?"})})
+                self.assertEqual(status, 200)
+                text = self._text(daten)[0] if stream else json.loads(daten)["message"]["content"]
+                self.assertEqual(text, w.ERSATZ_NICHT_VERSTANDEN)
+                self.assertEqual(self.proxy.protokoll.ersetzt, vorher + 1)
 
     def test_stream_erfolg_bleibt(self):
         msgs = verlauf({"role": "user", "content": "Bad aus."}, {"role": "tool", "content": ERFOLG})
