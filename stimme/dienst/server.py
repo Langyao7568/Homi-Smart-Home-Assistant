@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
@@ -20,6 +21,7 @@ import regex
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "vendor"))
 
+from qwen06 import RATE as QWEN_RATE, Qwen06Engine, TrimStart, start_delay
 from ton_webhook import TonStartWebhook
 from tonhoehe import lower_pitch
 from zahlen_de import speak_numbers
@@ -76,8 +78,10 @@ _MONTH_AHEAD = re.compile(
     r"Oktober|November|Dezember)\b"
 )
 
-ENGINES = ("g3", "piper")
+ENGINES = ("g3", "piper", "qwen06")
 DEFAULT_ENGINE = "g3"
+DEFAULT_QWEN_REF = HERE.parent / "leicht" / "korpus" / "wav" / "1376.wav"
+DEFAULT_QWEN_TEXT = "Halten Sie sich bitte mit Ihrer Systemkritik zurück, zumindest ihr gegenüber."
 DEFAULT_PIPER_MODEL = HERE.parent / "piper" / "de_DE-homi-medium.onnx"
 _ATTRIBUTION = Attribution(
     name="Qwen3-TTS (Apache-2.0)", url="https://github.com/QwenLM/Qwen3-TTS"
@@ -379,7 +383,7 @@ class HomiHandler(AsyncEventHandler):
         reader: asyncio.StreamReader,
         writer: asyncio.StreamWriter,
         *,
-        engine: VoiceEngine | PiperEngine,
+        engine: VoiceEngine | PiperEngine | Qwen06Engine,
         rate: int,
         executor: ThreadPoolExecutor,
         gpu_lock: asyncio.Lock,
@@ -465,19 +469,65 @@ class HomiHandler(AsyncEventHandler):
             sentences = split_long_sentence(sentences[0]) + sentences[1:]
         for sentence in sentences:
             start = time.perf_counter()
-            async with self._gpu_lock:
-                audio, rate = await loop.run_in_executor(
-                    self._executor, self._engine.generate, sentence
-                )
-            if rate != self._rate:
-                raise ValueError(f"Unerwartete Audio-Samplerate: {rate} statt {self._rate}")
-            await response.send(audio)
+            if isinstance(self._engine, Qwen06Engine):
+                async with self._gpu_lock:
+                    size = await self._stream_qwen(self._engine, sentence, response)
+            else:
+                async with self._gpu_lock:
+                    audio, rate = await loop.run_in_executor(
+                        self._executor, self._engine.generate, sentence
+                    )
+                if rate != self._rate:
+                    raise ValueError(f"Unerwartete Audio-Samplerate: {rate} statt {self._rate}")
+                await response.send(audio)
+                size = len(audio)
             _LOGGER.info(
                 "Satz (%d Zeichen): %.2f s Audio, %.2f s inkl. Wartezeit",
                 len(sentence),
-                len(audio) / (rate * _AUDIO_WIDTH),
+                size / (self._rate * _AUDIO_WIDTH),
                 time.perf_counter() - start,
             )
+
+    async def _stream_qwen(
+        self, engine: Qwen06Engine, sentence: str, response: AudioResponse
+    ) -> int:
+        """Der Codec rechnet während Startpuffer und Wyoming-Ausgabe weiter."""
+        loop = asyncio.get_running_loop()
+        queue = asyncio.Queue()
+        stopped = threading.Event()
+        trim = TrimStart()
+
+        def receive(samples):
+            if stopped.is_set():
+                raise InterruptedError("Wyoming-Verbindung beendet")
+            loop.call_soon_threadsafe(queue.put_nowait, samples)
+
+        job = loop.run_in_executor(self._executor, engine.synthesize, sentence, receive)
+        job.add_done_callback(lambda _: queue.put_nowait(None))
+        size = 0
+        try:
+            while (block := await queue.get()) is not None:
+                samples = trim.feed(block)
+                if not samples.size:
+                    continue
+                if not response.started:
+                    delay = start_delay(samples.size, engine.buffer_ms)
+                    if delay:
+                        await asyncio.sleep(delay)
+                audio = samples_to_pcm(samples)
+                await response.send(audio)
+                size += len(audio)
+            await job
+            if not size:
+                raise ValueError("Qwen06 lieferte kein hörbares Audio")
+            return size
+        finally:
+            stopped.set()
+            # Bei Abbruch keine unbeobachtete Ausnahme im Executor-Future.
+            if not job.done():
+                job.cancel()
+            elif not job.cancelled():
+                job.exception()
 
     async def _after_answer(self) -> None:
         # Läuft erst nach AudioStop, die laufende Antwort wartet also nicht darauf.
@@ -505,9 +555,34 @@ def pitch_for(args: argparse.Namespace) -> float:
     return DEFAULT_PITCH_SEMITONES if args.engine == "g3" else 0.0
 
 
-def _load_and_warm_up(args: argparse.Namespace) -> tuple[VoiceEngine | PiperEngine, int]:
+def _load_and_warm_up(args: argparse.Namespace) -> tuple[VoiceEngine | PiperEngine | Qwen06Engine, int]:
     pitch = pitch_for(args)
     engine: VoiceEngine | PiperEngine
+    if args.engine == "qwen06":
+        if pitch:
+            raise ValueError("Qwen06 streamt ohne PSOLA. Für die Tonlage die Referenz wählen.")
+        if (args.qwen_ref_audio is None) != (args.qwen_ref_text is None):
+            raise ValueError("--qwen-ref-audio und --qwen-ref-text gemeinsam angeben")
+        buffer = "auto" if args.qwen_puffer_ms is None else f"{args.qwen_puffer_ms} ms"
+        _LOGGER.info("Lade Qwen06 (CPU, %d Threads, Startpuffer %s)", args.qwen_threads, buffer)
+        qwen = Qwen06Engine(
+            args.qwen_lib, args.qwen_talker, args.qwen_codec,
+            args.qwen_ref_audio or DEFAULT_QWEN_REF,
+            DEFAULT_QWEN_TEXT if args.qwen_ref_text is None else args.qwen_ref_text,
+            threads=args.qwen_threads, buffer_ms=args.qwen_puffer_ms, seed=args.seed,
+        )
+        start = time.perf_counter()
+        try:
+            trim = TrimStart()
+            qwen.synthesize(WARMUP_TEXT, trim.feed)
+            if not trim.started:
+                raise ValueError("Qwen06-Aufwärmsatz ohne Signal")
+        except BaseException:
+            qwen.close()
+            raise
+        _LOGGER.info("Aufwärmsatz in %.2f s erzeugt", time.perf_counter() - start)
+        qwen.after_answer()
+        return qwen, QWEN_RATE
     if args.engine == "piper":
         _LOGGER.info(
             "Lade Piper %s (CPU, Threads %s, Tonhöhe %+.1f HT)",
@@ -563,6 +638,8 @@ async def _serve(args: argparse.Namespace, executor: ThreadPoolExecutor) -> None
         await asyncio.Future()
     finally:
         await server.stop()
+        if isinstance(engine, Qwen06Engine):
+            await loop.run_in_executor(executor, engine.close)
 
 
 def main() -> int:
@@ -570,8 +647,15 @@ def main() -> int:
     parser.add_argument("--uri", default=DEFAULT_URI)
     parser.add_argument(
         "--engine", choices=ENGINES, default=DEFAULT_ENGINE,
-        help="g3 = Qwen3-TTS-Klon auf der GPU (Standard), piper = leichte Stimme auf der CPU",
+        help="g3 = GPU-Klon (Standard), piper = CPU, qwen06 = CPU-Klon mit Streaming",
     )
+    parser.add_argument("--qwen-lib", type=Path, default=os.getenv("HOMI_QWEN_LIB"))
+    parser.add_argument("--qwen-talker", type=Path, default=os.getenv("HOMI_QWEN_TALKER"))
+    parser.add_argument("--qwen-codec", type=Path, default=os.getenv("HOMI_QWEN_CODEC"))
+    parser.add_argument("--qwen-ref-audio", type=Path, default=os.getenv("HOMI_QWEN_REF_AUDIO"))
+    parser.add_argument("--qwen-ref-text", default=os.getenv("HOMI_QWEN_REF_TEXT"))
+    parser.add_argument("--qwen-threads", type=int, default=8)
+    parser.add_argument("--qwen-puffer-ms", type=int, help="Feste Startwartezeit in ms (leer = auto)")
     parser.add_argument("--piper-modell", type=Path, default=DEFAULT_PIPER_MODEL)
     parser.add_argument(
         "--piper-threads", type=int, help="CPU-Threads für Piper (leer = onnxruntime entscheidet)"
@@ -583,9 +667,9 @@ def main() -> int:
     parser.add_argument("--miopen", action="store_true", help="MIOpen über das cuDNN-Backend aktivieren")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--log-file", type=Path)
-    parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--seed", type=int, help="Standard: Qwen06 8, G3 7")
     parser.add_argument(
-        "--tonhoehe", type=float, default=None,
+        "--tonhoehe", "--pitch", type=float, default=None,
         help="Grundton in Halbtönen verschieben, Klangfarbe bleibt (0 = aus; "
         f"leer = G3 {DEFAULT_PITCH_SEMITONES:+.1f}, Piper 0)",
     )
@@ -605,6 +689,8 @@ def main() -> int:
         "--ha-webhook", help="URL, die beim ersten Ton jeder Antwort per POST benachrichtigt wird"
     )
     args = parser.parse_args()
+    if args.seed is None:
+        args.seed = 8 if args.engine == "qwen06" else 7
 
     handlers: list[logging.Handler] = [logging.StreamHandler()]
     if args.log_file is not None:

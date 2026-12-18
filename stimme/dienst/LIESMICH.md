@@ -4,6 +4,57 @@ Homi-Stimme stellt die geklonte deutsche Stimme DE 1 (`homi-de1`) per Wyoming-TT
 
 Server und Benchmark deaktivieren MIOpen unter ROCm standardmäßig über `torch.backends.cudnn.enabled`. MIOpen sucht und kompiliert bei neuen Faltungsgrößen Kernel, was die erste Synthese eines Satzes auf der lokalen Radeon verzögert hat. Für einen gezielten Vergleich lässt sich das Backend mit `--miopen` bei `server.py` und `bench.py` einschalten. MIOpen-Cache-Variablen sind nur für solche Läufe relevant.
 
+## Qwen06 auf der CPU
+
+Mit `--engine qwen06` spricht derselbe Wyoming-Dienst als `homi-de1` mit Qwen3-TTS 12 Hz 0,6B Base. Ohne Engine-Argument bleibt G3 aktiv. Piper und G3 erzeugen weiterhin ganze Sätze. Qwen06 streamt auch bei einer einzelnen `Synthesize`-Anfrage innerhalb des Satzes.
+
+Lokaler Start aus `dienst` mit dem Dienst-Python und den bereits vorhandenen Dateien aus [Runde 3](../vergleich-2026-12/runde3/LIESMICH.md). Der direkte Start setzt keine Webhooks.
+
+```powershell
+$r3 = '..\vergleich-2026-12\runde3'
+$env:HOMI_QWEN_LIB = Join-Path $r3 'build\qwen.dll'
+$env:HOMI_QWEN_TALKER = Join-Path $r3 'modelle\gguf\qwen-talker-0.6b-base-Q8_0.gguf'
+$env:HOMI_QWEN_CODEC = Join-Path $r3 'modelle\gguf\qwen-tokenizer-12hz-F32.gguf'
+python -B server.py --uri tcp://localhost:10210 --engine qwen06 --qwen-threads 8
+```
+
+| Argument | Vorgabe oder Umgebungsvariable |
+|---|---|
+| `--qwen-lib` | `HOMI_QWEN_LIB`, native Bibliothek mit ABI 6 |
+| `--qwen-talker` | `HOMI_QWEN_TALKER`, Base Q8_0 als GGUF |
+| `--qwen-codec` | `HOMI_QWEN_CODEC`, 12-Hz-Tokenizer F32 als GGUF |
+| `--qwen-ref-audio` | `HOMI_QWEN_REF_AUDIO`, sonst `../leicht/korpus/wav/1376.wav`, mono mit 24 kHz und 16 Bit PCM |
+| `--qwen-ref-text` | `HOMI_QWEN_REF_TEXT`, sonst das Transkript zu 1376 aus `erzeugt.tsv` |
+| `--qwen-threads` | 8 CPU-Threads. Der Build aus Runde 3 liest dafür beim Laden `HOMI_THREADS`. |
+| `--qwen-puffer-ms` | Ohne Angabe automatisch bis 560 ms. Eine Zahl wählt eine feste Wartezeit ab dem ersten hörbaren Block, 0 schaltet sie aus. |
+| `--seed` | 8 je Satz bei Qwen06, weiterhin 7 bei G3 |
+
+Argumente gehen den Umgebungsvariablen vor. Bei abweichender Referenz immer Aufnahme und wortgetreuen Text gemeinsam setzen. Die Referenz bleibt lokal. In `start.ps1` wählt `-Engine qwen06` die Engine mit denselben Umgebungsvariablen, `-QwenThreads` und optional `-QwenPufferMs`. Die zusätzliche Kommateilung ist dort für Qwen06 standardmäßig aus. Der Wrapper verwendet die vorhandenen Betriebs- und Webhook-Einstellungen. Für einen reinen Loopback-Test den direkten Aufruf oben verwenden.
+
+**Abhängigkeiten.** Getestet mit 64-Bit-Python 3.12, NumPy, regex und Wyoming. Die Bindung nutzt `ctypes` aus Python. Kein PyTorch, ROCm oder GPU-Modell für Qwen06 erforderlich. Nur den passenden [CPU-Build](../vergleich-2026-12/runde3/bau.py) für die Zielhardware einsetzen. Der lokale Build nutzt AVX-512, unveränderte Upstream-Builds kennen die Thread-Anpassung nicht. Bibliothek und GGUFs werden weder mitgeliefert noch heruntergeladen. Qwen3-TTS und die GGUFs stehen unter Apache-2.0, qwentts.cpp und ggml unter MIT. [Versionen und Herkunft](../vergleich-2026-12/runde3/LIESMICH.md#quellen-versionen-und-lizenzen).
+
+**Ablauf.** Die Engine lädt einmalig den Talker und den Codec, berechnet Sprechereinbettung und Referenzcodes und spricht „Hallo, hier ist Homi.“ vor dem Öffnen des Ports. Der Codec liefert zunächst 80, 160 und 320 ms, danach bis 640 ms Audio je Callback. Pro Satz bleiben vor dem ersten 10-ms-Fenster ab −40 dBFS RMS höchstens 30 ms erhalten. Innenpausen bleiben erhalten. Während der einmaligen Wartezeit pro Antwort rechnet der Codec weiter. Automatisch wartet der Dienst höchstens 560 ms und zieht die Länge des ersten nutzbaren Blocks von 640 ms ab, mindestens bis auf null. Danach sendet er die Blöcke direkt als Mono-PCM mit 24 kHz. Der Ton-Webhook folgt dem ersten tatsächlich gesendeten Block.
+
+**Tonlage.** Für Qwen06 bestimmen Referenz und Seed die Tonlage. `--pitch` ist ein Alias für `--tonhoehe`. Qwen06 akzeptiert hier nur 0, da PSOLA auf einzelnen Blöcken größere Signalsprünge an den Übergängen erzeugte. Die Angaben zur satzweisen Absenkung weiter unten gelten für G3. [Messwerte, Lastgrenzen und Hörproben](../vergleich-2026-12/stufe2/LIESMICH.md).
+
+### Diensttests auf PC 1
+
+Im Ordner `dienst` mit dem gemeinsamen Python-Suchpfad für Dienst und Piper, lokalem Piper-Modell und praat-parselmouth. Die Qwen06-Unit-Tests verwenden Attrappen. Alle Tests liefen ohne Überspringen.
+
+```powershell
+python -B -m unittest discover -s . -p 'test_*.py'
+```
+
+```text
+........................................................
+----------------------------------------------------------------------
+Ran 56 tests in 3.372s
+
+OK
+```
+
+Zusätzlich aus `vergleich-2026-12/stufe2` mit `python -B messen.py qwen06 --client-test` die beiden Aufrufe aus `test_client.py` am echten Dienst geprüft. Beide lieferten 24 kHz. Der erste Block kam bei Einzelanfrage nach 892 ms und bei Texteingabe in Teilen nach 857 ms, noch vor dem restlichen Text und `SynthesizeStop`.
+
 ## Zahlen und Uhrzeiten
 
 `zahlen_de.py` schreibt jeden fertigen Satz vor Qwen in deutsche Sprechform um: `20:32 Uhr` wird zu „zwanzig Uhr zweiunddreißig“, `-0,5` zu „minus null Komma fünf“, `°C` zu „Grad“, `%` zu „Prozent“ und `7.12.` zu „siebter Zwölfter“. Daten wie „am 7. Dezember“ beenden im Streaming keinen Satz. Tests: `python -m unittest test_zahlen_de` mit dem Interpreter des Dienstes.

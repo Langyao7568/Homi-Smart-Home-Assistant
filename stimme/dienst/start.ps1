@@ -2,7 +2,7 @@
 param(
     [string]$Root,
     # g3 = Qwen3-TTS-Klon auf der GPU (Standard), piper = leichte Stimme nur auf der CPU.
-    [ValidateSet('g3', 'piper')]
+    [ValidateSet('g3', 'piper', 'qwen06')]
     [string]$Engine = 'g3',
     # Piper-Modell; leer = <Root>\piper\de_DE-homi-medium.onnx (die .onnx.json liegt daneben).
     [string]$PiperModell,
@@ -11,7 +11,9 @@ param(
     # Home Assistant: Synthese beginnt (Ton kommt erst noch). Leer = kein Webhook.
     [string]$HaSyntheseWebhook,
     # Langen ersten Satz am ersten Komma teilen: erster Ton 1-2 s früher. $false = aus.
-    [bool]$ErstenSatzTeilen = $true
+    [bool]$ErstenSatzTeilen = $true,
+    [int]$QwenThreads = 8,
+    [int]$QwenPufferMs
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,7 +33,20 @@ $python = Join-Path $Root '.venv\Scripts\python.exe'
 $server = Join-Path $Root 'dienst\server.py'
 $logs = Join-Path $Root 'logs'
 
-if ($Engine -eq 'piper') {
+if ($Engine -eq 'qwen06') {
+    # Bibliothek, GGUFs und ggf. Referenz über HOMI_QWEN_* wie in server.py.
+    $requiredFiles = @($python, $server)
+    $serverArguments = @(
+        '--engine', 'qwen06'
+        '--qwen-threads', $QwenThreads
+    )
+    if ($PSBoundParameters.ContainsKey('QwenPufferMs')) {
+        $serverArguments += @('--qwen-puffer-ms', $QwenPufferMs)
+    }
+    if (-not $PSBoundParameters.ContainsKey('ErstenSatzTeilen')) {
+        $ErstenSatzTeilen = $false
+    }
+} elseif ($Engine -eq 'piper') {
     if (-not $PiperModell) {
         $PiperModell = Join-Path $Root 'piper\de_DE-homi-medium.onnx'
     }
