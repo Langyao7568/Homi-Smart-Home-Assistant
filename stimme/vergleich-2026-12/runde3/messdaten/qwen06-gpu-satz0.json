@@ -1,0 +1,25 @@
+{
+  "variante": "qwen06-gpu",
+  "satz": "satz0",
+  "geraet": "GPU",
+  "threads": "",
+  "erstes_audio_s": 3.6203804000033415,
+  "gesamt_s": 3.6203804000033415,
+  "audio_s": 3.12,
+  "rtf": 1.1603783333344042,
+  "ram_mib": 1636.24609375,
+  "vram_mib": 3258.0,
+  "rate_hz": 24000,
+  "chunks": 1,
+  "quelle": "Runde 3",
+  "block1_s": 3.12,
+  "abstand12_s": "",
+  "lueckenlos": "",
+  "zusatzpuffer_s": "",
+  "blockzeiten_s": [
+    3.6203804000033415
+  ],
+  "samples": [
+    74880
+  ]
+}

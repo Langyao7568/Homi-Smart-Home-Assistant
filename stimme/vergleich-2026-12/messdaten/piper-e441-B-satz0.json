@@ -1,0 +1,12 @@
+{
+  "variante": "piper-e441-B",
+  "satz": "satz0",
+  "geraet": "CPU",
+  "erstes_audio_s": 0.06184500000017579,
+  "gesamt_s": 0.06184500000017579,
+  "audio_s": 3.0882539682539685,
+  "rtf": 0.02002587890630692,
+  "vram_mib": "",
+  "rate_hz": 22050,
+  "chunks": 1
+}

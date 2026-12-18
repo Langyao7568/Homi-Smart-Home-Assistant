@@ -221,6 +221,59 @@ class OrbitGeneratorTest(unittest.TestCase):
         self.assertEqual(set(felder), {"center"})
         self.assertFalse(any(v["path"].startswith("geraet-") for v in config["views"]))
 
+    @unittest.skipUnless(shutil.which("node"), "JavaScript-Probe braucht Node.js")
+    def test_nicht_erreichbar_in_uebersicht_und_raum(self):
+        for e in self.bestand["entities"]:
+            if e["entity_id"] == "light.probe_badezimmer":
+                e["registry_name"] = "Badlicht"
+            elif e["entity_id"] == "light.probe_waschraum":
+                e["name"] = "Waschraum"
+        self.abbild.write_text(json.dumps(self.bestand), encoding="utf-8")
+        ergebnis = self.generiere()
+        self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
+        config = json.loads(self.lokal.read_bytes())
+        karten = {v["path"]: v["cards"][0] for v in config["views"]}
+        centers = {pfad: karten[pfad]["custom_fields"]["orbit"]["card"]["custom_fields"]["center"][3:-3]
+                   for pfad in ("homi", "bad")}
+        for js in centers.values():
+            self.assertIn("Nicht erreichbar: ", js)
+        probe = """
+const assert = require('node:assert/strict');
+const {centers, ids, variables} = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+const states = Object.fromEntries(ids.map(id => [id, {state: 'off'}]));
+const html = (parts, ...values) => String.raw(parts, ...values);
+function center(js) {
+    const render = new Function('states', 'variables', 'html', 'navigator', js).bind({}, states, variables, html, {});
+    return () => render().match(/<span class="homi-offline">([^<]+)<\\/span>/)?.[1];
+}
+const home = center(centers.homi), bad = center(centers.bad);
+// Kameras, Drucker und Szenen fehlen durchgehend.
+assert.equal(home(), undefined);
+states['light.probe_badezimmer'].state = 'unavailable';
+assert.equal(home(), 'Nicht erreichbar: Badlicht');
+states['light.probe_waschraum'].state = 'offline';
+const beide = 'Nicht erreichbar: Badlicht, Waschraum';
+assert.equal(home(), beide);
+assert.equal(bad(), beide);
+delete states['light.probe_buro_buro'];
+assert.equal(home(), beide + ', Gruppe');
+states['light.probe_buro_buro_mitte'].state = 'offline';
+assert.equal(home(), beide + ' und 2 weitere');
+states['light.probe_buro_hue_color_lamp_1'].state = 'unavailable';
+assert.equal(home(), beide + ' und 3 weitere');
+assert.equal(bad(), beide);
+for (const id of ids) states[id] = {state: 'off'};
+assert.equal(home(), undefined);
+assert.equal(bad(), undefined);
+"""
+        ids = list(karten["gesicht"]["variables"]["watch"])
+        for ausnahme in ("switch.probe_eingang", "sensor.probe_drucker_a_druckstatus", "scene.probe_wohnzimmer_film"):
+            self.assertNotIn(ausnahme, ids)
+        daten = {"centers": centers, "ids": ids,
+                 "variables": config["button_card_templates"]["orbit_layout"]["variables"]}
+        ergebnis = subprocess.run(["node", "-e", probe], input=json.dumps(daten), capture_output=True, encoding="utf-8")
+        self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
+
     def test_geraetefamilien_klima_und_wlan_schutz(self):
         ergebnis = self.generiere()
         self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
@@ -352,6 +405,127 @@ class OrbitGeneratorTest(unittest.TestCase):
             self.assertEqual(prognose["custom_fields"]["c1"]["card"]["type"], "weather-forecast")
             stil = self.pruefe_native_kartenstile(prognose["styles"]["custom_fields"]["c1"])
             self.assertEqual(stil["background"], "var(--o-soft)")
+
+    def wetter_karten(self):
+        ergebnis = self.generiere()
+        self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
+        config = json.loads(self.oeffentlich.read_bytes())
+        karten = {v["path"]: v["cards"][0] for v in config["views"]}
+        wetter = karten["wetter"]["custom_fields"]
+        suche = wetter["sheet"]["card"]["custom_fields"]["c1"]["card"]
+        return suche, wetter["homi"]["card"], karten["homi"]["custom_fields"]["orbit"]["card"]
+
+    def test_wetter_hover_nur_mit_maus_und_ohne_auswahlfarbe(self):
+        suche, _, _ = self.wetter_karten()
+        css = suche["extra_styles"]
+        start = css.index("@media (hover: hover) and (pointer: fine)")
+        ende = css.index("\n}", start)
+        self.assertNotIn(":hover", css[:start] + css[ende:])
+        self.assertIn(":hover", css[start:ende])
+        self.assertNotIn("--o-accent", css[start:ende])
+        self.assertRegex(css, r"\.chip\[data-pressed\] \{[^}]*background: var\(--o-accent\)")
+        self.assertRegex(css, r"\.chip\[data-pressed\] button \{[^}]*color: var\(--o-badge\)")
+
+    @unittest.skipUnless(shutil.which("node"), "JavaScript-Probe braucht Node.js")
+    def test_wetter_genau_ein_ort_auch_bei_verzoegerter_antwort(self):
+        suche, _, _ = self.wetter_karten()
+        chips = suche["custom_fields"]["chips"]
+        # Lit-Ausdrücke und Klickfunktionen der generierten Karte mit simuliertem HA ausführen.
+        probe = """
+const assert = require('node:assert/strict');
+const render = new Function('states', 'hass', 'html', 'localStorage', 'setTimeout', 'clearTimeout',
+    require('node:fs').readFileSync(0, 'utf8'));
+const html = (parts, ...values) => {
+    if (!parts[0].includes('data-pressed')) return values;
+    const [pressed, aria, select, name, remove] = values;
+    assert.equal(pressed, aria);
+    return {pressed, select, name, remove: remove && remove.at(-1)};
+};
+const state = {state: 'A'};
+const storage = {getItem: () => JSON.stringify(['A', 'a', ' A ', ' B  B ', 'b b', 'C']), setItem() {}};
+const calls = [];
+const hass = {callService: (_, __, {value}) => new Promise((resolve, reject) => calls.push({value, reject}))};
+let rows, timeout;
+const card = {addEventListener() {}, _updateRefresh: draw};
+function draw() {
+    rows = render.call(card, {'input_text.wetter_ort': state}, hass, html, storage,
+        fn => { timeout = fn; }, () => {}).find(Array.isArray);
+}
+function check(expected) {
+    assert.deepEqual(rows.filter(row => row.pressed).map(row => row.name), [expected]);
+}
+function update(value, expected) {
+    state.state = value;
+    draw();
+    check(expected);
+}
+const chip = name => rows.find(row => row.name === name);
+(async () => {
+    draw();
+    check('A');
+    assert.deepEqual(rows.map(row => row.name), ['Zuhause', 'A', 'B B', 'C']);
+    chip('B B').select();
+    check('B B');
+    const oldTimeout = timeout;
+    chip('C').select();
+    check('C');
+    oldTimeout();
+    check('C');
+    update('B B', 'C');
+    update('C', 'C');
+    chip('A').select();
+    chip('B B').select();
+    chip('A').select();
+    update('A', 'A');
+    update('B B', 'A');
+    update('A', 'A');
+    chip('C').select();
+    update('D', 'D');  // Wechsel vom zweiten Tablet.
+    chip('C').select();
+    check('C');
+    calls.at(-1).reject();
+    await Promise.resolve();
+    check('D');
+    chip('B B').select();
+    timeout();
+    check('D');
+    const oldCall = chip('C').select();
+    chip('A').select();
+    calls.at(-2).reject();
+    await oldCall;
+    check('A');
+    chip('B B').remove();
+    check('A');
+    assert.equal(calls.at(-1).value, 'A');
+    timeout();
+    check('D');
+    chip('D').remove();
+    check('Zuhause');
+    assert.equal(chip('D'), undefined);
+    assert.equal(calls.at(-1).value, '');
+    timeout();
+    check('D');
+    chip('Zuhause').select();
+    update('', 'Zuhause');
+    chip('A').select();
+    update('unknown', 'Zuhause');
+    chip('C').select();
+    update('unavailable', 'Zuhause');
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"""
+        ergebnis = subprocess.run(["node", "-e", probe], input=chips[3:-3], capture_output=True, encoding="utf-8")
+        self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
+
+    def test_schirm_und_zubehoer_ohne_haende(self):
+        _, szene, figur = self.wetter_karten()
+        self.assertNotRegex(str(szene), r"\bwx-(?:grip|hand)\b")
+        for karte, klasse in ((figur, "umbrella"), (szene, "wx-umbrella")):
+            inhalt = str(karte["custom_fields"])
+            self.assertIn(f'<g class="body"><g class="{klasse}"', inhalt)
+            self.assertIn('d="M48-25V20"', inhalt)
+            self.assertIn('cx="48" cy="-25"', inhalt)
+            self.assertNotIn("M30 85q3.5", inhalt)
+            self.assertNotIn("84q4-6 10", inhalt)
 
     def test_tablet_hochformat_der_uebersicht_raum_und_detailseiten(self):
         ergebnis = self.generiere()

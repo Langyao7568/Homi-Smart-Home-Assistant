@@ -1,0 +1,31 @@
+{
+  "variante": "qwen06-cpu",
+  "satz": "satz6",
+  "geraet": "CPU",
+  "threads": 8,
+  "erstes_audio_s": 0.2106424000012339,
+  "gesamt_s": 0.7853576999987126,
+  "audio_s": 0.88,
+  "rtf": 0.8924519318167189,
+  "ram_mib": 4340.09765625,
+  "vram_mib": "",
+  "rate_hz": 24000,
+  "chunks": 4,
+  "quelle": "Runde 3",
+  "block1_s": 0.08,
+  "abstand12_s": 0.11407039999903645,
+  "lueckenlos": "nein",
+  "zusatzpuffer_s": 0.09906410000054167,
+  "blockzeiten_s": [
+    0.2106424000012339,
+    0.32471280000027036,
+    0.5497065000017756,
+    0.7849907999989227
+  ],
+  "samples": [
+    1920,
+    3840,
+    7680,
+    7680
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "variante": "cosyvoice3-stream",
+  "satz": "satz1",
+  "geraet": "GPU",
+  "erstes_audio_s": 2.109878000000208,
+  "gesamt_s": 4.178273200000149,
+  "audio_s": 3.0,
+  "rtf": 1.392757733333383,
+  "vram_mib": 3974.0,
+  "rate_hz": 24000,
+  "chunks": 2
+}

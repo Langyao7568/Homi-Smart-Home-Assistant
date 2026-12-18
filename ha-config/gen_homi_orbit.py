@@ -9,7 +9,7 @@ import os
 import re
 import sys
 from collections import Counter, defaultdict
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -122,7 +122,7 @@ MUETZE_MASCOT = '<g class="zipfel-muetze"><path d="M17 44 48 19 79 44Z" fill="#2
 MUETZE_MASCOT += ('<g class="stern-dach"><path d="M14 44 L48 16 L82 44 Q86 48 82 50 L14 50 Q10 48 14 44 Z" fill="#2e3f86"/>'
                   '<rect x="11" y="44.5" width="74" height="6" rx="3" fill="#eef3ff"/>'
                   '<circle cx="30" cy="39" r="1.2" fill="#ffe9a8"/><circle cx="46" cy="29" r="1.4" fill="#ffe9a8"/><circle cx="61" cy="37" r="1.2" fill="#ffe9a8"/>'
-                  '<circle cx="40" cy="37.5" r="1" fill="#ffe9a8"/><circle cx="52" cy="38.5" r="1" fill="#ffe9a8"/><circle cx="48" cy="6" r="4.3" fill="#eef3ff"/></g>')
+                  '<circle cx="40" cy="37.5" r="1" fill="#ffe9a8"/><circle cx="52" cy="38.5" r="1" fill="#ffe9a8"/><circle class="bommel" cx="48" cy="6" r="4.3" fill="#eef3ff"/></g>')
 MUETZE_FACE = '<svg class="tface-muetze" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path class="stoff" d="M0 0H1000V36Q1000 46 990 46H10Q0 46 0 36Z"/><rect class="rand" x="0" y="34" width="1000" height="14" rx="7"/></svg><svg class="tface-zipfel" viewBox="0 0 200 170" aria-hidden="true"><path class="stoff" d="M0 0H200Q210 80 176 136L150 128Q170 76 124 52 78 36 0 40Z"/><circle class="stern" cx="70" cy="18" r="4.5"/><circle class="stern" cx="140" cy="24" r="4"/><circle class="stern" cx="186" cy="84" r="3.8"/><circle class="bommel" cx="163" cy="140" r="20"/></svg>'
 MUETZE_CSS = """
 .homi .zipfel-muetze { display: none; }
@@ -148,16 +148,31 @@ MUETZE_FACE_CSS = """
 @media (prefers-reduced-motion: reduce) { .tface-wrap.zipfel .tface-zipfel { animation: none; } }
 """
 
+# Bei Regen verlängert sich die Antenne bis zur Spitze des Schirms. Beide Figuren
+# verwenden dieselbe Zeichnung im bewegten Körper, auch mit Mütze oder Sternendach.
+WEATHER_MASCOT_UMBRELLA = (
+    '<g class="umbrella" stroke="#264e6b" stroke-linecap="round" stroke-linejoin="round">'
+    '<path d="M48-25V20" stroke="#0e9aa7" stroke-width="3"/>'
+    '<circle cx="48" cy="-25" r="4" fill="#0e9aa7" stroke-width="1.5"/>'
+    '<path d="M4 3C10-15 29-23 48-23S86-15 92 3Q81-5 70 3Q59-5 48 3Q37-5 26 3Q15-5 4 3Z"'
+    ' fill="#95d5de" stroke-width="2"/>'
+    '<path d="M26 3Q30-15 48-23V3Q37-5 26 3Z" fill="#c6edf0" stroke-width="1.5"/>'
+    '<path d="M48-23Q66-15 70 3Q81-5 92 3C86-15 67-23 48-23Z" fill="#69afc7" stroke-width="1.5"/>'
+    '</g>'
+)
+
+# In der Wetterszene liegt der Schirm im freien Himmel oberhalb des Figuren-SVG.
+# Die kleine Figur braucht dafür Platz im Quadrat, einschließlich des Hüpfens.
+MASCOT_VIEWBOX = """${accessories.includes('schirm') ? '-30 -51 156 156' : '0 0 96 96'}"""
 MASCOT_ANIM = (
-    '<svg viewBox="0 0 96 96" class="homi ${mood} ${accessories} ${reaction}" role="img" aria-label="__ASSISTENT__" style=${bulbStyle}>'
+    '<svg viewBox=' + MASCOT_VIEWBOX + ' class="homi ${mood} ${accessories} ${reaction}" role="img" aria-label="__ASSISTENT__" style=${bulbStyle}>'
     '<g class="print-progress" fill="none" stroke-linecap="round">'
     '<circle cx="87" cy="65" r="8" stroke="var(--o-line)" stroke-width="2.5"/>'
     '<circle cx="87" cy="65" r="8" pathLength="100" transform="rotate(-90 87 65)"'
     ' stroke="var(--o-accent)" stroke-width="2.5" stroke-dasharray="var(--homi-print-progress, 0) 100"/>'
     '<path class="print-spark" d="M86 46v6m-3-3h6m4 5v4m-2-2h4" stroke="var(--o-accent)" stroke-width="1.5"/></g>'
     '<g class="reaction-body"><g class="body">'
-    '<g class="umbrella" fill="none" stroke="#174c69" stroke-width="1.8" stroke-linecap="round">'
-    '<path d="M5 18v23q0 5 5 4"/><path d="M-11 20a16 16 0 0 1 32 0q-4-4-8 0-4-4-8 0-4-4-8 0-4-4-8 0Z" fill="#83d7ea"/></g>'
+    + WEATHER_MASCOT_UMBRELLA +
     '<g class="antenne-stab"><path d="M48 6v10" stroke="#0e9aa7" stroke-width="3" stroke-linecap="round"/>'
     '<circle cx="48" cy="6" r="4" fill="#0e9aa7"/></g>'
     '<g class="waves" fill="none" stroke="#0e9aa7" stroke-width="2.5" stroke-linecap="round"><path d="M60 4q6 4 0 10"/><path d="M66 0q10 7 0 18"/></g>'
@@ -196,9 +211,7 @@ MASCOT_ANIM = (
     '<path d="M36.5 81h23l-2.7 11q-.4 2-2.4 2H41.6q-2 0-2.4-2Z" fill="#fff4e8"/>'
     '<path d="M38 81h4.5l1 13h-2q-1.9 0-2.3-2Zm7.8 0h4.4l-.3 13h-3.8Zm7.7 0H58l-1.2 11q-.4 2-2.3 2h-2Z" fill="#ef5b5e"/>'
     '<path d="M36.5 81h23l-2.7 11q-.4 2-2.4 2H41.6q-2 0-2.4-2Z" fill="none" stroke="#a83b50" stroke-width="1"/>'
-    '<path d="M36.5 81h23" stroke="#fffaf0" stroke-width="1.4" stroke-linecap="round"/>'
-    '<path d="M30 85q3.5-4 7-2 3 2 2 4.5-1.5 3-5.5 2L30 88m36-3q-3.5-4-7-2-3 2-2 4.5 1.5 3 5.5 2L66 88"'
-    ' fill="#42b7bf" stroke="#0b6f78" stroke-width="1.2" stroke-linecap="round"/></g>'
+    '<path d="M36.5 81h23" stroke="#fffaf0" stroke-width="1.4" stroke-linecap="round"/></g>'
     '<g class="sleep-mask">'
     '<path d="M25 49h-4m50 0h4" stroke="#413769" stroke-width="2.6" stroke-linecap="round"/>'
     '<path d="M32 42h32c5 0 8 3 8 7s-3 6-7 6h-8c-4 0-5-3-9-3s-5 3-9 3h-8c-4 0-7-2-7-6s3-7 8-7Z"'
@@ -229,9 +242,7 @@ MASCOT_ANIM = (
     '<g class="keyboard">'
     '<rect x="29" y="85" width="38" height="10" rx="3" fill="#294550" stroke="#b9dcdf" stroke-width="1.2"/>'
     '<path class="keys-left" d="M34 89h2m2 0h2m-5 3h6" stroke="#c3e9e8" stroke-width="1.3" stroke-linecap="round"/>'
-    '<path class="keys-right" d="M53 89h2m2 0h2m-5 3h6" stroke="#c3e9e8" stroke-width="1.3" stroke-linecap="round"/>'
-    '<path class="keys-left" d="M34 84q4-6 10 0" fill="#63c7cc" stroke="#0b6f78" stroke-width="1.2"/>'
-    '<path class="keys-right" d="M52 84q4-6 10 0" fill="#63c7cc" stroke="#0b6f78" stroke-width="1.2"/></g></g></g>'
+    '<path class="keys-right" d="M53 89h2m2 0h2m-5 3h6" stroke="#c3e9e8" stroke-width="1.3" stroke-linecap="round"/></g></g></g>'
     '<g class="bubbles" fill="#c6f4f4" fill-opacity=".26" stroke="#70c8d2" stroke-width="1.4">'
     '<circle cx="82" cy="39" r="6"/><circle cx="88" cy="26" r="4"/><circle cx="76" cy="19" r="3"/></g>'
     '<g class="dust" fill="#9fb2b8"><circle cx="16" cy="88" r="4"/><circle cx="22" cy="91" r="3"/><circle cx="12" cy="92" r="3.5"/></g>'
@@ -261,7 +272,7 @@ ANIM_CSS = MUETZE_CSS + """
 .homi .reaction-body, .homi .notes text, .homi .brise path { transform-box: fill-box; transform-origin: center; }
 .homi .lids, .homi .brows, .homi .z, .homi .dust, .homi .mouth-flat, .homi .mouth-o,
 .homi .bulb, .homi .moon, .homi .notes, .homi .brise, .homi .face-delight, .homi .face-yawn,
-.homi .scarf, .homi .umbrella, .homi .glasses, .homi .chef-hat, .homi .towel, .homi .bubbles,
+.homi .scarf, .homi .glasses, .homi .chef-hat, .homi .towel, .homi .bubbles,
 .homi .helmet, .homi .wrench, .homi .headset, .homi .office-glasses, .homi .keyboard { opacity: 0; }
 .homi.raum-kueche .chef-hat,
 .homi.raum-bad .towel, .homi.raum-bad .bubbles, .homi.raum-werkstatt .helmet, .homi.raum-werkstatt .wrench,
@@ -365,7 +376,14 @@ ANIM_CSS = MUETZE_CSS + """
 .homi.sorge .brows, .homi.sorge .mouth-flat { opacity: 1; }
 .homi.sorge .mouth-smile, .homi.sorge .waves path { opacity: 0; }
 .homi.sorge .warn { animation: h-warn 1.6s ease-in-out infinite; }
-.homi.schal .scarf, .homi.schirm .umbrella, .homi.sonnenbrille .glasses,
+.homi .umbrella, .homi.schirm :is(.antenne-stab, .waves, .bulb, .stern-dach .bommel) { display: none; }
+.homi.schirm .umbrella { display: inline; }
+.homi.schirm:is(.birne-an, .licht-an) .umbrella circle {
+    fill: var(--homi-reaction-fill, var(--homi-bulb-fill, #ffd26e));
+    filter: drop-shadow(0 0 2px var(--homi-bulb-glow, #ffce71));
+}
+.homi.schirm .moon { transform: translate(-13px, -10px); }
+.homi.schal .scarf, .homi.sonnenbrille .glasses,
 .homi.birne .bulb, .homi.musik .notes, .homi.musik-start .notes { opacity: 1; }
 .homi .bulb {
     --bulb-fill: var(--homi-bulb-fill, #ffd26e);
@@ -644,13 +662,21 @@ RENDER_PRINT_FRAME_JS = """
 
 def mood_center_js(assistent, all_ents, watch_ents, room_type=None, printer_ents=(), air_quality=()):
     """Behält die Grundstimmung bei und zeigt die jüngste Reaktion einmal pro Zustandswechsel."""
+    # Lit setzt den Hinweis als Text ein, die Knotennamen sind bereits für HTML maskiert.
+    names = {eid: unescape(name) for eid, name in watch_ents.items()}
     state = (
         ACTIVE_JS
-        + "const all = " + json.dumps(all_ents) + "; const watch = " + json.dumps(watch_ents) + ";"
+        + "const all = " + json.dumps(all_ents) + "; const names = " + json.dumps(names) + ";"
         + """
         const modus = states['input_select.homi_modus']?.state;
         const night = modus === 'Nacht' || (modus !== 'Tag' && states['sun.sun']?.state === 'below_horizon');
-        const prob = watch.some((id) => !states[id] || ['unavailable', 'offline'].includes(states[id].state));
+        const watch = Object.keys(names);
+        const offline = watch.filter((id) => !states[id] || ['unavailable', 'offline'].includes(states[id].state))
+            .map((id) => names[id]);
+        const prob = offline.length > 0;
+        const summary = offline.length > 3
+            ? `${offline.slice(0, 2).join(', ')} und ${offline.length - 2} weitere` : offline.join(', ');
+        const hint = prob ? html`<span class="homi-offline">Nicht erreichbar: ${summary}</span>` : '';
         const lights = all.filter((id) => id.startsWith('light.')).map((id) => states[id]);
         const lightsOn = lights.filter((light) => light?.state === 'on');
         const bulb = lightsOn.length ? 'birne birne-an' : '';
@@ -735,10 +761,10 @@ def mood_center_js(assistent, all_ents, watch_ents, room_type=None, printer_ents
         # Zwei statische Lit-Templates tauschen das SVG nur bei einem neuen Ereignis aus.
         + """
         const renderCenter = this.homiRenderCenter ??= [
-            (mascot) => html`<div style="width:100%;aspect-ratio:1">${mascot}</div>`,
-            (mascot) => html`<div style="width:100%;aspect-ratio:1">${mascot}</div>`,
+            (mascot, hint) => html`<div style="width:100%;aspect-ratio:1">${mascot}${hint}</div>`,
+            (mascot, hint) => html`<div style="width:100%;aspect-ratio:1">${mascot}${hint}</div>`,
         ];
-        const center = renderCenter[Number(Boolean(this.homiReaction?.alternate))](mascot);
+        const center = renderCenter[Number(Boolean(this.homiReaction?.alternate))](mascot, hint);
         """ + print_burst + center + " ]]]"
     )
 
@@ -1162,8 +1188,10 @@ def font_size(px):
     return "max(12px, %s)" % s(px)
 
 
-def tablet_portrait(css):
-    return "@media (aspect-ratio < 1 / 1) {\n@container (700px < width <= 1000px) {\n" + css + "\n}\n}\n"
+def tablet_portrait(css, *, auch_schmal=False):
+    # Im schmalen Querformat lassen die beiden Seitenspalten zu wenig Platz für die Orbit-Mitte.
+    schmal = ", (max-width: 940px)" if auch_schmal else ""
+    return "@media (aspect-ratio < 1 / 1)" + schmal + " {\n@container (700px < width <= 1000px) {\n" + css + "\n}\n}\n"
 
 
 SINGLE_LINE = [{"white-space": "nowrap"}, {"overflow": "hidden"}, {"text-overflow": "ellipsis"}, {"max-width": "100%"}]
@@ -1271,12 +1299,24 @@ def orbit_card(nodes, slot_ents, center_js, gear_devices=(), center_width=s(130)
     custom_fields["center"] = center_js
     field_styles["center"] = [{"position": "absolute"}, {"left": "50%"}, {"top": "50%"},
                               {"transform": "translate(-50%, -50%)"}, {"width": center_width}, {"z-index": "2"}]
+    # Abstand der seitlichen Knoten abzüglich ihrer Breite bzw. des nach innen ragenden Rädchens.
+    seite = min((abs(x - CX) for x, y in pts if abs(y - CY) <= RY / 2), default=CX)
     return {
         "type": "custom:button-card",
         "template": "orbit_ring",
         "custom_fields": custom_fields,
         "styles": {"custom_fields": field_styles},
-        "extra_styles": LAYOUT_STYLES + ANIM_CSS,
+        "extra_styles": LAYOUT_STYLES + ANIM_CSS + """
+#container { container-type: inline-size; }
+#center:has(.homi-offline) { max-width: 23%%; }
+.homi-offline {
+  position: relative; left: 50%%; transform: translateX(-50%%); pointer-events: none;
+  width: max-content; max-width: calc(%.2fcqw - max(%s, 2 * (%s + %s)) - 4px);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
+  white-space: normal; overflow-wrap: anywhere; text-wrap: balance; text-align: center;
+  color: var(--o-muted); background: var(--o-bg); font: 500 clamp(12px, 2.4cqw, %s)/1.15 var(--o-mono);
+}
+""" % (seite / CX * 100, s(150), s(22), GEAR_SIZE, s(14)),
     }
 
 
@@ -1361,7 +1401,7 @@ templates = {
  #orbit { width: min(100%, 640px); aspect-ratio: 1; justify-self: center; }
  /* Ringgrafik und Knoten behalten dasselbe 608-zu-744-Koordinatensystem. */
  #orbit > button-card { width: calc(100% * 608 / 744); margin-inline: auto; }
-""") + "`; ]]]"
+""", auch_schmal=True) + "`; ]]]"
         ),
     },
     "orbit_column": {
@@ -2026,9 +2066,13 @@ def label_card(text):
 
 
 WEATHER_PLACE_ENTITY = "input_text.wetter_ort"
-WEATHER_PLACE_JS = "const placeEntity = " + json.dumps(WEATHER_PLACE_ENTITY) + ";\n" + """
+WEATHER_PLACE_JS = "const placeEntity = " + json.dumps(WEATHER_PLACE_ENTITY) + ";\n" + r"""
         const placeState = states[placeEntity]?.state ?? '';
-        const placeQuery = ['unknown', 'unavailable'].includes(placeState) ? '' : placeState.trim();
+        const cleanPlace = (name) => {
+            const value = name.trim().replace(/\s+/g, ' ').normalize();
+            return ['unknown', 'unavailable'].includes(value) ? '' : value;
+        };
+        const placeQuery = cleanPlace(placeState);
         const placeKey = (name) => name.toLocaleLowerCase('de');
 """
 
@@ -2135,40 +2179,73 @@ WEATHER_SEARCH_JS = WEATHER_PLACE_JS + """
         }
 
         const historyKey = 'homi:wetter-orte';
-        let recent = this.homiRecentWeatherPlaces;
-        if (!recent) {
+        const savePlaces = (places) => {
+            this.homiRecentWeatherPlaces = places;
+            try {
+                localStorage.setItem(historyKey, JSON.stringify(places));
+            } catch (_) {
+                // Ohne Browser-Speicher gilt der Verlauf nur für diese Karteninstanz.
+            }
+        };
+        if (!this.homiRecentWeatherPlaces) {
+            const places = new Map();
             try {
                 const stored = JSON.parse(localStorage.getItem(historyKey) ?? '[]');
-                if (Array.isArray(stored)) recent = stored.filter((name) => typeof name === 'string' && name.trim()).slice(0, 4);
+                for (const entry of Array.isArray(stored) ? stored : []) {
+                    const name = typeof entry === 'string' ? cleanPlace(entry) : '';
+                    if (name && !places.has(placeKey(name))) places.set(placeKey(name), name);
+                    if (places.size === 4) break;
+                }
             } catch (_) {
                 // Die Ortssuche funktioniert auch bei gesperrtem oder ungültigem Browser-Speicher.
             }
-            this.homiRecentWeatherPlaces = recent ??= [];
+            this.homiRecentWeatherPlaces = [...places.values()];
         }
-        // Gerade gelöschter Ort: nicht wieder aufnehmen, solange HA noch den alten Ort meldet.
-        if (this.homiRemovedPlace && placeKey(placeQuery) !== this.homiRemovedPlace) this.homiRemovedPlace = undefined;
-        if (placeQuery && recent[0] !== placeQuery && placeKey(placeQuery) !== this.homiRemovedPlace) {
-            recent = [placeQuery, ...recent.filter((name) => placeKey(name) !== placeKey(placeQuery))].slice(0, 4);
-            this.homiRecentWeatherPlaces = recent;
+
+        const confirmed = placeKey(placeQuery);
+        const selection = this.homiWeatherSelection ??= {state: placeState, pending: []};
+        const pending = selection.pending;
+        if (placeState !== selection.state) {
+            // Bei A → B → A quittiert das erste A nur den ersten Tipp. Ein fremder
+            // Wert (z. B. vom zweiten Tablet) ersetzt die ganze lokale Auswahl.
+            selection.state = placeState;
+            const index = pending.findIndex(request => request.key === confirmed);
+            if (index < 0 || (!placeQuery && placeState)) pending.length = 0;
+            else pending.splice(0, index + 1);
+            if (!pending.length) clearTimeout(selection.timer);
+        }
+        // Während der Auswahl weder die Knöpfe verschieben noch gelöschte Orte wieder einfügen.
+        const recent = this.homiRecentWeatherPlaces;
+        if (!pending.length && placeQuery && recent[0] !== placeQuery) {
+            savePlaces([placeQuery, ...recent.filter((name) => placeKey(name) !== confirmed)].slice(0, 4));
+        }
+        const selectedKey = () => pending.at(-1)?.key ?? confirmed;
+        const select = async (name) => {
+            const request = {key: placeKey(name)};
+            pending.push(request);
+            const revert = () => {
+                if (pending.at(-1) !== request) return;
+                clearTimeout(selection.timer);
+                pending.length = 0;
+                this._updateRefresh();
+            };
+            clearTimeout(selection.timer);
+            selection.timer = setTimeout(revert, 3000);
+            this._updateRefresh();
             try {
-                localStorage.setItem(historyKey, JSON.stringify(recent));
+                await hass.callService('input_text', 'set_value', {entity_id: placeEntity, value: name});
             } catch (_) {
-                // Die Chips bleiben für die aktuelle Karteninstanz verfügbar.
+                revert();
+                const index = pending.indexOf(request);
+                if (index >= 0) pending.splice(index, 1);
             }
-        }
-        const select = (name) => hass.callService('input_text', 'set_value', {entity_id: placeEntity, value: name});
+        };
         // Ort löschen (×): aus der Liste dieses Geräts entfernen; war er gerade gewählt, zurück auf Zuhause.
         const remove = (name) => {
             const key = placeKey(name);
-            this.homiRemovedPlace = key;
-            this.homiRecentWeatherPlaces = (this.homiRecentWeatherPlaces ?? []).filter((place) => placeKey(place) !== key);
-            try {
-                localStorage.setItem(historyKey, JSON.stringify(this.homiRecentWeatherPlaces));
-            } catch (_) {
-                // Ohne Browser-Speicher gilt das Löschen nur für diese Karteninstanz.
-            }
-            if (placeKey(placeQuery) === key) select('');
-            this._updateRefresh?.();
+            savePlaces(this.homiRecentWeatherPlaces.filter((place) => placeKey(place) !== key));
+            if (selectedKey() === key) select('');
+            else this._updateRefresh();
         };
         // BUG-47: Der Tipp-Handler von button-card ruft auf der ganzen Karte bei touchend preventDefault() auf;
         // auf Touch-Geräten kommt dann kein click bei den Chips an. Touch- und Maus-Ereignisse hier abfangen.
@@ -2186,7 +2263,7 @@ WEATHER_SEARCH_JS = WEATHER_PLACE_JS + """
                     </span>
                 `)}
             </div>`;
-        return renderChips(this.homiRecentWeatherPlaces, placeKey(placeQuery), select, remove);
+        return renderChips(this.homiRecentWeatherPlaces, selectedKey(), select, remove);
 """
 
 
@@ -2250,13 +2327,16 @@ ha-input::part(wa-input)::placeholder { opacity: 0; }
 .weather-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .weather-chips .chip { display: inline-flex; align-items: stretch; max-width: 100%; min-height: 36px;
   border: 1px solid var(--o-line); border-radius: 999px; background: var(--o-soft); }
-.weather-chips .chip[data-pressed], .weather-chips .chip:hover { border-color: var(--o-accent); }
-.weather-chips .chip[data-pressed] { box-shadow: inset 0 0 0 1px var(--o-accent); }
+.weather-chips .chip[data-pressed] { background: var(--o-accent); border-color: var(--o-accent); }
+.weather-chips .chip[data-pressed] button { color: var(--o-badge); }
 .weather-chips button { min-width: 0; overflow-wrap: anywhere; cursor: pointer; border: 0; border-radius: 999px;
   background: transparent; color: var(--o-text); padding: 5px 12px; font: 500 14px/1.2 var(--o-font); }
 .weather-chips .chip:has(.weg) .ort { padding-right: 4px; }
 .weather-chips .weg { min-width: 36px; padding: 0 12px 0 6px; color: var(--o-muted); font-size: 18px; line-height: 1; }
-.weather-chips .weg:hover { color: var(--o-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .weather-chips .chip:not([data-pressed]):hover { border-color: var(--o-muted); }
+  .weather-chips .weg:hover { text-decoration: underline; }
+}
 .weather-chips button:focus-visible { outline: 2px solid var(--o-accent); outline-offset: 2px; }
 """,
     }
@@ -2567,24 +2647,11 @@ WEATHER_SCENE_FOREGROUND = """<svg class="wx-fog-front" viewBox="0 0 200 200" ar
           fill="none" stroke-linecap="round" opacity=".38"/>
 </svg>"""
 
-WEATHER_MASCOT_UMBRELLA = """<g class="wx-umbrella" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M56-28q10 16 20 24v65q0 6-6 6t-6-5" fill="none" stroke="#234a63" stroke-width="2.9"/>
-    <path d="M13-4q10-28 43-27 29 1 43 28-12-6-21 2-11-7-21 1-11-7-21-1-12-5-23-3Z"
-          fill="#95d5de" stroke="#264e6b" stroke-width="2"/>
-    <path d="M36-1q8-28 20-30-5 10 1 31-11-7-21-1Z" fill="#c6edf0"/>
-    <path d="M56-31q15 9 22 30 9-8 21-2-14-27-43-28Z" fill="#69afc7"/>
-    <path d="m56-31 1-3" fill="none" stroke="#264e6b" stroke-width="2"/>
-</g>"""
-
 WEATHER_MASCOT_ACCESSORIES = """<g class="wx-hat" stroke="#77495f" stroke-width="1.5" stroke-linejoin="round">
     <circle cx="48" cy="13" r="5" fill="#f3b4ba"/>
     <path d="M29 36q1-19 19-20 17 0 20 19Z" fill="#d783a2"/>
     <path d="M43 32q0-9 5-16m7 17q0-9-4-16" fill="none" stroke="#f3b4ba"/>
     <path d="M27 33q21-4 43-1l-1 7q-20-2-41 2Z" fill="#f3b4ba"/>
-</g>
-<g class="wx-grip" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M76 48v13q0 6-6 6t-6-5" fill="none" stroke="#234a63" stroke-width="2.9"/>
-    <path d="M73 70q-5-3-4-8 1-4 5-4 3-3 5 0 3 3 0 8Z" fill="#42b7bf" stroke="#0b6f78" stroke-width="1.5"/>
 </g>
 <g class="wx-hot">
     <path d="M70 46q7 8 4 11-2 3-6 1-3-2 2-12Z" fill="#b5ecf5" stroke="#327c94" stroke-width="1"/>
@@ -2597,9 +2664,11 @@ WEATHER_MASCOT_ACCESSORIES = """<g class="wx-hat" stroke="#77495f" stroke-width=
 
 WEATHER_MASCOT = (
     MASCOT_ANIM
+    .replace(MASCOT_VIEWBOX, '"0 0 96 96"')
     .replace('${mood} ${accessories} ${reaction}', 'wx-mascot')
     .replace(' style=${bulbStyle}', '')
-    .replace('<g class="body">', '<g class="body">' + WEATHER_MASCOT_UMBRELLA + '<g class="wx-antenna">')
+    .replace('class="umbrella"', 'class="wx-umbrella"')
+    .replace('<g class="antenne-stab">', '<g class="wx-antenna"><g class="antenne-stab">')
     .replace('<g class="waves"', '</g><g class="waves"')
     .replace('<g class="popcorn">', WEATHER_MASCOT_ACCESSORIES + '<g class="popcorn">')
 )
@@ -2641,14 +2710,17 @@ WEATHER_SCENE_CSS = """
 .weather-scene.fog { --wx-top: #82a6a8; --wx-bottom: #d9e7de; --wx-far: #a9c7bc; --wx-near: #aec8bd; }
 .weather-scene .wx-sky, .weather-scene .wx-fog-front { position: absolute; inset: 0; width: 100%; height: 100%; }
 .weather-scene .wx-mascot { position: absolute; inset: 36% 21% auto; width: 58%; }
+/* Auch beim Zusammenzucken bleibt das Schalende im Kreis. */
+.weather-scene.cold:is(.rainy, .pouring, .lightning, .lightning-rainy, .hail) .wx-mascot { top: 34%; }
 .weather-scene :is(.wx-sun, .wx-night, .wx-clouds, .wx-cloud-third, .wx-puddle, .wx-snowbank,
     .wx-gusts, .wx-storm, .wx-fog-back, .wx-fog-front, .wx-rain, .wx-downpour, .wx-flakes, .wx-ice,
-    .wx-leaves, .wx-umbrella, .wx-hat, .wx-grip, .wx-hot) { display: none; }
+    .wx-leaves, .wx-umbrella, .wx-hat, .wx-hot) { display: none; }
+.weather-scene:is(.rainy, .pouring, .lightning, .lightning-rainy, .hail) :is(.wx-antenna, .waves) { display: none; }
 .weather-scene.sunny .wx-sun, .weather-scene.partlycloudy .wx-sun,
 .weather-scene.clear-night .wx-night,
 .weather-scene:is(.partlycloudy, .cloudy, .rainy, .pouring, .snowy, .snowy-rainy, .lightning, .lightning-rainy, .hail) .wx-clouds,
 .weather-scene:is(.cloudy, .pouring, .lightning, .lightning-rainy, .hail) .wx-cloud-third,
-.weather-scene:is(.rainy, .pouring, .lightning, .lightning-rainy, .hail) :is(.wx-rain, .wx-puddle, .wx-umbrella, .wx-grip),
+.weather-scene:is(.rainy, .pouring, .lightning, .lightning-rainy, .hail) :is(.wx-rain, .wx-puddle, .wx-umbrella),
 .weather-scene.snowy-rainy .wx-rain, .weather-scene:is(.pouring, .lightning-rainy) .wx-downpour,
 .weather-scene:is(.snowy, .snowy-rainy) :is(.wx-flakes, .wx-hat, .wx-snowbank),
 .weather-scene.windy :is(.wx-leaves, .wx-gusts), .weather-scene.hail .wx-ice,
@@ -3723,7 +3795,7 @@ def time_view(assistent, name, path, icon, controls):
 
 def watched_entities(devices):
     # Offline-Kameras und Drucker sollen Homis allgemeine Problemstimmung nicht auslösen.
-    return [d["e"] for d in devices if d["kind"] not in ("scene", "printer") and d.get("face") != F_CAM]
+    return {d["e"]: d["name"] for d in devices if d["kind"] not in ("scene", "printer") and d.get("face") != F_CAM}
 
 
 def aktiv_text(dev):
@@ -4155,14 +4227,13 @@ FACE_CSS += """
 
 def face_daten(devices):
     """Störungen, Pflegehinweise und Auslöser der Gesichtsanimationen."""
-    names = {d["e"]: d["name"] for d in devices}
     hints = {}
     for dev in devices:
         for rolle, hinweis in (("fehler_wasserstand", "Wassertank auffüllen"), ("filterwechsel", "Filter wechseln")):
             if rolle in dev["parts"]:
                 hints[dev["parts"][rolle]] = f"{dev['name']}: {hinweis}"
     return {
-        "watch": {eid: names[eid] for eid in watched_entities(devices)},
+        "watch": watched_entities(devices),
         "hints": hints,
         "print_names": {d["e"]: d["name"] for d in devices if d["kind"] == "printer"},
         "media": sorted(d["e"] for d in devices if d["kind"] == "media"),

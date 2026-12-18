@@ -1,0 +1,70 @@
+{
+  "id": "homi_satz_einkaufsliste_handy",
+  "alias": "Homi Satz: Einkaufsliste aufs Handy",
+  "description": "Issue #68: Schickt offene Einträge der Einkaufsliste auf Sprachbefehl an beide Handys.",
+  "triggers": [
+    {
+      "trigger": "conversation",
+      "command": [
+        "[bitte] (schick|schicke|sende) [mir|uns] [bitte] [die|meine|unsere] einkaufsliste [aufs|auf das|auf mein|ans] [handy|telefon|iphone]",
+        "einkaufsliste aufs handy",
+        "einkaufsliste (schicken|senden)"
+      ]
+    }
+  ],
+  "conditions": [],
+  "actions": [
+    {
+      "action": "todo.get_items",
+      "target": {
+        "entity_id": "todo.einkaufsliste"
+      },
+      "data": {
+        "status": "needs_action"
+      },
+      "response_variable": "listenstand"
+    },
+    {
+      "variables": {
+        "anzahl": "{{ listenstand['todo.einkaufsliste']['items'] | count }}",
+        "titel": "Einkaufsliste ({{ anzahl }})",
+        "nachricht": "{%- set eintraege = listenstand['todo.einkaufsliste']['items'] -%}\n{%- for eintrag in eintraege[:30] -%}\n  • {{ eintrag.summary.splitlines() | join(' ') }}\n  {{- '\\n' if not loop.last or anzahl > 30 else '' -}}\n{%- endfor -%}\n{%- if anzahl > 30 -%}\n  … und {{ anzahl - 30 }} weitere\n{%- endif -%}"
+      }
+    },
+    {
+      "if": [
+        {
+          "condition": "template",
+          "value_template": "{{ anzahl == 0 }}"
+        }
+      ],
+      "then": [
+        {
+          "set_conversation_response": "Die Einkaufsliste ist leer."
+        }
+      ],
+      "else": [
+        {
+          "action": "notify.HANDY_A",
+          "data": {
+            "title": "{{ titel }}",
+            "message": "{{ nachricht }}"
+          },
+          "continue_on_error": true
+        },
+        {
+          "action": "notify.HANDY_B",
+          "data": {
+            "title": "{{ titel }}",
+            "message": "{{ nachricht }}"
+          },
+          "continue_on_error": true
+        },
+        {
+          "set_conversation_response": "Ich habe die Einkaufsliste mit {{ 'einem Eintrag' if anzahl == 1 else anzahl ~ ' Einträgen' }} aufs Handy geschickt."
+        }
+      ]
+    }
+  ],
+  "mode": "queued"
+}

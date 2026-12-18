@@ -1,0 +1,59 @@
+{
+  "id": "homi_einkaufsliste_beim_gehen_b",
+  "alias": "Homi: Einkaufsliste beim Verlassen (Person B)",
+  "description": "Issue #68: Schickt Person B die offene Einkaufsliste nach dem Verlassen, frühestens drei Stunden nach dem letzten Lauf.",
+  "triggers": [
+    {
+      "trigger": "state",
+      "id": "person_b_gegangen",
+      "entity_id": "person.PERSON_B",
+      "from": "home",
+      "to": "not_home",
+      "for": {
+        "minutes": 2
+      }
+    }
+  ],
+  "conditions": [
+    {
+      "condition": "numeric_state",
+      "entity_id": "todo.einkaufsliste",
+      "above": 0
+    },
+    {
+      "condition": "template",
+      "value_template": "{% set zuletzt = this.attributes.last_triggered %}\n{{ zuletzt is none or now().timestamp() - zuletzt.timestamp() >= 3 * 60 * 60 }}"
+    }
+  ],
+  "actions": [
+    {
+      "action": "todo.get_items",
+      "target": {
+        "entity_id": "todo.einkaufsliste"
+      },
+      "data": {
+        "status": "needs_action"
+      },
+      "response_variable": "listenstand"
+    },
+    {
+      "variables": {
+        "anzahl": "{{ listenstand['todo.einkaufsliste']['items'] | count }}",
+        "titel": "Einkaufsliste ({{ anzahl }})",
+        "nachricht": "{%- set eintraege = listenstand['todo.einkaufsliste']['items'] -%}\n{%- for eintrag in eintraege[:30] -%}\n  • {{ eintrag.summary.splitlines() | join(' ') }}\n  {{- '\\n' if not loop.last or anzahl > 30 else '' -}}\n{%- endfor -%}\n{%- if anzahl > 30 -%}\n  … und {{ anzahl - 30 }} weitere\n{%- endif -%}"
+      }
+    },
+    {
+      "condition": "template",
+      "value_template": "{{ anzahl > 0 }}"
+    },
+    {
+      "action": "notify.HANDY_B",
+      "data": {
+        "title": "{{ titel }}",
+        "message": "{{ nachricht }}"
+      }
+    }
+  ],
+  "mode": "single"
+}

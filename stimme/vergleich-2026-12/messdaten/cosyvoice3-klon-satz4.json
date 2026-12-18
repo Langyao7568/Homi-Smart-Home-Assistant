@@ -1,0 +1,12 @@
+{
+  "variante": "cosyvoice3-klon",
+  "satz": "satz4",
+  "geraet": "GPU",
+  "erstes_audio_s": 6.545949900000323,
+  "gesamt_s": 6.545949900000323,
+  "audio_s": 7.24,
+  "rtf": 0.9041367265193817,
+  "vram_mib": 4130.0,
+  "rate_hz": 24000,
+  "chunks": 1
+}

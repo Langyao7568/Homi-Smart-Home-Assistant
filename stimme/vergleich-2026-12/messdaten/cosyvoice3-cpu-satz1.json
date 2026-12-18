@@ -1,0 +1,12 @@
+{
+  "variante": "cosyvoice3-cpu",
+  "satz": "satz1",
+  "geraet": "CPU",
+  "erstes_audio_s": 158.44767420000017,
+  "gesamt_s": 158.44767420000017,
+  "audio_s": 2.52,
+  "rtf": 62.87606119047626,
+  "vram_mib": "",
+  "rate_hz": 24000,
+  "chunks": 1
+}

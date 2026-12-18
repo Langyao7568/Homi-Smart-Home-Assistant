@@ -1,0 +1,12 @@
+{
+  "variante": "qwen17-korpusref",
+  "satz": "satz1",
+  "geraet": "GPU",
+  "erstes_audio_s": 2.7283952999996472,
+  "gesamt_s": 2.7283952999996472,
+  "audio_s": 2.32,
+  "rtf": 1.1760324568963998,
+  "vram_mib": 5162.0,
+  "rate_hz": 24000,
+  "chunks": 1
+}

@@ -84,6 +84,7 @@ Schwere: **Hoch** = schaltet Falsches oder eine Funktion fällt ganz aus · **Mi
 | BUG-26 | Niedrig | Ruhemodus: „Hey Luna“ kommt morgens nicht zurück; Bildschirm wird um 0 und 6 Uhr eingeschaltet | Home Assistant |
 | BUG-27 | Mittel | „Mach das Licht weiß“ / „warmweiß“ schlägt fehl, Lampe bleibt farbig | Home Assistant / LLM-Vergleich |
 | BUG-28 | Niedrig | „Hörer ausschalten.“ (Whisper-Phantomsatz) führt zu Ausschaltversuch am Sonos | LLM-Vergleich |
+| BUG-49 | Mittel | Badlicht leuchtet nur schwach (geschätzt 10 %), obwohl HA und Tuya-Cloud 100 % melden; Helligkeit lässt sich nicht ändern. **Durch Aus/Ein der Lampe behoben (12.12.)**, Firmware hing | Nutzer (Lampe) |
 | BUG-46 | Niedrig | Gäste-Modus per Sprache nicht abfragbar; stand am 9.12. abends auf „an“ | Home Assistant |
 | BUG-45 | Niedrig | Drucker-Wächter verwirft Meldungen des zweiten Druckers innerhalb von 2 Minuten | Home Assistant |
 | BUG-44 | Mittel | „Saugen, wenn alle weg sind“ startet nie, wenn alle vor 07:45 gehen | Home Assistant |
@@ -567,6 +568,20 @@ Verwandt: „Ja.“ allein → nichts geschaltet, aber Antwort „Alles klar, ic
 - **Behebung:** `gen_homi_orbit.py` (`WEATHER_SEARCH_JS`): Jeder Ort-Chip hat ein „×“ („<Ort> löschen“), „Zuhause“ nicht. Antippen entfernt den Ort aus der Liste dieses Geräts; war er gewählt, wird `input_text.wetter_ort` geleert (Seite zeigt Zuhause). Ein frisch gelöschter Ort wird nicht wieder aufgenommen, solange HA noch den alten Wert meldet. Touch-Schutz aus BUG-47 gilt auch für das ×. Sicherungen: `ha-config/gen_homi_orbit.vor-ort-loeschen.py`, `ha-config/backup-dashboard-homi-vor-ort-loeschen.json`.
 - **Nachweis:** Testseite `ha-config/proben/orte-loeschen-test.html` führt den echten Karten-Code mit einem HA-Ersatz aus. Zweimal geprüft, auch in Handy-Breite (375 px): Ort eingeben → Chip mit × erscheint; anderen Ort löschen → nur dieser weg; gewählten Ort löschen → weg, HA-Aufruf `set_value ""`, Zuhause aktiv; gelöschten Ort erneut eingeben → erscheint wieder. Live: Dashboard = Generator, beide Tablets neu geladen, Logbuch ohne Fehlauslösung.
 - **Offen:** Fingertest am echten Tablet bzw. Handy (der eingebaute Browser ist bei HA abgemeldet). Die Liste ist je Gerät: Ein auf dem Handy gelöschter Ort bleibt auf dem Tablet stehen, bis er dort gelöscht wird.
+
+## BUG-49 – Badlicht leuchtet nur schwach, obwohl 100 % gemeldet werden (Mittel)
+
+- **Gemeldet (12.12.):** „ich schalte badlicht ein es sagt 100% aber es ist vllt maximal 10%“.
+- **Gerät:** `light.badezimmer` („Badlicht“), Tuya „RGBCW Bulb“, altes Tuya-Protokoll (`bright_value` 25–255, `temp_value` 0–255, Szenen `dj_v1`). War am 11.12. bis vormittags „nicht verfügbar“ (vgl. BUG-06).
+- **Gelesen:** HA meldet `brightness 255`, Modus `color_temp`, 6500 K. Die Tuya-Diagnose (Rohwerte der Cloud) zeigt dasselbe: `switch_led true`, `work_mode white`, `bright_value 255`, `temp_value 255`, online. HA gibt also weiter, was die Lampe meldet. Der Fehler liegt nicht in der Anzeige.
+- **Test mit dem Nutzer im Bad (Okay per Klickfrage):**
+  - 50 %: keine sichtbare Änderung (HA danach 128).
+  - Warmweiß 2700 K, 100 %: Farbe wird wärmer, bleibt aber gleich schwach.
+  - Farbmodus (hs 40/30), 100 %: keine sichtbare Änderung, evtl. kurz aus und wieder an.
+  - Danach zurückgestellt auf Weiß, 6500 K, 100 %. HA bestätigt den Ausgangszustand.
+- **Einordnung:** Die Lampe nimmt Befehle an: Schalten und Farbtemperatur wirken, Helligkeit und Farbmodus nicht. Am wahrscheinlichsten ist ein Defekt in der Lampe (Treiber oder LEDs). Ebenfalls möglich: eine Helligkeitsgrenze in der Tuya-/Smart-Life-App.
+- **Vorschlag (Nutzer, keine HA-Änderung):** In der Smart-Life-App den Helligkeitsregler direkt testen und nachsehen, ob dort eine Höchst- oder Mindesthelligkeit eingestellt ist. Bleibt die Lampe auch dort schwach, die Lampe tauschen. Danach Nachprüfung: 50 % → 100 % muss sichtbar heller werden.
+- **Nachtrag 12.12.:** Der Nutzer hat die Lampe aus- und wieder eingeschaltet, danach leuchtet sie wieder normal hell. HA hat dabei keinen Aus-Zustand gesehen (letzte Änderung weiterhin beim Test), also kurzes Aus/Ein. **Einordnung neu:** Die Lampe hing intern (Firmware), kein Defekt. **Status: durch Neustart der Lampe behoben.** Kommt es wieder, Häufigkeit notieren. Bei Wiederholung die Lampe tauschen. HA kann den Zustand nicht erkennen, weil die Lampe selbst 100 % meldet.
 
 ## Weitere Beobachtungen vom 9.12. (keine eigene Nummer)
 

@@ -1,0 +1,11 @@
+/.laufzeit/
+/.venv-*/
+/build/
+/gguf/
+/z/
+/proben/
+/blind/
+/aufloesung.csv
+/messdaten/
+/__pycache__/
+**/__pycache__/

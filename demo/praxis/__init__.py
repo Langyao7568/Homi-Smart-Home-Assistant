@@ -1,0 +1,1 @@
+"""Telefonassistent einer erfundenen Praxis."""

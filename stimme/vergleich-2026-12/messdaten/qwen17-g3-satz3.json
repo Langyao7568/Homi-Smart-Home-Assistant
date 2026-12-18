@@ -1,0 +1,12 @@
+{
+  "variante": "qwen17-g3",
+  "satz": "satz3",
+  "geraet": "GPU",
+  "erstes_audio_s": 8.581146099999842,
+  "gesamt_s": 8.581146099999842,
+  "audio_s": 6.56,
+  "rtf": 1.3081015396341222,
+  "vram_mib": 6246.0,
+  "rate_hz": 24000,
+  "chunks": 1
+}

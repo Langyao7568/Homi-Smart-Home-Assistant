@@ -1,0 +1,37 @@
+variante	satz	median_hz	spanne_ht	whisper	soll	erkannt	sha256
+qwen06-empfohlen	0	393.229	11.2447	1.0	Hallo, ich bin Homi! Wie kann ich dir helfen?	Hallo, ich bin Homi. Wie kann ich dir helfen?	f6ead37d8c43dd799ac8da4fc7776b1631a9b63946d8ccc8552acd38a8f7f89a
+qwen06-empfohlen	1	341.661	7.6552	1.0	Das Licht im Wohnzimmer ist jetzt aus.	Das Licht im Wohnzimmer ist jetzt aus.	cf6972e86423b03e6bd44e9fd8ec55a2494be40278e0b61c3eebfe7763284714
+qwen06-empfohlen	2	299.213	7.4873	1.0	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	Draußen sind es gerade minus zwei Grad. Zieh dir lieber eine warme Jacke an.	fe5ce09fb7fa17d3a9c3751e482f76c5f5489484c991ec156f66940d6ba7e427
+qwen06-empfohlen	3	315.648	8.2914	1.0	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	81e167b1b94098268d158965060bedbf3c7db2eced5bd0febc883593ef41f357
+qwen06-empfohlen	4	313.865	8.0039	0.727273	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	Guten Morgen. Im Wohnzimmer sind es 21,5 Grad und es ist jetzt 20.32 Uhr.	162b58e2a31c2abe84727b7b1ee4e2678babb55ef1d2ad926d40bc645092a742
+qwen06-empfohlen	5	305.268	10.1376	1.0	Die Tür ist zu.	Die Tür ist zu.	610ca08be65bff1b20e910f88810ee5700537dda6adcdca91636178d61472453
+qwen06-empfohlen	6	331.524	14.5092	1.0	Die Tür ist zu?	Die Tür ist zu?	818210ebfcb39f51eccb6c7689d6e72848dec5d031e2eb83e87a532ac1366b3d
+qwen06-empfohlen	7	345.786	8.859	1.0	Soll ich das Licht im Flur wirklich ausschalten?	Soll ich das Licht im Flur wirklich ausschalten?	791aed4a7660a2a4aca8c441594a393478723b44d43cb474c644ee1e5b82194f
+qwen06-empfohlen	8	295.001	8.624	1.0	Nur das kleine Licht im Bad ist noch an.	Nur das kleine Licht im Bad ist noch an.	6d00911e340e78075570792c19960f873199f9d1443355e4d829b0ba8f132994
+qwen06-empfohlen	9	431.038	9.3907	1.0	Der Ofen ist noch nicht aus.	Der Ofen ist noch nicht aus.	87f690e7a396565a341e702d7da1231ac9ba77b5c663d7528731b4250c541e1f
+qwen06-empfohlen	10	333.577	13.2793	1.0	Rot oder blau?	Rot oder blau?	430cb84d22dca1c21d0aafc06fff6ab9ed6a9a7c688dad5bc9e12827d54b5a9f
+qwen06-empfohlen	11	301.118	9.0573	1.0	Rot, Grün und Blau sind verfügbar.	Rot, Grün und Blau sind verfügbar.	539695facd1abcaaed8f8c0058a6b1e4b3282c880474ef845abe82d7ef8e4f2e
+qwen06-empfohlen	12	333.007	11.9637	0.833333	Der Timer läuft noch fünfzehn Minuten.	Der Timer läuft noch 15 Minuten.	44a5dd1279f0b34950e9890e90ffe88dd54862e9a4ef30f4003dd30df5079c22
+qwen06-empfohlen	13	304.077	7.382	1.0	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	abe7b92982660057ac6b84129ca3334eb11a751dae71b24258cc615c40da48b1
+qwen06-empfohlen	14	319.323	18.7081	1.0	Wirklich?	Wirklich?	18c6c83ae6516335256c378e0cad15eae4896254c93df03b7af046860be8f281
+qwen06-empfohlen	15	336.826	9.1488	0.848485	Im Wohnzimmer sind es einundzwanzig Komma fünf Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	9f96a25db0829e273407d22923500d4c52e6dc2b63860107bb4f238f1b98a4d0
+qwen06-empfohlen	16	319.707	8.6946	1.0	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	fd461211aa56ea622e16af2557b86da0845d084aa9f1438986415bc1ae5f26f9
+qwen06-empfohlen	17	314.291	11.821	1.0	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	93f833a77602a0e30f57ba2b634dc0a8a64926ff90acf7a9941f45232bca4139
+piper-B	0	382.506	8.6863	0.888889	Hallo, ich bin Homi! Wie kann ich dir helfen?	Hallo, ich bin Homie. Wie kann ich dir helfen?	7072dfe7f0b13413789797746e4bd6771dc762e5e1c3dd6844cdd92113e76e2a
+piper-B	1	350.486	9.2732	1.0	Das Licht im Wohnzimmer ist jetzt aus.	Das Licht im Wohnzimmer ist jetzt aus.	d58ae1b24f24f031991ee05cb72e95d07ab9f54eed6a282a7beb5e7dbdce6cc9
+piper-B	2	278.915	7.6247	0.928571	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	Draußen sind es gerade minus 2 Grad, zieh dir lieber eine warme Jacke an.	5b2f7cb90bc350824433161fce7ecadb129339529b735e4f10be23db9b414981
+piper-B	3	275.244	9.7098	1.0	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	b0651f728ed53c78853d252256ebd390cb26b3c538bb7cf007d97214cd0cee4c
+piper-B	4	324.701	8.6164	0.727273	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	Guten Morgen! Im Wohnzimmer sind es 21,5 Grad und es ist jetzt 20.32 Uhr.	cd690a5bcb41a8efec944e4f937edeb251a79e4a498a40d9944b1166b2e2d637
+piper-B	5	380.484	10.8009	1.0	Die Tür ist zu.	Die Tür ist zu.	c037da9ef46c1fd7b16f264787c3782bfff0f077b3449083181cdf947fc1f7da
+piper-B	6	397.202	8.6319	1.0	Die Tür ist zu?	Die Tür ist zu.	e05a05b19a76e8321a7e0bfe780a80d419b2f7e4a124945a30055c1c744e4c9a
+piper-B	7	289.965	8.9296	1.0	Soll ich das Licht im Flur wirklich ausschalten?	Soll ich das Licht im Flur wirklich ausschalten?	bfd267f9c1bff6598cc178ec6d0269d2d52a81e72459cd621c28a21673ccacc4
+piper-B	8	344.398	10.6362	1.0	Nur das kleine Licht im Bad ist noch an.	Nur das kleine Licht im Bad ist noch an.	b8f5ff9fcf27809a2953faa7e8d6f8a1a7cb4ef6107770e50d33b4e064b08509
+piper-B	9	347.544	6.2921	1.0	Der Ofen ist noch nicht aus.	Der Ofen ist noch nicht aus.	0a7127c614a2088960f88afd0c09b4e186e469a4731385f5f3c5ae38bf26e9c7
+piper-B	10	305.477	11.6542	1.0	Rot oder blau?	Rot oder Blau?	cf0166a6292689e7564c88c20e905fc2fc05d80b561b3992fc2efbe23db4de76
+piper-B	11	317.392	10.1073	1.0	Rot, Grün und Blau sind verfügbar.	Rot, Grün und Blau sind verfügbar.	ccd4ff8a6657b386c021cdbcd5b107243c9b6b1d50e696119704543df27e8268
+piper-B	12	347.277	11.4412	0.833333	Der Timer läuft noch fünfzehn Minuten.	Der Timer läuft noch 15 Minuten.	c80ee8fff47abcd0dd9ee56ccfb029a445e5030a4bf67d25039853a16ce52ac4
+piper-B	13	295.575	9.4125	1.0	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	a3b60ae04e8c83e4ef0298f860a26ed53302b38d98f787fdd0e572c0de547ede
+piper-B	14	353.065	7.8377	1.0	Wirklich?	Wirklich?	5ab6d63daba77b9e19ea908f7f51bbac1805e83c501a6bf45a2d3eecb4ea91e9
+piper-B	15	317.843	9.4837	0.848485	Im Wohnzimmer sind es einundzwanzig Komma fünf Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	e0acb6e6165def04f60db6231fbc685d86138f484df6460df68906f3f8b6111f
+piper-B	16	251.432	8.0677	0.9375	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	Der Staubsauber hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	4c25b594c1ea4a856d472d1b513d560d7360c0022f36f0214e158be7b2470b00
+piper-B	17	327.445	9.7541	1.0	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht.	f0f029d87a0d955d0320fac6c60443a83a8f4aae6b7142010bd17690657cc73e

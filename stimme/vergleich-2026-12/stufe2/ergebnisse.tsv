@@ -1,0 +1,271 @@
+lauf	eingabe	chunks	satz	gesamt_s	cpu_s	ram_mib	rate	chunk_s	ton_s	stille_ms	luecken	unterlauf_s	max_luecke_s	audio_s
+piper-4-0-frei	Hallo, ich bin Homi! Wie kann ich dir helfen?	4	0	0.081718	0.3125	213.875	22050	0.048327	0.118305	69.977324	0	0	0	3.053424
+piper-4-0-frei	Das Licht im Wohnzimmer ist jetzt aus.	3	1	0.053322	0.25	223.730469	22050	0.052896	0.282873	229.977324	0	0	0	2.275556
+piper-4-0-frei	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	5	2	0.094125	0.375	270.878906	22050	0.093817	0.333817	240.0	0	0	0	4.643991
+piper-4-0-frei	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	7	3	0.133619	0.5	276.722656	22050	0.058645	0.138645	80.0	0	0	0	6.176508
+piper-4-0-frei	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	8	4	0.144013	0.5625	291.355469	22050	0.029176	0.249176	220.0	0	0	0	6.907937
+piper-4-0-frei	Die Tür ist zu.	2	5	0.03345	0.125	291.359375	22050	0.033417	0.263394	229.977324	0	0	0	1.335147
+piper-4-0-frei	Die Tür ist zu?	2	6	0.030614	0.125	291.371094	22050	0.030582	0.240559	209.977324	0	0	0	1.242268
+piper-4-0-frei	Soll ich das Licht im Flur wirklich ausschalten?	3	7	0.055573	0.25	291.40625	22050	0.055236	0.145214	89.977324	0	0	0	2.542585
+piper-4-0-frei	Nur das kleine Licht im Bad ist noch an.	3	8	0.054961	0.25	291.40625	22050	0.054718	0.314718	260.0	0	0	0	2.600635
+piper-4-0-frei	Der Ofen ist noch nicht aus.	2	9	0.0405	0.125	291.6875	22050	0.040232	0.25021	209.977324	0	0	0	1.671837
+piper-4-0-frei	Rot oder blau?	2	10	0.029718	0.125	291.789062	22050	0.029681	0.169681	140.0	0	0	0	1.184218
+piper-4-0-frei	Rot, Grün und Blau sind verfügbar.	3	11	0.056292	0.25	291.789062	22050	0.055975	0.175975	120.0	0	0	0	2.623855
+piper-4-0-frei	Der Timer läuft noch fünfzehn Minuten.	3	12	0.057235	0.25	291.804688	22050	0.056879	0.276879	220.0	0	0	0	2.414875
+piper-4-0-frei	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	4	13	0.066552	0.25	292.085938	22050	0.066162	0.306162	240.0	0	0	0	3.332063
+piper-4-0-frei	Wirklich?	1	14	0.024134	0.125	292.148438	22050	0.024117	0.094094	69.977324	0	0	0	0.905578
+piper-4-0-frei	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	8	15	0.132025	0.5	292.246094	22050	0.06174	0.30174	240.0	0	0	0	6.211338
+piper-4-0-frei	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	7	16	0.122625	0.5	292.253906	22050	0.069012	0.29899	229.977324	0	0	0	5.596009
+piper-4-0-frei	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	7	17	0.141859	0.59375	292.75	22050	0.063076	0.313053	249.977324	0	0	0	6.304218
+piper-4-0-last	Hallo, ich bin Homi! Wie kann ich dir helfen?	4	0	0.074833	0.3125	215.921875	22050	0.040339	0.120339	80.0	0	0	0	3.181134
+piper-4-0-last	Das Licht im Wohnzimmer ist jetzt aus.	3	1	0.053935	0.25	225.148438	22050	0.053233	0.30321	249.977324	0	0	0	2.298776
+piper-4-0-last	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	5	2	0.099237	0.375	269.710938	22050	0.098826	0.338826	240.0	0	0	0	4.446621
+piper-4-0-last	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	7	3	0.13763	0.5625	274.855469	22050	0.058892	0.128869	69.977324	0	0	0	6.025578
+piper-4-0-last	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	8	4	0.156224	0.625	293.167969	22050	0.030569	0.260547	229.977324	0	0	0	6.965986
+piper-4-0-last	Die Tür ist zu.	2	5	0.033189	0.1875	293.171875	22050	0.033134	0.253134	220.0	0	0	0	1.288707
+piper-4-0-last	Die Tür ist zu?	2	6	0.029502	0.125	293.171875	22050	0.02947	0.259447	229.977324	0	0	0	1.219048
+piper-4-0-last	Soll ich das Licht im Flur wirklich ausschalten?	3	7	0.056631	0.1875	293.175781	22050	0.056232	0.136232	80.0	0	0	0	2.461315
+piper-4-0-last	Nur das kleine Licht im Bad ist noch an.	3	8	0.05807	0.25	293.195312	22050	0.057941	0.307918	249.977324	0	0	0	2.507755
+piper-4-0-last	Der Ofen ist noch nicht aus.	2	9	0.045551	0.1875	293.199219	22050	0.045403	0.25538	209.977324	0	0	0	1.718277
+piper-4-0-last	Rot oder blau?	2	10	0.034221	0.15625	293.199219	22050	0.034183	0.174183	140.0	0	0	0	1.219048
+piper-4-0-last	Rot, Grün und Blau sind verfügbar.	3	11	0.0613	0.203125	293.203125	22050	0.060841	0.150818	89.977324	0	0	0	2.565805
+piper-4-0-last	Der Timer läuft noch fünfzehn Minuten.	3	12	0.052818	0.1875	293.335938	22050	0.052489	0.282466	229.977324	0	0	0	2.333605
+piper-4-0-last	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	4	13	0.078077	0.296875	293.402344	22050	0.077635	0.297635	220.0	0	0	0	3.471383
+piper-4-0-last	Wirklich?	1	14	0.026415	0.125	293.449219	22050	0.026394	0.106394	80.0	0	0	0	0.835918
+piper-4-0-last	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	8	15	0.142579	0.5625	293.640625	22050	0.066728	0.306728	240.0	0	0	0	6.025578
+piper-4-0-last	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	7	16	0.135522	0.5625	293.652344	22050	0.076199	0.286177	209.977324	0	0	0	5.572789
+piper-4-0-last	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	8	17	0.151209	0.625	293.675781	22050	0.070895	0.320873	249.977324	0	0	0	6.582857
+piper-6-0-frei	Hallo, ich bin Homi! Wie kann ich dir helfen?	4	0	0.072343	0.375	214.777344	22050	0.040856	0.130833	89.977324	0	0	0	3.099864
+piper-6-0-frei	Das Licht im Wohnzimmer ist jetzt aus.	3	1	0.042718	0.28125	224.355469	22050	0.042238	0.272216	229.977324	0	0	0	2.252336
+piper-6-0-frei	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	5	2	0.083942	0.546875	272.507812	22050	0.083428	0.323428	240.0	0	0	0	4.655601
+piper-6-0-frei	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	7	3	0.105662	0.5625	276.886719	22050	0.045212	0.105212	60.0	0	0	0	6.095238
+piper-6-0-frei	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	8	4	0.117071	0.65625	291.359375	22050	0.026165	0.266165	240.0	0	0	0	6.965986
+piper-6-0-frei	Die Tür ist zu.	2	5	0.027497	0.1875	291.566406	22050	0.027464	0.147464	120.0	0	0	0	1.207438
+piper-6-0-frei	Die Tür ist zu?	2	6	0.027428	0.171875	291.566406	22050	0.027393	0.227393	200.0	0	0	0	1.160998
+piper-6-0-frei	Soll ich das Licht im Flur wirklich ausschalten?	3	7	0.046684	0.28125	291.582031	22050	0.04632	0.136298	89.977324	0	0	0	2.542585
+piper-6-0-frei	Nur das kleine Licht im Bad ist noch an.	3	8	0.047048	0.28125	291.601562	22050	0.046596	0.296574	249.977324	0	0	0	2.681905
+piper-6-0-frei	Der Ofen ist noch nicht aus.	2	9	0.035615	0.1875	291.613281	22050	0.035435	0.265412	229.977324	0	0	0	1.613787
+piper-6-0-frei	Rot oder blau?	2	10	0.027463	0.140625	291.613281	22050	0.027427	0.117405	89.977324	0	0	0	1.219048
+piper-6-0-frei	Rot, Grün und Blau sind verfügbar.	3	11	0.044881	0.28125	291.617188	22050	0.044627	0.124627	80.0	0	0	0	2.577415
+piper-6-0-frei	Der Timer läuft noch fünfzehn Minuten.	3	12	0.045013	0.28125	291.652344	22050	0.044719	0.284719	240.0	0	0	0	2.449705
+piper-6-0-frei	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	4	13	0.057268	0.375	292.214844	22050	0.056962	0.296962	240.0	0	0	0	3.297234
+piper-6-0-frei	Wirklich?	1	14	0.021149	0.140625	292.222656	22050	0.021132	0.111109	89.977324	0	0	0	0.905578
+piper-6-0-frei	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	8	15	0.114278	0.65625	292.710938	22050	0.053432	0.303409	249.977324	0	0	0	6.025578
+piper-6-0-frei	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	7	16	0.10032	0.625	292.835938	22050	0.055932	0.275932	220.0	0	0	0	5.619229
+piper-6-0-frei	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	8	17	0.115701	0.65625	293.183594	22050	0.049287	0.289287	240.0	0	0	0	6.466757
+piper-6-0-last	Hallo, ich bin Homi! Wie kann ich dir helfen?	4	0	0.070736	0.375	209.621094	22050	0.036989	0.116989	80.0	0	0	0	2.960544
+piper-6-0-last	Das Licht im Wohnzimmer ist jetzt aus.	3	1	0.049568	0.375	219.875	22050	0.049011	0.289011	240.0	0	0	0	2.263946
+piper-6-0-last	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	5	2	0.084287	0.46875	267.316406	22050	0.08401	0.293987	209.977324	0	0	0	4.632381
+piper-6-0-last	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	7	3	0.117672	0.765625	273.644531	22050	0.051095	0.121072	69.977324	0	0	0	6.013968
+piper-6-0-last	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	8	4	0.130111	0.75	289.417969	22050	0.028077	0.268077	240.0	0	0	0	6.977596
+piper-6-0-last	Die Tür ist zu.	2	5	0.030618	0.1875	289.613281	22050	0.030577	0.250577	220.0	0	0	0	1.277098
+piper-6-0-last	Die Tür ist zu?	2	6	0.028705	0.125	289.625	22050	0.02867	0.26867	240.0	0	0	0	1.300317
+piper-6-0-last	Soll ich das Licht im Flur wirklich ausschalten?	3	7	0.051837	0.359375	289.628906	22050	0.051379	0.141356	89.977324	0	0	0	2.484535
+piper-6-0-last	Nur das kleine Licht im Bad ist noch an.	3	8	0.050815	0.28125	289.640625	22050	0.050642	0.310642	260.0	0	0	0	2.623855
+piper-6-0-last	Der Ofen ist noch nicht aus.	2	9	0.03642	0.28125	289.644531	22050	0.036205	0.246182	209.977324	0	0	0	1.602177
+piper-6-0-last	Rot oder blau?	2	10	0.029132	0.1875	289.9375	22050	0.029092	0.119069	89.977324	0	0	0	1.160998
+piper-6-0-last	Rot, Grün und Blau sind verfügbar.	3	11	0.051356	0.28125	289.976562	22050	0.051032	0.151032	100.0	0	0	0	2.554195
+piper-6-0-last	Der Timer läuft noch fünfzehn Minuten.	3	12	0.050526	0.28125	290.09375	22050	0.050278	0.290278	240.0	0	0	0	2.426485
+piper-6-0-last	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	4	13	0.064349	0.453125	290.371094	22050	0.063898	0.293875	229.977324	0	0	0	3.285624
+piper-6-0-last	Wirklich?	1	14	0.025595	0.078125	290.382812	22050	0.025573	0.165573	140.0	0	0	0	0.963628
+piper-6-0-last	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	8	15	0.127014	0.78125	290.960938	22050	0.058203	0.298203	240.0	0	0	0	6.060408
+piper-6-0-last	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	7	16	0.111324	0.65625	291.183594	22050	0.063489	0.293467	229.977324	0	0	0	5.677279
+piper-6-0-last	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	7	17	0.132384	0.765625	291.46875	22050	0.058762	0.298762	240.0	0	0	0	6.339048
+piper-8-0-frei	Hallo, ich bin Homi! Wie kann ich dir helfen?	4	0	0.062241	0.390625	217.023438	22050	0.034391	0.164368	129.977324	0	0	0	3.215964
+piper-8-0-frei	Das Licht im Wohnzimmer ist jetzt aus.	3	1	0.041121	0.34375	225.757812	22050	0.04062	0.250598	209.977324	0	0	0	2.229116
+piper-8-0-frei	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	5	2	0.077895	0.625	272.679688	22050	0.077636	0.327613	249.977324	0	0	0	4.585941
+piper-8-0-frei	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	7	3	0.102837	0.875	277.417969	22050	0.041683	0.101683	60.0	0	0	0	6.118458
+piper-8-0-frei	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	8	4	0.105204	0.828125	291.65625	22050	0.024288	0.254266	229.977324	0	0	0	6.907937
+piper-8-0-frei	Die Tür ist zu.	2	5	0.028571	0.25	291.71875	22050	0.028519	0.248519	220.0	0	0	0	1.393197
+piper-8-0-frei	Die Tür ist zu?	2	6	0.025245	0.21875	291.726562	22050	0.025208	0.265208	240.0	0	0	0	1.277098
+piper-8-0-frei	Soll ich das Licht im Flur wirklich ausschalten?	3	7	0.041535	0.25	291.730469	22050	0.041181	0.121181	80.0	0	0	0	2.554195
+piper-8-0-frei	Nur das kleine Licht im Bad ist noch an.	3	8	0.040661	0.375	291.730469	22050	0.040363	0.29034	249.977324	0	0	0	2.565805
+piper-8-0-frei	Der Ofen ist noch nicht aus.	2	9	0.033538	0.234375	291.871094	22050	0.033369	0.203347	169.977324	0	0	0	1.637007
+piper-8-0-frei	Rot oder blau?	2	10	0.02654	0.25	291.976562	22050	0.026496	0.126496	100.0	0	0	0	1.253878
+piper-8-0-frei	Rot, Grün und Blau sind verfügbar.	3	11	0.043305	0.375	292.003906	22050	0.042908	0.142908	100.0	0	0	0	2.577415
+piper-8-0-frei	Der Timer läuft noch fünfzehn Minuten.	3	12	0.047943	0.375	292.171875	22050	0.047633	0.287633	240.0	0	0	0	2.333605
+piper-8-0-frei	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	4	13	0.058702	0.5	292.175781	22050	0.058532	0.298532	240.0	0	0	0	3.482993
+piper-8-0-frei	Wirklich?	2	14	0.023658	0.25	292.183594	22050	0.023617	0.253594	229.977324	0	0	0	1.079728
+piper-8-0-frei	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	8	15	0.112414	0.875	292.402344	22050	0.052447	0.302424	249.977324	0	0	0	6.025578
+piper-8-0-frei	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	7	16	0.091671	0.75	292.40625	22050	0.050955	0.270955	220.0	0	0	0	5.630839
+piper-8-0-frei	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	9	17	0.116154	1.0	292.410156	22050	0.051888	0.291888	240.0	0	0	0	6.489977
+piper-8-0-last	Hallo, ich bin Homi! Wie kann ich dir helfen?	4	0	0.068364	0.546875	212.203125	22050	0.03607	0.13607	100.0	0	0	0	3.134694
+piper-8-0-last	Das Licht im Wohnzimmer ist jetzt aus.	3	1	0.046593	0.375	221.898438	22050	0.04614	0.28614	240.0	0	0	0	2.275556
+piper-8-0-last	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	5	2	0.080196	0.625	269.9375	22050	0.079841	0.319841	240.0	0	0	0	4.678821
+piper-8-0-last	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	7	3	0.106966	0.875	273.949219	22050	0.047368	0.117345	69.977324	0	0	0	5.909478
+piper-8-0-last	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	8	4	0.116782	0.96875	290.597656	22050	0.025885	0.255862	229.977324	0	0	0	7.012426
+piper-8-0-last	Die Tür ist zu.	2	5	0.028208	0.171875	290.832031	22050	0.028139	0.228139	200.0	0	0	0	1.242268
+piper-8-0-last	Die Tür ist zu?	2	6	0.025265	0.125	290.851562	22050	0.025236	0.255214	229.977324	0	0	0	1.219048
+piper-8-0-last	Soll ich das Licht im Flur wirklich ausschalten?	3	7	0.047158	0.375	290.859375	22050	0.046943	0.126943	80.0	0	0	0	2.472925
+piper-8-0-last	Nur das kleine Licht im Bad ist noch an.	3	8	0.043111	0.359375	290.871094	22050	0.042905	0.292883	249.977324	0	0	0	2.530975
+piper-8-0-last	Der Ofen ist noch nicht aus.	2	9	0.036688	0.375	290.949219	22050	0.036429	0.266406	229.977324	0	0	0	1.741497
+piper-8-0-last	Rot oder blau?	2	10	0.026222	0.140625	291.246094	22050	0.026179	0.126179	100.0	0	0	0	1.160998
+piper-8-0-last	Rot, Grün und Blau sind verfügbar.	3	11	0.048682	0.375	291.289062	22050	0.04828	0.10828	60.0	0	0	0	2.589025
+piper-8-0-last	Der Timer läuft noch fünfzehn Minuten.	3	12	0.045422	0.375	291.316406	22050	0.045074	0.285074	240.0	0	0	0	2.449705
+piper-8-0-last	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	4	13	0.062472	0.5	291.382812	22050	0.062278	0.292255	229.977324	0	0	0	3.506213
+piper-8-0-last	Wirklich?	1	14	0.022755	0.125	291.617188	22050	0.022727	0.092705	69.977324	0	0	0	0.835918
+piper-8-0-last	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	8	15	0.119245	0.890625	292.40625	22050	0.05515	0.305128	249.977324	0	0	0	6.013968
+piper-8-0-last	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	7	16	0.101416	0.875	292.445312	22050	0.056337	0.296337	240.0	0	0	0	5.677279
+piper-8-0-last	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	8	17	0.120256	1.0	292.671875	22050	0.055438	0.305416	249.977324	0	0	0	6.408707
+qwen06-4-400-frei	Hallo, ich bin Homi! Wie kann ich dir helfen?	11	0	3.898944	15.328125	4324.714844	24000	0.858554	0.888554	30.0	2	0.361281	0.239816	3.33
+qwen06-4-400-frei	Das Licht im Wohnzimmer ist jetzt aus.	5	1	2.549322	10.078125	4324.714844	24000	0.894694	0.924694	30.0	1	0.098194	0.098194	2.29
+qwen06-4-400-frei	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	10	2	4.962892	19.609375	4324.726562	24000	0.870169	0.900169	30.0	1	0.103301	0.103301	4.92
+qwen06-4-400-frei	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	15	3	7.06437	27.671875	4324.726562	24000	1.185407	1.215407	30.0	1	0.126933	0.126933	6.54
+qwen06-4-400-frei	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	14	4	6.566986	25.984375	4324.761719	24000	0.878838	0.908838	30.0	3	0.380717	0.263896	6.3
+qwen06-4-400-frei	Die Tür ist zu.	4	5	1.690308	6.609375	4324.761719	24000	0.870337	0.900337	30.0	1	0.134987	0.134987	1.33
+qwen06-4-400-frei	Die Tür ist zu?	4	6	1.686017	6.65625	4324.761719	24000	0.886909	0.916909	30.0	1	0.122055	0.122055	1.32
+qwen06-4-400-frei	Soll ich das Licht im Flur wirklich ausschalten?	5	7	3.02022	11.890625	4324.769531	24000	1.786606	1.816606	30.0	0	0	0	2.34
+qwen06-4-400-frei	Nur das kleine Licht im Bad ist noch an.	5	8	2.613983	10.328125	4324.769531	24000	0.886001	0.916001	30.0	1	0.118506	0.118506	2.31
+qwen06-4-400-frei	Der Ofen ist noch nicht aus.	5	9	2.159589	8.359375	4324.777344	24000	0.873636	0.903636	30.0	1	0.144506	0.144506	1.81
+qwen06-4-400-frei	Rot oder blau?	3	10	1.736765	6.953125	4324.777344	24000	1.175157	1.205157	30.0	0	0	0	1.28
+qwen06-4-400-frei	Rot, Grün und Blau sind verfügbar.	5	11	2.492762	9.859375	4324.777344	24000	1.200382	1.230382	30.0	0	0	0	2.1
+qwen06-4-400-frei	Der Timer läuft noch fünfzehn Minuten.	6	12	2.397477	9.53125	4324.777344	24000	0.890699	0.920699	30.0	1	0.109259	0.109259	2.06
+qwen06-4-400-frei	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	7	13	3.50338	13.90625	4324.777344	24000	0.8801	0.9101	30.0	1	0.11981	0.11981	3.25
+qwen06-4-400-frei	Wirklich?	4	14	1.596377	6.15625	4324.777344	24000	1.179467	1.209467	30.0	0	0	0	1.21
+qwen06-4-400-frei	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	16	15	6.586179	25.921875	4324.796875	24000	0.872018	0.902018	30.0	3	0.61577	0.270289	5.8
+qwen06-4-400-frei	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	14	16	5.288883	20.953125	4324.734375	24000	0.869063	0.899063	30.0	2	0.131577	0.117876	4.99
+qwen06-4-400-frei	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	15	17	6.591113	26.125	4324.734375	24000	0.869	0.899	30.0	2	0.46784	0.292766	5.88
+qwen06-4-400-last	Hallo, ich bin Homi! Wie kann ich dir helfen?	11	0	4.682797	18.578125	4325.257812	24000	1.002229	1.032229	30.0	5	0.971112	0.304491	3.33
+qwen06-4-400-last	Das Licht im Wohnzimmer ist jetzt aus.	5	1	3.053864	11.96875	4325.265625	24000	0.966653	0.996653	30.0	3	0.418086	0.280428	2.29
+qwen06-4-400-last	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	10	2	5.268188	20.859375	4325.28125	24000	0.931069	0.961069	30.0	1	0.181419	0.181419	4.92
+qwen06-4-400-last	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	15	3	7.504552	29.484375	4325.28125	24000	1.226984	1.256984	30.0	4	0.364031	0.275259	6.54
+qwen06-4-400-last	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	14	4	8.027608	31.75	4325.433594	24000	0.995289	1.025289	30.0	9	1.314324	0.368061	6.3
+qwen06-4-400-last	Die Tür ist zu.	4	5	2.037792	8.15625	4325.4375	24000	0.996211	1.026211	30.0	1	0.292192	0.292192	1.33
+qwen06-4-400-last	Die Tür ist zu?	4	6	2.131156	8.46875	4325.4375	24000	1.004809	1.034809	30.0	1	0.369321	0.369321	1.32
+qwen06-4-400-last	Soll ich das Licht im Flur wirklich ausschalten?	5	7	3.579868	13.96875	4325.445312	24000	2.12387	2.15387	30.0	0	0	0	2.34
+qwen06-4-400-last	Nur das kleine Licht im Bad ist noch an.	5	8	3.113597	12.28125	4325.445312	24000	0.992822	1.022822	30.0	3	0.433705	0.285462	2.31
+qwen06-4-400-last	Der Ofen ist noch nicht aus.	5	9	2.697408	10.609375	4325.445312	24000	1.00379	1.03379	30.0	2	0.489045	0.36597	1.81
+qwen06-4-400-last	Rot oder blau?	3	10	2.017062	7.890625	4325.445312	24000	1.35294	1.38294	30.0	0	0	0	1.28
+qwen06-4-400-last	Rot, Grün und Blau sind verfügbar.	5	11	2.839268	11.140625	4325.445312	24000	1.326118	1.356118	30.0	0	0	0	2.1
+qwen06-4-400-last	Der Timer läuft noch fünfzehn Minuten.	6	12	2.861639	11.328125	4325.445312	24000	1.008878	1.038878	30.0	2	0.35622	0.286297	2.06
+qwen06-4-400-last	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	7	13	4.219867	16.640625	4325.445312	24000	1.000353	1.030353	30.0	4	0.576554	0.364057	3.25
+qwen06-4-400-last	Wirklich?	4	14	1.922559	7.59375	4325.386719	24000	1.355338	1.385338	30.0	0	0	0	1.21
+qwen06-4-400-last	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	16	15	7.953773	31.5	4325.40625	24000	0.995385	1.025385	30.0	9	1.753941	0.386952	5.8
+qwen06-4-400-last	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	14	16	6.486104	25.6875	4325.40625	24000	1.021101	1.051101	30.0	7	1.074834	0.385334	4.99
+qwen06-4-400-last	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	15	17	7.932497	31.109375	4325.421875	24000	0.976675	1.006675	30.0	9	1.699347	0.394199	5.88
+qwen06-6-400-frei	Hallo, ich bin Homi! Wie kann ich dir helfen?	11	0	3.354235	19.828125	4324.277344	24000	0.802925	0.832925	30.0	0	0	0	3.33
+qwen06-6-400-frei	Das Licht im Wohnzimmer ist jetzt aus.	5	1	2.110994	12.40625	4324.457031	24000	0.766588	0.796588	30.0	0	0	0	2.29
+qwen06-6-400-frei	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	10	2	4.294578	25.265625	4324.472656	24000	0.768716	0.798716	30.0	1	0.002276	0.002276	4.92
+qwen06-6-400-frei	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	15	3	5.8352	34.359375	4324.472656	24000	1.04451	1.07451	30.0	0	0	0	6.54
+qwen06-6-400-frei	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	14	4	5.702685	33.5625	4324.472656	24000	0.773628	0.803628	30.0	1	0.074959	0.074959	6.3
+qwen06-6-400-frei	Die Tür ist zu.	4	5	1.42182	8.484375	4324.472656	24000	0.802788	0.832788	30.0	0	0	0	1.33
+qwen06-6-400-frei	Die Tür ist zu?	4	6	1.418161	8.296875	4324.476562	24000	0.780024	0.810024	30.0	1	0.006055	0.006055	1.32
+qwen06-6-400-frei	Soll ich das Licht im Flur wirklich ausschalten?	5	7	2.523959	14.8125	4324.554688	24000	1.58879	1.61879	30.0	0	0	0	2.34
+qwen06-6-400-frei	Nur das kleine Licht im Bad ist noch an.	5	8	2.130104	12.625	4324.621094	24000	0.763243	0.793243	30.0	0	0	0	2.31
+qwen06-6-400-frei	Der Ofen ist noch nicht aus.	5	9	1.842356	11.015625	4324.621094	24000	0.780148	0.810148	30.0	1	0.000202	0.000202	1.81
+qwen06-6-400-frei	Rot oder blau?	3	10	1.452688	8.6875	4324.621094	24000	1.027835	1.057835	30.0	0	0	0	1.28
+qwen06-6-400-frei	Rot, Grün und Blau sind verfügbar.	5	11	2.081218	12.078125	4324.621094	24000	1.035811	1.065811	30.0	0	0	0	2.1
+qwen06-6-400-frei	Der Timer läuft noch fünfzehn Minuten.	6	12	2.080413	12.109375	4324.621094	24000	0.809978	0.839978	30.0	1	0.022356	0.022356	2.06
+qwen06-6-400-frei	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	7	13	2.912411	17.265625	4324.621094	24000	0.754557	0.784557	30.0	0	0	0	3.25
+qwen06-6-400-frei	Wirklich?	4	14	1.349348	8.0625	4324.628906	24000	1.038744	1.068744	30.0	0	0	0	1.21
+qwen06-6-400-frei	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	16	15	5.574542	32.71875	4324.648438	24000	0.764253	0.794253	30.0	0	0	0	5.8
+qwen06-6-400-frei	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	14	16	4.531276	26.6875	4324.929688	24000	0.753148	0.783148	30.0	0	0	0	4.99
+qwen06-6-400-frei	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	15	17	5.526511	32.421875	4324.941406	24000	0.777699	0.807699	30.0	0	0	0	5.88
+qwen06-6-400-last	Hallo, ich bin Homi! Wie kann ich dir helfen?	11	0	3.614132	21.1875	4324.722656	24000	0.817181	0.847181	30.0	2	0.135989	0.090109	3.33
+qwen06-6-400-last	Das Licht im Wohnzimmer ist jetzt aus.	5	1	2.393112	14.03125	4324.738281	24000	0.825301	0.855301	30.0	1	0.076302	0.076302	2.29
+qwen06-6-400-last	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	10	2	4.579087	26.890625	4324.765625	24000	0.80925	0.83925	30.0	1	0.017366	0.017366	4.92
+qwen06-6-400-last	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	15	3	6.443024	37.75	4324.78125	24000	1.072535	1.102535	30.0	0	0	0	6.54
+qwen06-6-400-last	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	14	4	6.350547	37.34375	4324.816406	24000	0.839359	0.869359	30.0	3	0.37548	0.265889	6.3
+qwen06-6-400-last	Die Tür ist zu.	4	5	1.539239	8.96875	4324.820312	24000	0.83515	0.86515	30.0	1	0.029522	0.029522	1.33
+qwen06-6-400-last	Die Tür ist zu?	4	6	1.528008	9.0	4325.003906	24000	0.84037	0.87037	30.0	1	0.042698	0.042698	1.32
+qwen06-6-400-last	Soll ich das Licht im Flur wirklich ausschalten?	5	7	2.782036	16.234375	4325.011719	24000	1.660361	1.690361	30.0	0	0	0	2.34
+qwen06-6-400-last	Nur das kleine Licht im Bad ist noch an.	5	8	2.491178	14.703125	4325.015625	24000	0.858668	0.888668	30.0	1	0.130201	0.130201	2.31
+qwen06-6-400-last	Der Ofen ist noch nicht aus.	5	9	1.893606	11.09375	4325.015625	24000	0.815139	0.845139	30.0	1	0.026041	0.026041	1.81
+qwen06-6-400-last	Rot oder blau?	3	10	1.551621	9.046875	4325.015625	24000	1.094591	1.124591	30.0	0	0	0	1.28
+qwen06-6-400-last	Rot, Grün und Blau sind verfügbar.	5	11	2.387582	14.0625	4325.015625	24000	1.144757	1.174757	30.0	0	0	0	2.1
+qwen06-6-400-last	Der Timer läuft noch fünfzehn Minuten.	6	12	2.414566	14.046875	4325.015625	24000	0.851839	0.881839	30.0	1	0.145971	0.145971	2.06
+qwen06-6-400-last	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	7	13	3.380937	19.90625	4325.058594	24000	0.860939	0.890939	30.0	1	0.108135	0.108135	3.25
+qwen06-6-400-last	Wirklich?	4	14	1.523235	9.125	4325.058594	24000	1.069733	1.099733	30.0	0	0	0	1.21
+qwen06-6-400-last	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	16	15	6.96462	39.9375	4325.078125	24000	0.897416	0.927416	30.0	4	0.884644	0.374223	5.8
+qwen06-6-400-last	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	14	16	5.351158	31.046875	4325.015625	24000	0.856858	0.886858	30.0	2	0.181459	0.147841	4.99
+qwen06-6-400-last	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	15	17	6.937089	40.6875	4325.023438	24000	0.888939	0.918939	30.0	4	0.790853	0.33298	5.88
+qwen06-8-400-frei	Hallo, ich bin Homi! Wie kann ich dir helfen?	11	0	2.89012	22.484375	4324.550781	24000	0.714438	0.744438	30.0	0	0	0	3.33
+qwen06-8-400-frei	Das Licht im Wohnzimmer ist jetzt aus.	5	1	1.876441	14.625	4324.550781	24000	0.706194	0.736194	30.0	0	0	0	2.29
+qwen06-8-400-frei	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	10	2	3.741715	28.78125	4324.597656	24000	0.724346	0.754346	30.0	0	0	0	4.92
+qwen06-8-400-frei	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	15	3	5.21095	40.640625	4324.894531	24000	0.927666	0.957666	30.0	0	0	0	6.54
+qwen06-8-400-frei	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	14	4	4.99998	39.09375	4324.894531	24000	0.714859	0.744859	30.0	0	0	0	6.3
+qwen06-8-400-frei	Die Tür ist zu.	4	5	1.215854	9.5	4324.894531	24000	0.723856	0.753856	30.0	0	0	0	1.33
+qwen06-8-400-frei	Die Tür ist zu?	4	6	1.21525	9.609375	4324.894531	24000	0.719433	0.749433	30.0	0	0	0	1.32
+qwen06-8-400-frei	Soll ich das Licht im Flur wirklich ausschalten?	5	7	2.196009	17.234375	4324.921875	24000	1.385155	1.415155	30.0	0	0	0	2.34
+qwen06-8-400-frei	Nur das kleine Licht im Bad ist noch an.	5	8	2.072689	16.21875	4324.984375	24000	0.699758	0.729758	30.0	0	0	0	2.31
+qwen06-8-400-frei	Der Ofen ist noch nicht aus.	5	9	1.573764	12.28125	4325.019531	24000	0.711922	0.741922	30.0	0	0	0	1.81
+qwen06-8-400-frei	Rot oder blau?	3	10	1.184397	9.46875	4325.019531	24000	0.939268	0.969268	30.0	0	0	0	1.28
+qwen06-8-400-frei	Rot, Grün und Blau sind verfügbar.	5	11	1.756813	13.59375	4325.019531	24000	0.936814	0.966814	30.0	0	0	0	2.1
+qwen06-8-400-frei	Der Timer läuft noch fünfzehn Minuten.	6	12	1.765286	13.625	4325.019531	24000	0.733967	0.763967	30.0	0	0	0	2.06
+qwen06-8-400-frei	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	7	13	2.618985	20.3125	4325.019531	24000	0.71186	0.74186	30.0	0	0	0	3.25
+qwen06-8-400-frei	Wirklich?	4	14	1.17864	9.46875	4325.019531	24000	0.941722	0.971722	30.0	0	0	0	1.21
+qwen06-8-400-frei	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	16	15	4.95082	38.625	4325.039062	24000	0.736296	0.766296	30.0	0	0	0	5.8
+qwen06-8-400-frei	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	14	16	3.978585	31.453125	4325.039062	24000	0.716002	0.746002	30.0	0	0	0	4.99
+qwen06-8-400-frei	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	15	17	4.963715	38.546875	4325.0625	24000	0.740935	0.770935	30.0	0	0	0	5.88
+qwen06-8-400-last	Hallo, ich bin Homi! Wie kann ich dir helfen?	11	0	3.316336	25.90625	4324.671875	24000	0.792171	0.822171	30.0	0	0	0	3.33
+qwen06-8-400-last	Das Licht im Wohnzimmer ist jetzt aus.	5	1	2.135596	16.671875	4324.671875	24000	0.782191	0.812191	30.0	0	0	0	2.29
+qwen06-8-400-last	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	10	2	4.271603	33.390625	4324.679688	24000	0.775634	0.805634	30.0	0	0	0	4.92
+qwen06-8-400-last	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	15	3	5.835106	45.421875	4324.679688	24000	1.015766	1.045766	30.0	0	0	0	6.54
+qwen06-8-400-last	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	14	4	5.849131	45.484375	4324.679688	24000	0.815531	0.845531	30.0	1	0.163694	0.163694	6.3
+qwen06-8-400-last	Die Tür ist zu.	4	5	1.486005	11.75	4324.714844	24000	0.810234	0.840234	30.0	1	0.024943	0.024943	1.33
+qwen06-8-400-last	Die Tür ist zu?	4	6	1.466967	11.0625	4325.003906	24000	0.814286	0.844286	30.0	1	0.015137	0.015137	1.32
+qwen06-8-400-last	Soll ich das Licht im Flur wirklich ausschalten?	5	7	2.508583	19.96875	4325.011719	24000	1.55976	1.58976	30.0	0	0	0	2.34
+qwen06-8-400-last	Nur das kleine Licht im Bad ist noch an.	5	8	2.210282	17.296875	4325.015625	24000	0.765651	0.795651	30.0	1	0.007358	0.007358	2.31
+qwen06-8-400-last	Der Ofen ist noch nicht aus.	5	9	1.889514	14.546875	4325.015625	24000	0.787094	0.817094	30.0	1	0.027174	0.027174	1.81
+qwen06-8-400-last	Rot oder blau?	3	10	1.449026	11.359375	4325.015625	24000	1.060798	1.090798	30.0	0	0	0	1.28
+qwen06-8-400-last	Rot, Grün und Blau sind verfügbar.	5	11	2.176733	16.953125	4325.015625	24000	1.090324	1.120324	30.0	0	0	0	2.1
+qwen06-8-400-last	Der Timer läuft noch fünfzehn Minuten.	6	12	2.024788	15.890625	4325.015625	24000	0.770676	0.800676	30.0	1	0.005062	0.005062	2.06
+qwen06-8-400-last	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	7	13	2.982069	23.03125	4325.292969	24000	0.777261	0.807261	30.0	0	0	0	3.25
+qwen06-8-400-last	Wirklich?	4	14	1.400571	10.765625	4325.292969	24000	1.02851	1.05851	30.0	0	0	0	1.21
+qwen06-8-400-last	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	16	15	5.73573	44.796875	4325.3125	24000	0.796178	0.826178	30.0	0	0	0	5.8
+qwen06-8-400-last	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	14	16	4.600646	35.71875	4325.3125	24000	0.77618	0.80618	30.0	1	0.007174	0.007174	4.99
+qwen06-8-400-last	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	15	17	5.86645	45.09375	4325.3125	24000	0.772303	0.802303	30.0	0	0	0	5.88
+qwen06-8-800-last	Hallo, ich bin Homi! Wie kann ich dir helfen?	11	0	3.354828	25.96875	4325.148438	24000	1.177882	1.207882	30.0	0	0	0	3.33
+qwen06-8-800-last	Das Licht im Wohnzimmer ist jetzt aus.	5	1	2.168089	16.765625	4325.148438	24000	1.168711	1.198711	30.0	0	0	0	2.29
+qwen06-8-800-last	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	10	2	4.543433	35.421875	4325.15625	24000	1.19399	1.22399	30.0	0	0	0	4.92
+qwen06-8-800-last	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	15	3	5.991687	46.59375	4325.15625	24000	1.426952	1.456952	30.0	0	0	0	6.54
+qwen06-8-800-last	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	14	4	5.889812	45.296875	4325.15625	24000	1.178254	1.208254	30.0	0	0	0	6.3
+qwen06-8-800-last	Die Tür ist zu.	4	5	1.538489	11.875	4325.191406	24000	1.217051	1.247051	30.0	0	0	0	1.33
+qwen06-8-800-last	Die Tür ist zu?	4	6	1.543946	12.15625	4325.191406	24000	1.216459	1.246459	30.0	0	0	0	1.32
+qwen06-8-800-last	Soll ich das Licht im Flur wirklich ausschalten?	5	7	2.640935	20.46875	4325.21875	24000	2.049525	2.079525	30.0	0	0	0	2.34
+qwen06-8-800-last	Nur das kleine Licht im Bad ist noch an.	5	8	2.195702	17.140625	4325.246094	24000	1.161726	1.191726	30.0	0	0	0	2.31
+qwen06-8-800-last	Der Ofen ist noch nicht aus.	5	9	1.801513	14.265625	4325.246094	24000	1.195408	1.225408	30.0	0	0	0	1.81
+qwen06-8-800-last	Rot oder blau?	3	10	1.459578	10.96875	4325.246094	24000	1.459511	1.489511	30.0	0	0	0	1.28
+qwen06-8-800-last	Rot, Grün und Blau sind verfügbar.	5	11	2.122865	16.609375	4325.246094	24000	1.441453	1.471453	30.0	0	0	0	2.1
+qwen06-8-800-last	Der Timer läuft noch fünfzehn Minuten.	6	12	2.064997	16.171875	4325.246094	24000	1.214399	1.244399	30.0	0	0	0	2.06
+qwen06-8-800-last	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	7	13	3.025892	23.625	4325.246094	24000	1.172015	1.202015	30.0	0	0	0	3.25
+qwen06-8-800-last	Wirklich?	4	14	1.474771	10.90625	4325.246094	24000	1.474688	1.504688	30.0	0	0	0	1.21
+qwen06-8-800-last	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	16	15	5.709086	44.0625	4325.265625	24000	1.182621	1.212621	30.0	0	0	0	5.8
+qwen06-8-800-last	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	14	16	4.52928	35.328125	4325.382812	24000	1.163031	1.193031	30.0	0	0	0	4.99
+qwen06-8-800-last	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	15	17	5.563817	43.390625	4325.382812	24000	1.161754	1.191754	30.0	0	0	0	5.88
+qwen06-8-auto-frei	Hallo, ich bin Homi! Wie kann ich dir helfen?	11	0	2.858304	21.96875	4324.445312	24000	0.884746	0.914746	30.0	0	0	0	3.33
+qwen06-8-auto-frei	Das Licht im Wohnzimmer ist jetzt aus.	5	1	1.816022	14.25	4324.492188	24000	0.874022	0.904022	30.0	0	0	0	2.29
+qwen06-8-auto-frei	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	10	2	3.651482	28.40625	4324.679688	24000	0.860813	0.890813	30.0	0	0	0	4.92
+qwen06-8-auto-frei	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	15	3	4.983426	38.6875	4324.710938	24000	0.849421	0.879421	30.0	0	0	0	6.54
+qwen06-8-auto-frei	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	14	4	4.84818	37.84375	4324.832031	24000	0.861735	0.891735	30.0	0	0	0	6.3
+qwen06-8-auto-frei	Die Tür ist zu.	4	5	1.180253	8.859375	4324.832031	24000	0.874036	0.904036	30.0	0	0	0	1.33
+qwen06-8-auto-frei	Die Tür ist zu?	4	6	1.198409	9.359375	4324.832031	24000	0.869299	0.899299	30.0	0	0	0	1.32
+qwen06-8-auto-frei	Soll ich das Licht im Flur wirklich ausschalten?	5	7	2.128568	16.796875	4324.839844	24000	0.974061	1.004061	30.0	0	0	0	2.34
+qwen06-8-auto-frei	Nur das kleine Licht im Bad ist noch an.	5	8	1.814964	14.390625	4324.839844	24000	0.870978	0.900978	30.0	0	0	0	2.31
+qwen06-8-auto-frei	Der Ofen ist noch nicht aus.	5	9	1.534058	11.90625	4324.921875	24000	0.874535	0.904535	30.0	0	0	0	1.81
+qwen06-8-auto-frei	Rot oder blau?	3	10	1.228349	9.609375	4324.921875	24000	0.877383	0.907383	30.0	0	0	0	1.28
+qwen06-8-auto-frei	Rot, Grün und Blau sind verfügbar.	5	11	1.761034	13.640625	4325.203125	24000	0.840529	0.870529	30.0	0	0	0	2.1
+qwen06-8-auto-frei	Der Timer läuft noch fünfzehn Minuten.	6	12	1.679211	13.265625	4325.203125	24000	0.864586	0.894586	30.0	0	0	0	2.06
+qwen06-8-auto-frei	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	7	13	2.512819	19.71875	4325.203125	24000	0.866074	0.896074	30.0	0	0	0	3.25
+qwen06-8-auto-frei	Wirklich?	4	14	1.153626	9.015625	4325.203125	24000	0.845119	0.875119	30.0	0	0	0	1.21
+qwen06-8-auto-frei	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	16	15	4.77951	37.625	4325.222656	24000	0.817489	0.847489	30.0	0	0	0	5.8
+qwen06-8-auto-frei	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	14	16	3.839429	30.0625	4325.222656	24000	0.876965	0.906965	30.0	0	0	0	4.99
+qwen06-8-auto-frei	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	15	17	4.805601	37.59375	4325.222656	24000	0.781951	0.811951	30.0	0	0	0	5.88
+qwen06-8-auto-last	Hallo, ich bin Homi! Wie kann ich dir helfen?	11	0	3.780376	29.4375	4324.484375	24000	0.981034	1.011034	30.0	1	0.1323	0.1323	3.33
+qwen06-8-auto-last	Das Licht im Wohnzimmer ist jetzt aus.	5	1	2.551928	19.546875	4324.484375	24000	0.997136	1.027136	30.0	0	0	0	2.29
+qwen06-8-auto-last	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	10	2	4.549515	35.578125	4324.496094	24000	0.980874	1.010874	30.0	0	0	0	4.92
+qwen06-8-auto-last	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	15	3	5.954603	46.109375	4324.832031	24000	0.948696	0.978696	30.0	0	0	0	6.54
+qwen06-8-auto-last	Guten Morgen! Im Wohnzimmer sind es einundzwanzig Komma fünf Grad, und es ist jetzt zwanzig Uhr zweiunddreißig.	14	4	5.906933	45.71875	4324.875	24000	0.919237	0.949237	30.0	0	0	0	6.3
+qwen06-8-auto-last	Die Tür ist zu.	4	5	1.392799	11.03125	4325.121094	24000	0.931684	0.961684	30.0	0	0	0	1.33
+qwen06-8-auto-last	Die Tür ist zu?	4	6	1.39467	10.921875	4325.121094	24000	0.923126	0.953126	30.0	0	0	0	1.32
+qwen06-8-auto-last	Soll ich das Licht im Flur wirklich ausschalten?	5	7	2.646915	20.125	4325.128906	24000	1.180353	1.210353	30.0	0	0	0	2.34
+qwen06-8-auto-last	Nur das kleine Licht im Bad ist noch an.	5	8	2.184851	17.09375	4325.128906	24000	0.944942	0.974942	30.0	0	0	0	2.31
+qwen06-8-auto-last	Der Ofen ist noch nicht aus.	5	9	1.80621	14.140625	4325.128906	24000	0.943304	0.973304	30.0	0	0	0	1.81
+qwen06-8-auto-last	Rot oder blau?	3	10	1.530609	12.109375	4325.128906	24000	0.984951	1.014951	30.0	0	0	0	1.28
+qwen06-8-auto-last	Rot, Grün und Blau sind verfügbar.	5	11	2.038498	15.875	4325.128906	24000	0.940225	0.970225	30.0	0	0	0	2.1
+qwen06-8-auto-last	Der Timer läuft noch fünfzehn Minuten.	6	12	2.016978	15.84375	4325.128906	24000	0.918568	0.948568	30.0	0	0	0	2.06
+qwen06-8-auto-last	Der Bluetooth-Lautsprecher im Schlafzimmer ist verbunden.	7	13	2.959469	23.390625	4325.128906	24000	0.938375	0.968375	30.0	0	0	0	3.25
+qwen06-8-auto-last	Wirklich?	4	14	1.374416	10.75	4325.128906	24000	0.932511	0.962511	30.0	0	0	0	1.21
+qwen06-8-auto-last	Im Wohnzimmer sind es 21,5 Grad. Die Heizung ist aus. Soll ich sie wieder einschalten?	16	15	5.805217	45.359375	4325.160156	24000	0.84789	0.87789	30.0	0	0	0	5.8
+qwen06-8-auto-last	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	14	16	4.621828	35.671875	4325.160156	24000	0.93335	0.96335	30.0	0	0	0	4.99
+qwen06-8-auto-last	Ich habe das große Licht im Wohnzimmer ausgeschaltet. Die kleine Lampe am Fenster bleibt an. Gute Nacht!	15	17	5.681078	44.625	4325.101562	24000	0.822134	0.852134	30.0	0	0	0	5.88
