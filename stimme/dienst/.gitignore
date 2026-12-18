@@ -3,3 +3,7 @@
 *.dylib
 *.so
 *.gguf
+
+# Letzte von Home Assistant bestätigte Stimmkennung
+/.stimmkennung
+/.stimmkennung.*.tmp

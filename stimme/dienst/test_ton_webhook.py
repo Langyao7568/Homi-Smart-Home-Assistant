@@ -3,52 +3,45 @@
 import asyncio
 import json
 import threading
-import time
 import unittest
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from unittest.mock import patch
 
 from ton_webhook import TonStartWebhook
 
 
-class _Recorder(BaseHTTPRequestHandler):
-    bodies: list = []
-
-    def do_POST(self):
-        length = int(self.headers.get("Content-Length", 0))
-        type(self).bodies.append(json.loads(self.rfile.read(length)))
-        self.send_response(200)
-        self.end_headers()
-
-    def log_message(self, *args):
-        pass
-
-
 class WebhookTest(unittest.TestCase):
     def setUp(self):
-        _Recorder.bodies = []
-        self.server = HTTPServer(("127.0.0.1", 0), _Recorder)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.url = f"http://127.0.0.1:{self.server.server_port}/api/webhook/test"
-
-    def tearDown(self):
-        self.server.shutdown()
-        self.server.server_close()
+        self.url = "http://localhost"
+        self.send = self.enterContext(patch("ton_webhook.urllib.request.urlopen"))
+        response = self.send.return_value.__enter__.return_value
+        response.geturl.return_value = self.url
+        response.status = 200
 
     def test_post_mit_ereignis(self):
         TonStartWebhook(self.url).fire().join(2)
-        self.assertEqual(_Recorder.bodies, [{"ereignis": "ton_start"}])
+        request = self.send.call_args.args[0]
+        self.assertEqual(request.get_method(), "POST")
+        self.assertEqual(request.get_header("Content-type"), "application/json")
+        self.assertEqual(json.loads(request.data), {"ereignis": "ton_start"})
 
     def test_synthese_start_body(self):
         TonStartWebhook(self.url, ereignis="synthese_start").fire().join(2)
-        self.assertEqual(_Recorder.bodies, [{"ereignis": "synthese_start"}])
+        self.assertEqual(json.loads(self.send.call_args.args[0].data), {"ereignis": "synthese_start"})
 
     def test_nicht_erreichbar_blockiert_nicht(self):
-        hook = TonStartWebhook("http://127.0.0.1:9/nirgends", timeout=0.5)
-        start = time.perf_counter()
-        with self.assertLogs("homi-stimme", level="WARNING"):
-            thread = hook.fire()
-            self.assertLess(time.perf_counter() - start, 0.05)
+        release = threading.Event()
+
+        def timeout(*args, **kwargs):
+            release.wait(2)
+            raise TimeoutError(self.url)
+
+        self.send.side_effect = timeout
+        with self.assertLogs("homi-stimme", level="WARNING") as log:
+            thread = TonStartWebhook(self.url).fire()
+            self.assertTrue(thread.is_alive())
+            release.set()
             thread.join(2)
+        self.assertNotIn(self.url, str(log.output))
 
 
 class AudioResponseTest(unittest.TestCase):

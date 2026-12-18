@@ -1,0 +1,15 @@
+# Entwurf für den YAML-Editor einer einzelnen HA-Automation.
+# Vorher gab es diese Automation nicht. Die ID nur in HA ersetzen.
+# Rückweg: Webhook im Dienst deaktivieren, Dienst neu starten und
+# diese Automation entfernen. Gelöschte Aufnahmen entstehen bei Bedarf neu.
+alias: Homi – TTS-Cache bei Stimmwechsel leeren
+description: Leert den gemeinsamen TTS-Cache auch bei der ersten Meldung des Stimmdienstes.
+triggers:
+  - trigger: webhook
+    webhook_id: "PLATZHALTER_WEBHOOK_ID"
+    local_only: true
+    allowed_methods:
+      - POST
+actions:
+  - action: tts.clear_cache
+mode: single

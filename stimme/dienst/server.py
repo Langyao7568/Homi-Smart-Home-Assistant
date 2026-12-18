@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
+import json
 import logging
 import os
 import re
@@ -22,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "vendor"))
 
 from qwen06 import RATE as QWEN_RATE, Qwen06Engine, TrimStart, start_delay
-from ton_webhook import TonStartWebhook
+from ton_webhook import TonStartWebhook, notify_voice_change
 from tonhoehe import lower_pitch
 from zahlen_de import speak_numbers
 from wyoming.audio import AudioChunk, AudioStart, AudioStop
@@ -80,6 +82,9 @@ _MONTH_AHEAD = re.compile(
 
 ENGINES = ("g3", "piper", "qwen06")
 DEFAULT_ENGINE = "g3"
+DEFAULT_VOICE_STATE = HERE / ".stimmkennung"
+_FULL_HASH_LIMIT = 50 * 1024**2
+_HASH_SAMPLE_SIZE = 16 * 1024**2
 DEFAULT_QWEN_REF = HERE.parent / "leicht" / "korpus" / "wav" / "1376.wav"
 DEFAULT_QWEN_TEXT = "Halten Sie sich bitte mit Ihrer Systemkritik zurück, zumindest ihr gegenüber."
 DEFAULT_PIPER_MODEL = HERE.parent / "piper" / "de_DE-homi-medium.onnx"
@@ -91,8 +96,8 @@ _PIPER_ATTRIBUTION = Attribution(
 )
 
 
-def make_info(attribution: Attribution) -> Info:
-    """Wyoming-Info; Programm- und Stimmname bleiben je Engine gleich, damit HA nichts merkt."""
+def make_info(attribution: Attribution, model_id: str | None = None) -> Info:
+    """Programm- und Stimmname bleiben gleich, die Version kennzeichnet das Modell."""
     return Info(
         tts=[
             TtsProgram(
@@ -108,7 +113,7 @@ def make_info(attribution: Attribution) -> Info:
                         attribution=attribution,
                         description="DE 1",
                         installed=True,
-                        version=None,
+                        version=model_id,
                         languages=["de"],
                     )
                 ],
@@ -555,20 +560,70 @@ def pitch_for(args: argparse.Namespace) -> float:
     return DEFAULT_PITCH_SEMITONES if args.engine == "g3" else 0.0
 
 
+def qwen_reference(args: argparse.Namespace) -> tuple[Path, str]:
+    if (args.qwen_ref_audio is None) != (args.qwen_ref_text is None):
+        raise ValueError("--qwen-ref-audio und --qwen-ref-text gemeinsam angeben")
+    if args.qwen_ref_audio is None:
+        return DEFAULT_QWEN_REF, DEFAULT_QWEN_TEXT
+    return args.qwen_ref_audio, args.qwen_ref_text
+
+
+def _file_hash(path: Path) -> str:
+    with path.open("rb") as source:
+        size = os.fstat(source.fileno()).st_size
+        if size <= _FULL_HASH_LIMIT:
+            return hashlib.file_digest(source, "sha256").hexdigest()
+
+        # Bei großen Gewichten nur die Ränder lesen, auch bei mehrteiligen Modellen.
+        digest = hashlib.sha256(f"{path.name}\0{size}\0".encode())
+        digest.update(source.read(_HASH_SAMPLE_SIZE))
+        source.seek(-_HASH_SAMPLE_SIZE, os.SEEK_END)
+        digest.update(source.read(_HASH_SAMPLE_SIZE))
+        return digest.hexdigest()
+
+
+def model_id_for(args: argparse.Namespace) -> str:
+    """Einmal beim Start aus den wirksamen Stimmdaten, unabhängig von Basisordner und mtime."""
+    settings: dict[str, object] = {"pitch": pitch_for(args), "split": args.ersten_satz_teilen}
+    if args.engine == "piper":
+        settings.update(
+            model=_file_hash(args.piper_modell),
+            config=_file_hash(Path(f"{args.piper_modell}.json")),
+        )
+    elif args.engine == "qwen06":
+        audio, text = qwen_reference(args)
+        settings.update(
+            talker=_file_hash(args.qwen_talker), codec=_file_hash(args.qwen_codec),
+            reference=_file_hash(audio), text=text, seed=args.seed,
+        )
+    else:
+        # Auch die Gewichte im Unterordner speech_tokenizer gehören zum Modell.
+        model_suffixes = {".safetensors", ".bin", ".pt", ".pth", ".json", ".txt", ".model"}
+        files = {
+            path.relative_to(args.model).as_posix(): _file_hash(path)
+            for path in args.model.rglob("*")
+            if path.suffix.lower() in model_suffixes
+            and path.is_file() and ".cache" not in path.relative_to(args.model).parts
+        }
+        settings.update(
+            files=files, reference=_file_hash(args.ref_audio), text=args.ref_text,
+            seed=args.seed, dtype=args.dtype,
+        )
+    digest = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
+    return f"{args.engine}-{digest[:20]}"
+
+
 def _load_and_warm_up(args: argparse.Namespace) -> tuple[VoiceEngine | PiperEngine | Qwen06Engine, int]:
     pitch = pitch_for(args)
     engine: VoiceEngine | PiperEngine
     if args.engine == "qwen06":
         if pitch:
             raise ValueError("Qwen06 streamt ohne PSOLA. Für die Tonlage die Referenz wählen.")
-        if (args.qwen_ref_audio is None) != (args.qwen_ref_text is None):
-            raise ValueError("--qwen-ref-audio und --qwen-ref-text gemeinsam angeben")
         buffer = "auto" if args.qwen_puffer_ms is None else f"{args.qwen_puffer_ms} ms"
         _LOGGER.info("Lade Qwen06 (CPU, %d Threads, Startpuffer %s)", args.qwen_threads, buffer)
         qwen = Qwen06Engine(
             args.qwen_lib, args.qwen_talker, args.qwen_codec,
-            args.qwen_ref_audio or DEFAULT_QWEN_REF,
-            DEFAULT_QWEN_TEXT if args.qwen_ref_text is None else args.qwen_ref_text,
+            *qwen_reference(args),
             threads=args.qwen_threads, buffer_ms=args.qwen_puffer_ms, seed=args.seed,
         )
         start = time.perf_counter()
@@ -614,29 +669,40 @@ async def _serve(args: argparse.Namespace, executor: ThreadPoolExecutor) -> None
     server = AsyncServer.from_uri(args.uri)
     loop = asyncio.get_running_loop()
     engine, rate = await loop.run_in_executor(executor, _load_and_warm_up, args)
-    handler = partial(
-        HomiHandler, engine=engine, rate=rate, executor=executor, gpu_lock=asyncio.Lock(),
-        webhook=TonStartWebhook(args.ha_webhook) if args.ha_webhook else None,
-        split_first=args.ersten_satz_teilen,
-        synthesis_webhook=(
-            TonStartWebhook(args.ha_synthese_webhook, ereignis="synthese_start")
-            if args.ha_synthese_webhook else None
-        ),
-        info=make_info(_PIPER_ATTRIBUTION if args.engine == "piper" else _ATTRIBUTION),
-    )
+    notification = None
     try:
+        model_id = await loop.run_in_executor(executor, model_id_for, args)
+        attribution = _PIPER_ATTRIBUTION if args.engine == "piper" else _ATTRIBUTION
+        handler = partial(
+            HomiHandler, engine=engine, rate=rate, executor=executor, gpu_lock=asyncio.Lock(),
+            webhook=TonStartWebhook(args.ha_webhook) if args.ha_webhook else None,
+            split_first=args.ersten_satz_teilen,
+            synthesis_webhook=(
+                TonStartWebhook(args.ha_synthese_webhook, ereignis="synthese_start")
+                if args.ha_synthese_webhook else None
+            ),
+            info=make_info(attribution, model_id),
+        )
         await server.start(handler)
+        _LOGGER.info("Stimmkennung: %s", model_id)
+        notification = asyncio.create_task(notify_voice_change(
+            model_id, args.stimmkennung_datei, args.ha_stimmwechsel_webhook
+        ))
         _LOGGER.info(
             "bereit auf %s (Engine %s, %d Hz%s)", args.uri, args.engine, rate,
             f", {args.dtype}" if args.engine == "g3" else "",
         )
         if args.ha_webhook:
-            _LOGGER.info("Ton-Start-Webhook: %s", args.ha_webhook)
+            _LOGGER.info("Ton-Start-Webhook aktiv")
         if args.ha_synthese_webhook:
-            _LOGGER.info("Synthese-Start-Webhook: %s", args.ha_synthese_webhook)
+            _LOGGER.info("Synthese-Start-Webhook aktiv")
         _LOGGER.info("Ersten Satz teilen: %s", "an" if args.ersten_satz_teilen else "aus")
         await asyncio.Future()
     finally:
+        if notification is not None:
+            notification.cancel()
+            with suppress(asyncio.CancelledError):
+                await notification
         await server.stop()
         if isinstance(engine, Qwen06Engine):
             await loop.run_in_executor(executor, engine.close)
@@ -687,6 +753,15 @@ def main() -> int:
     )
     parser.add_argument(
         "--ha-webhook", help="URL, die beim ersten Ton jeder Antwort per POST benachrichtigt wird"
+    )
+    parser.add_argument(
+        "--ha-stimmwechsel-webhook", default=os.getenv("HOMI_HA_STIMMWECHSEL_WEBHOOK"),
+        help="HA-Webhook zum Leeren des TTS-Caches bei geänderter Stimmkennung",
+    )
+    parser.add_argument(
+        "--stimmkennung-datei", type=Path,
+        default=os.getenv("HOMI_STIMMKENNUNG_DATEI") or DEFAULT_VOICE_STATE,
+        help="Datei für die zuletzt von HA bestätigte Stimmkennung",
     )
     args = parser.parse_args()
     if args.seed is None:

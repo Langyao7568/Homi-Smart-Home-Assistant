@@ -13,7 +13,10 @@ param(
     # Langen ersten Satz am ersten Komma teilen: erster Ton 1-2 s früher. $false = aus.
     [bool]$ErstenSatzTeilen = $true,
     [int]$QwenThreads = 8,
-    [int]$QwenPufferMs
+    [int]$QwenPufferMs,
+    # Optional. Ohne Parameter liest der Dienst HOMI_HA_STIMMWECHSEL_WEBHOOK.
+    [string]$HaStimmwechselWebhook,
+    [string]$StimmkennungDatei
 )
 
 $ErrorActionPreference = 'Stop'
@@ -84,6 +87,12 @@ if ($HaWebhook) {
 }
 if ($HaSyntheseWebhook) {
     $serverArguments += @('--ha-synthese-webhook', $HaSyntheseWebhook)
+}
+if ($PSBoundParameters.ContainsKey('HaStimmwechselWebhook')) {
+    $serverArguments += "--ha-stimmwechsel-webhook=$HaStimmwechselWebhook"
+}
+if ($StimmkennungDatei) {
+    $serverArguments += @('--stimmkennung-datei', $StimmkennungDatei)
 }
 if ($ErstenSatzTeilen) {
     $serverArguments += '--ersten-satz-teilen'

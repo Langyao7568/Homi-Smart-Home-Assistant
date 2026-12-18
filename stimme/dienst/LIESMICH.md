@@ -8,14 +8,14 @@ Server und Benchmark deaktivieren MIOpen unter ROCm standardmäßig über `torch
 
 Mit `--engine qwen06` spricht derselbe Wyoming-Dienst als `homi-de1` mit Qwen3-TTS 12 Hz 0,6B Base. Ohne Engine-Argument bleibt G3 aktiv. Piper und G3 erzeugen weiterhin ganze Sätze. Qwen06 streamt auch bei einer einzelnen `Synthesize`-Anfrage innerhalb des Satzes.
 
-Lokaler Start aus `dienst` mit dem Dienst-Python und den bereits vorhandenen Dateien aus [Runde 3](../vergleich-2026-12/runde3/LIESMICH.md). Der direkte Start setzt keine Webhooks.
+Lokaler Start aus `dienst` mit dem Dienst-Python und den bereits vorhandenen Dateien aus [Runde 3](../vergleich-2026-12/runde3/LIESMICH.md). Das Beispiel deaktiviert auch einen über die Umgebung gesetzten Stimmwechsel-Webhook.
 
 ```powershell
 $r3 = '..\vergleich-2026-12\runde3'
 $env:HOMI_QWEN_LIB = Join-Path $r3 'build\qwen.dll'
 $env:HOMI_QWEN_TALKER = Join-Path $r3 'modelle\gguf\qwen-talker-0.6b-base-Q8_0.gguf'
 $env:HOMI_QWEN_CODEC = Join-Path $r3 'modelle\gguf\qwen-tokenizer-12hz-F32.gguf'
-python -B server.py --uri tcp://localhost:10210 --engine qwen06 --qwen-threads 8
+python -B server.py --uri tcp://localhost:10210 --engine qwen06 --qwen-threads 8 --ha-stimmwechsel-webhook=
 ```
 
 | Argument | Vorgabe oder Umgebungsvariable |
@@ -37,23 +37,103 @@ Argumente gehen den Umgebungsvariablen vor. Bei abweichender Referenz immer Aufn
 
 **Tonlage.** Für Qwen06 bestimmen Referenz und Seed die Tonlage. `--pitch` ist ein Alias für `--tonhoehe`. Qwen06 akzeptiert hier nur 0, da PSOLA auf einzelnen Blöcken größere Signalsprünge an den Übergängen erzeugte. Die Angaben zur satzweisen Absenkung weiter unten gelten für G3. [Messwerte, Lastgrenzen und Hörproben](../vergleich-2026-12/stufe2/LIESMICH.md).
 
-### Diensttests auf PC 1
+## HA-Cache nach Engine-Wechsel
 
-Im Ordner `dienst` mit dem gemeinsamen Python-Suchpfad für Dienst und Piper, lokalem Piper-Modell und praat-parselmouth. Die Qwen06-Unit-Tests verwenden Attrappen. Alle Tests liefen ohne Überspringen.
+Home Assistant kann einen früher gesprochenen Satz aus dem Speicher oder
+aus `/config/tts` abspielen, bevor eine Anfrage den Stimmdienst erreicht.
+Daher meldet der Dienst einen Stimmwechsel einmalig an eine HA-Automation.
+Die Wyoming-Integration bleibt unverändert. In beiden Pipelines bleibt
+`homi-de1` (**DE 1**) die einzige Stimme.
+
+### Warum die Version allein nicht genügt
+
+In HA 2026.12.1 besteht der [Schlüssel für vollständige Sätze](https://github.com/home-assistant/core/blob/2026.12.1/homeassistant/components/tts/__init__.py#L1394-L1424)
+aus dem SHA-1 des Texts, der Sprache, dem [Optionshash](https://github.com/home-assistant/core/blob/2026.12.1/homeassistant/components/tts/__init__.py#L961-L968)
+(BLAKE2s mit fünf Byte, ohne Optionen `-`) und der TTS-Entität.
+Ein [laufender Texteingabestream](https://github.com/home-assistant/core/blob/2026.12.1/homeassistant/components/tts/__init__.py#L1351-L1368)
+erhält eine eigene ULID.
+
+Wyoming unterstützt `voice`, `speaker` und `audio_output`, hat aber
+[`default_options = {}`](https://github.com/home-assistant/core/blob/2026.12.1/homeassistant/components/wyoming/tts.py#L52-L60).
+Die [Optionsverarbeitung](https://github.com/home-assistant/core/blob/2026.12.1/homeassistant/components/tts/__init__.py#L1202-L1226)
+ergänzt deshalb keine Modellkennung. Ohne ausgewählte Stimme
+[lässt Assist die Option weg](https://github.com/home-assistant/core/blob/2026.12.1/homeassistant/components/assist_pipeline/default_pipeline.py#L1098-L1131).
+HA fragt [alle 30 Sekunden](https://github.com/home-assistant/core/blob/2026.12.1/homeassistant/components/wyoming/coordinator.py#L20-L53)
+per `Describe` nach und [aktualisiert die TTS-Entität](https://github.com/home-assistant/core/blob/2026.12.1/homeassistant/components/wyoming/tts.py#L82-L101).
+Die [Stimmenliste](https://github.com/home-assistant/core/blob/2026.12.1/homeassistant/components/wyoming/tts.py#L103-L138)
+übernimmt Name und Beschreibung. Die Kennung in `voice.version` dient der
+Diagnose und ändert den Cache-Schlüssel nicht.
+
+### Wann der Dienst HA benachrichtigt
+
+Die Kennung besteht aus Engine und 20 Hexstellen eines SHA-256. Sie erfasst
+Tonhöhe, Satzteilung und je nach Engine folgende Daten.
+
+- **Piper** berücksichtigt ONNX und die zugehörige JSON-Datei.
+- **Qwen06** berücksichtigt Talker, Codec, Referenzaufnahme, Referenztext und Seed.
+- **G3** berücksichtigt Gewichte, Konfiguration, Tokenizer, Datentyp,
+  Referenzaufnahme, Referenztext und Seed.
+
+Dateien bis 50 MiB werden vollständig gehasht. Bei größeren Dateien
+zählen Dateiname, Größe und die ersten und letzten 16 MiB. Änderungen
+nur im Mittelteil bei gleichem Namen und gleicher Größe bleiben unentdeckt.
+
+Beim Start vergleicht der Dienst die Kennung mit der letzten bestätigten
+Kennung in `dienst/.stimmkennung` (von Git ignoriert). Den Pfad ändern
+`--stimmkennung-datei`, `HOMI_STIMMKENNUNG_DATEI` oder `-StimmkennungDatei`
+in `start.ps1`. Für alle Engines derselben Installation dieselbe Datei verwenden.
+
+Beim ersten Start und bei Änderungen sendet der Dienst im Hintergrund einen
+JSON-POST mit `ereignis` = `stimmwechsel`, `alt` (anfangs `null`) und `neu`.
+Erst nach einer direkten HTTP-2xx-Antwort ersetzt er die Zustandsdatei.
+Bei Fehlern warnt er und versucht es bis zu fünf weitere Male im Abstand
+von 30 Sekunden. Bleibt die Bestätigung aus, meldet er die Änderung beim
+nächsten Start erneut. Ohne Webhook warnt er einmal und speichert nichts.
+Start und Sprachausgabe warten nicht auf HA.
+
+### Einmalige Einrichtung und Ausrollen nach Freigabe
+
+1. In HA eine neue leere Automation anlegen und den [YAML-Entwurf](ha-entwurf/stimmwechsel.yaml)
+   in den YAML-Editor übernehmen. Den Platzhalter nur in HA durch eine eigene
+   zufällige Webhook-ID ersetzen und die Automation aktivieren. Der Auslöser
+   akzeptiert nur lokale POST-Anfragen. **`tts.clear_cache` leert den
+   gemeinsamen Cache aller TTS-Stimmen.**
+2. Die vollständige Webhook-URL in der Umgebung des Dienstkontos als
+   `HOMI_HA_STIMMWECHSEL_WEBHOOK` setzen. Der Dienst liest sie auch beim
+   Start über `start.ps1`. Die Argumente `--ha-stimmwechsel-webhook` bzw.
+   `-HaStimmwechselWebhook` haben Vorrang. Die URL aus Skripten und dem
+   Repo heraushalten. Für lokale Tests den Webhook deaktivieren.
+3. Laufende Ansagen abschließen und den Dienst neu starten. Bei jedem
+   Wechsel das Log auf `Stimmwechsel-Webhook bestätigt` prüfen. Bis zur
+   Leerung kann HA noch alte Aufnahmen abspielen. Bei unveränderter
+   bestätigter Kennung entfällt der Aufruf.
+4. Eine 2xx-Antwort bestätigt nur den Empfang. HA antwortet auch bei einer
+   unbekannten Webhook-ID mit 200. Die Automation muss deshalb stehen, bevor
+   der Dienst mit Webhook startet, sonst speichert er die Kennung, ohne dass
+   der Cache geleert wurde. Dann die Zustandsdatei löschen und den Dienst neu
+   starten. Die Ausführung von `tts.clear_cache`
+   im Automationsverlauf prüfen und einen bereits gesprochenen Satz testen.
+   Bei einem Aktionsfehler nach erfolgreichem Empfang den Cache nach der
+   Korrektur einmal manuell leeren.
+
+**Rückweg.** Die Webhook-Konfiguration entfernen, den Dienst neu starten
+und die neue Automation deaktivieren oder entfernen. Vorher gab es keine
+solche Automation. Gelöschte Aufnahmen erzeugt HA bei Bedarf neu.
+Vor einer erneuten Einrichtung die lokale Zustandsdatei bei gestopptem
+Dienst entfernen, damit die erste Meldung erneut erfolgt.
+
+## Diensttests auf PC 1
+
+Im Ordner `dienst` mit dem Dienst-Python ausführen. Die Tests für Qwen06
+und die Webhooks verwenden Attrappen. Vier Piper-Tests laden ein echtes
+Modell, wenn `piper-tts` und das Modell verfügbar sind. Sonst werden sie
+übersprungen.
 
 ```powershell
 python -B -m unittest discover -s . -p 'test_*.py'
 ```
 
-```text
-........................................................
-----------------------------------------------------------------------
-Ran 56 tests in 3.372s
-
-OK
-```
-
-Zusätzlich aus `vergleich-2026-12/stufe2` mit `python -B messen.py qwen06 --client-test` die beiden Aufrufe aus `test_client.py` am echten Dienst geprüft. Beide lieferten 24 kHz. Der erste Block kam bei Einzelanfrage nach 892 ms und bei Texteingabe in Teilen nach 857 ms, noch vor dem restlichen Text und `SynthesizeStop`.
+Bei der früheren Messung aus `vergleich-2026-12/stufe2` mit `python -B messen.py qwen06 --client-test` lieferten beide Aufrufe aus `test_client.py` am echten Dienst 24 kHz. Der erste Block kam bei Einzelanfrage nach 892 ms und bei Texteingabe in Teilen nach 857 ms, noch vor dem restlichen Text und `SynthesizeStop`.
 
 ## Zahlen und Uhrzeiten
 
@@ -81,14 +161,14 @@ Die geplante Aufgabe `Homi Stimme` startet bei der nächsten Anmeldung. Für ein
 
 1. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** die Integration **Wyoming Protocol** wählen. Als Host `PC2-ADRESSE` und als Port `10210` eintragen. [Wyoming-Dokumentation](https://www.home-assistant.io/integrations/wyoming/)
 2. Unter **Einstellungen → Sprachassistenten** Homis Assist-Pipeline öffnen. Bei **Text-zu-Sprache** den Dienst `homi-stimme` und die Stimme `homi-de1` (**DE 1**) für Deutsch auswählen. [Anleitung zur Assist-Pipeline](https://www.home-assistant.io/voice_control/voice_remote_local_assistant/)
+3. Einmalig die [Automation für den HA-Cache](#ha-cache-nach-engine-wechsel) einrichten.
 
 ## Lokal testen
 
 Im Ordner `dienst` den vorhandenen Interpreter verwenden. Das folgende Beispiel startet den Server auf dem Loopback-Interface.
 
 ```powershell
-$python = 'F:\Wuxia\neues-spiel-konzepte\audio\stimmen-lokal\.venv\Scripts\python.exe'
-& $python -B .\server.py --uri tcp://127.0.0.1:10210
+python -B .\server.py --uri tcp://localhost:10210 --ha-stimmwechsel-webhook=
 ```
 
 In einer zweiten PowerShell mit demselben Interpreter `test_client.py` ausführen. Der Client verwendet unterschiedliche neue Sätze für `Synthesize` und Streaming. `bench.py` misst `bfloat16` und `float32` ohne Server, standardmäßig mit MIOpen aus. Die Ergebnisse stehen in [MESSUNG.md](MESSUNG.md), die WAV-Dateien unter `proben\`.
