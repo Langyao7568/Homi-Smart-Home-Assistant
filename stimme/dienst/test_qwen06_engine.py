@@ -109,7 +109,7 @@ class WyomingTest(unittest.IsolatedAsyncioTestCase):
         self.hook = Mock()
         self.handler = server.HomiHandler(
             None, None, engine=self.engine, rate=RATE, executor=pool,
-            gpu_lock=asyncio.Lock(), webhook=self.hook,
+            gpu_lock=asyncio.Lock(), webhook=self.hook, qwen_start="fest",
         )
 
         async def send(event):

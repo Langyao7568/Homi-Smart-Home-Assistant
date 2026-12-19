@@ -12,6 +12,7 @@ import re
 import sys
 import threading
 import time
+from collections.abc import AsyncIterator, Awaitable, Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from functools import partial
@@ -23,7 +24,9 @@ import regex
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "vendor"))
 
-from qwen06 import RATE as QWEN_RATE, Qwen06Engine, TrimStart, start_delay
+from qwen06 import (
+    DEFAULT_START_MAX_MS, RATE as QWEN_RATE, Qwen06Engine, StartBuffer, TrimStart, start_delay,
+)
 from ton_webhook import TonStartWebhook, notify_voice_change
 from tonhoehe import lower_pitch
 from zahlen_de import speak_numbers
@@ -333,6 +336,37 @@ class PiperEngine:
         """Kein GPU-Speicher zu verwalten."""
 
 
+class SentenceStream:
+    """Erfasst vollständige Sätze schon beim Eingang, auch wenn der Codec noch arbeitet."""
+
+    def __init__(self, split_first: bool, buffer: StartBuffer | None) -> None:
+        self.buffer = buffer
+        self.complete = False
+        self._split_first = split_first
+        self._pending = ""
+        self._queue: asyncio.Queue[str | None] = asyncio.Queue()
+
+    def feed(self, text: str | None) -> None:
+        sentences, self._pending = take_sentences(self._pending + (text or ""), final=text is None)
+        self.add(sentences, final=text is None)
+
+    def add(self, sentences: list[str], *, final: bool) -> None:
+        if sentences and self._split_first:
+            sentences = split_long_sentence(sentences[0]) + sentences[1:]
+            self._split_first = False
+        if self.buffer is not None:
+            self.buffer.extend(sentences)
+        for sentence in sentences:
+            self._queue.put_nowait(sentence)
+        if final:
+            self.complete = True
+            self._queue.put_nowait(None)
+
+    async def __aiter__(self) -> AsyncIterator[str]:
+        while (sentence := await self._queue.get()) is not None:
+            yield sentence
+
+
 class AudioResponse:
     """Send one Wyoming audio stream, including format and sample timestamps."""
 
@@ -343,10 +377,19 @@ class AudioResponse:
         self._rate = rate
         self._frames = 0
         self._webhook = webhook
+        self.requested_at = time.perf_counter()
+        self.synthesis_at: float | None = None
+        self.wait_seconds = 0.0
+        self.wait_from_sentence = 0.0
 
     @property
     def started(self) -> bool:
         return self._frames > 0
+
+    @property
+    def synthesis_elapsed(self) -> float:
+        assert self.synthesis_at is not None
+        return time.perf_counter() - self.synthesis_at
 
     @property
     def _time_ms(self) -> int:
@@ -355,6 +398,10 @@ class AudioResponse:
     async def send(self, audio: bytes, *, announce: bool = True) -> None:
         first = self._frames == 0
         if first:
+            now = time.perf_counter()
+            self.wait_seconds = now - self.requested_at
+            if self.synthesis_at is not None:
+                self.wait_from_sentence = now - self.synthesis_at
             await self._handler.write_event(
                 AudioStart(rate=self._rate, width=_AUDIO_WIDTH, channels=1, timestamp=0).event()
             )
@@ -394,6 +441,8 @@ class HomiHandler(AsyncEventHandler):
         gpu_lock: asyncio.Lock,
         webhook: TonStartWebhook | None = None,
         split_first: bool = False,
+        qwen_start: str = "adaptiv",
+        qwen_start_max_ms: int = DEFAULT_START_MAX_MS,
         synthesis_webhook: TonStartWebhook | None = None,
         info: Info = _INFO,
     ) -> None:
@@ -402,12 +451,14 @@ class HomiHandler(AsyncEventHandler):
         self._webhook = webhook
         self._synthesis_webhook = synthesis_webhook
         self._split_first = split_first
+        self._qwen_start = qwen_start
+        self._qwen_start_max_ms = qwen_start_max_ms
         self._engine = engine
         self._rate = rate
         self._executor = executor
         self._gpu_lock = gpu_lock
         self._stream_task: asyncio.Task[None] | None = None
-        self._stream_queue: asyncio.Queue[str | None] | None = None
+        self._stream_queue: SentenceStream | None = None
 
     async def handle_event(self, event: Event) -> bool:
         try:
@@ -421,18 +472,19 @@ class HomiHandler(AsyncEventHandler):
         if Describe.is_type(event.type):
             await self.write_event(getattr(self, "_info", _INFO).event())
         elif SynthesizeStart.is_type(event.type) and self._stream_task is None:
+            response = AudioResponse(self, self._rate, self._webhook)
             self._announce_synthesis("Streaming")
-            queue: asyncio.Queue[str | None] = asyncio.Queue()
+            queue = self._new_stream()
             self._stream_queue = queue
-            self._stream_task = asyncio.create_task(self._render_stream(queue))
+            self._stream_task = asyncio.create_task(self._render_stream(queue, response))
         elif SynthesizeChunk.is_type(event.type) and self._stream_queue is not None:
-            self._stream_queue.put_nowait(SynthesizeChunk.from_event(event).text)
+            self._stream_queue.feed(SynthesizeChunk.from_event(event).text)
         elif SynthesizeStop.is_type(event.type) and self._stream_queue is not None:
-            self._stream_queue.put_nowait(None)
+            self._stream_queue.feed(None)
             self._stream_queue = None
         elif Synthesize.is_type(event.type) and self._stream_task is None:
-            self._announce_synthesis("Synthesize")
             response = AudioResponse(self, self._rate, self._webhook)
+            self._announce_synthesis("Synthesize")
             sentences, _ = take_sentences(Synthesize.from_event(event).text, final=True)
             await self._render(sentences, response)
             await response.finish()
@@ -445,19 +497,13 @@ class HomiHandler(AsyncEventHandler):
         if self._synthesis_webhook is not None:
             self._synthesis_webhook.fire()
 
-    async def _render_stream(self, queue: asyncio.Queue[str | None]) -> None:
-        response = AudioResponse(self, self._rate, self._webhook)
-        pending = ""
-        try:
-            while True:
-                text = await queue.get()
-                if text is None:
-                    break
-                sentences, pending = take_sentences(pending + text, final=False)
-                await self._render(sentences, response)
+    def _new_stream(self, *, first: bool = True) -> SentenceStream:
+        buffer = StartBuffer(self._qwen_start_max_ms) if isinstance(self._engine, Qwen06Engine) else None
+        return SentenceStream(first and self._split_first, buffer)
 
-            sentences, _ = take_sentences(pending, final=True)
-            await self._render(sentences, response)
+    async def _render_stream(self, queue: SentenceStream, response: AudioResponse) -> None:
+        try:
+            await self._render(queue, response)
             await response.finish()
             await self.write_event(SynthesizeStopped().event())
             await self._after_answer()
@@ -467,35 +513,126 @@ class HomiHandler(AsyncEventHandler):
             self._stream_queue = None
             self._stream_task = None
 
-    async def _render(self, sentences: list[str], response: AudioResponse) -> None:
+    async def _render(self, sentences: list[str] | SentenceStream, response: AudioResponse) -> None:
+        if isinstance(sentences, SentenceStream):
+            stream = sentences
+        else:
+            stream = self._new_stream(first=not response.started)
+            stream.add(sentences, final=True)
+        if isinstance(self._engine, Qwen06Engine):
+            await self._render_qwen(self._engine, stream, response)
+            return
+
         loop = asyncio.get_running_loop()
-        if self._split_first and sentences and not response.started:
-            # Nur der erste Satz einer Antwort; die übrigen laufen, während Homi schon spricht.
-            sentences = split_long_sentence(sentences[0]) + sentences[1:]
-        for sentence in sentences:
+        async for sentence in stream:
             start = time.perf_counter()
-            if isinstance(self._engine, Qwen06Engine):
-                async with self._gpu_lock:
-                    size = await self._stream_qwen(self._engine, sentence, response)
-            else:
-                async with self._gpu_lock:
-                    audio, rate = await loop.run_in_executor(
-                        self._executor, self._engine.generate, sentence
-                    )
-                if rate != self._rate:
-                    raise ValueError(f"Unerwartete Audio-Samplerate: {rate} statt {self._rate}")
-                await response.send(audio)
-                size = len(audio)
+            async with self._gpu_lock:
+                audio, rate = await loop.run_in_executor(
+                    self._executor, self._engine.generate, sentence
+                )
+            if rate != self._rate:
+                raise ValueError(f"Unerwartete Audio-Samplerate: {rate} statt {self._rate}")
+            await response.send(audio)
             _LOGGER.info(
                 "Satz (%d Zeichen): %.2f s Audio, %.2f s inkl. Wartezeit",
-                len(sentence),
-                size / (self._rate * _AUDIO_WIDTH),
-                time.perf_counter() - start,
+                len(sentence), len(audio) / (self._rate * _AUDIO_WIDTH), time.perf_counter() - start,
             )
 
-    async def _stream_qwen(
-        self, engine: Qwen06Engine, sentence: str, response: AudioResponse
+    async def _render_qwen(
+        self, engine: Qwen06Engine, stream: SentenceStream, response: AudioResponse
+    ) -> None:
+        buffer = stream.buffer
+        assert buffer is not None
+        packets: asyncio.Queue[tuple[bytes, float, int] | None] = asyncio.Queue()
+        adaptive = self._qwen_start == "adaptiv"
+
+        async def produce() -> int:
+            characters = 0
+            index = -1
+
+            async def send(audio: bytes) -> None:
+                if adaptive:
+                    packets.put_nowait((audio, response.synthesis_elapsed, index))
+                    return
+                if not response.started:
+                    samples = len(audio) // _AUDIO_WIDTH
+                    buffer.ready(response.synthesis_elapsed, samples, index, complete=stream.complete)
+                    delay = start_delay(samples, engine.buffer_ms)
+                    if delay:
+                        await asyncio.sleep(delay)
+                await response.send(audio)
+
+            async for sentence in stream:
+                index += 1
+                characters += len(sentence)
+                async with self._gpu_lock:
+                    if index == 0:
+                        response.synthesis_at = time.perf_counter()
+                    await self._stream_qwen(engine, sentence, send)
+            return characters
+
+        if adaptive:
+            # Der nächste Satz kann bereits während der Wartezeit und der Ausgabe beginnen.
+            producer = asyncio.create_task(produce())
+            producer.add_done_callback(lambda _: packets.put_nowait(None))
+            try:
+                characters = await self._send_buffered(response, packets, stream, producer)
+            finally:
+                producer.cancel()
+                await asyncio.gather(producer, return_exceptions=True)
+        else:
+            characters = await produce()
+        _LOGGER.info(
+            "Qwen06 (%d Zeichen): Startmodus %s, Wartezeit ab Anfrage %.0f ms, "
+            "ab erstem Satz %.0f ms, geschätzter RTF %.2f",
+            characters, self._qwen_start, response.wait_seconds * 1000,
+            response.wait_from_sentence * 1000, buffer.rtf,
+        )
+
+    async def _send_buffered(
+        self, response: AudioResponse, packets: asyncio.Queue[tuple[bytes, float, int] | None],
+        stream: SentenceStream, producer: asyncio.Task[int],
     ) -> int:
+        buffer = stream.buffer
+        assert buffer is not None
+        pending = []
+        while True:
+            if pending:
+                # Vorhandenes PCM auch dann freigeben, wenn kein weiteres Paket eintrifft.
+                release_at = buffer.release_at
+                remaining = release_at - response.synthesis_elapsed
+                try:
+                    async with asyncio.timeout(remaining):
+                        packet = await packets.get()
+                except TimeoutError:
+                    if buffer.release_at > release_at:
+                        # Während der Mindestwartezeit kam noch ein vollständiger Satz.
+                        continue
+                    await response.send(b"".join(pending))
+                    pending.clear()
+                    continue
+            else:
+                packet = await packets.get()
+            if packet is None:
+                characters = await producer  # Bei einem Fehler keinen unvollständigen Vorrat senden.
+                if pending:
+                    remaining = buffer.earliest - response.synthesis_elapsed
+                    if remaining > 0:
+                        await asyncio.sleep(remaining)
+                    await response.send(b"".join(pending))
+                return characters
+            audio, elapsed, index = packet
+            if response.started:
+                await response.send(audio)
+            else:
+                pending.append(audio)
+                if buffer.ready(elapsed, len(audio) // _AUDIO_WIDTH, index, complete=stream.complete):
+                    await response.send(b"".join(pending))
+                    pending.clear()
+
+    async def _stream_qwen(
+        self, engine: Qwen06Engine, sentence: str, send: Callable[[bytes], Awaitable[None]]
+    ) -> None:
         """Der Codec rechnet während Startpuffer und Wyoming-Ausgabe weiter."""
         loop = asyncio.get_running_loop()
         queue = asyncio.Queue()
@@ -509,23 +646,15 @@ class HomiHandler(AsyncEventHandler):
 
         job = loop.run_in_executor(self._executor, engine.synthesize, sentence, receive)
         job.add_done_callback(lambda _: queue.put_nowait(None))
-        size = 0
         try:
             while (block := await queue.get()) is not None:
                 samples = trim.feed(block)
                 if not samples.size:
                     continue
-                if not response.started:
-                    delay = start_delay(samples.size, engine.buffer_ms)
-                    if delay:
-                        await asyncio.sleep(delay)
-                audio = samples_to_pcm(samples)
-                await response.send(audio)
-                size += len(audio)
+                await send(samples_to_pcm(samples))
             await job
-            if not size:
+            if not trim.started:
                 raise ValueError("Qwen06 lieferte kein hörbares Audio")
-            return size
         finally:
             stopped.set()
             # Bei Abbruch keine unbeobachtete Ausnahme im Executor-Future.
@@ -551,6 +680,8 @@ class HomiHandler(AsyncEventHandler):
             self._stream_task.cancel()
             with suppress(asyncio.CancelledError):
                 await self._stream_task
+            # Der Task kann noch vor seinem ersten Durchlauf abgebrochen worden sein.
+            self._stream_task = self._stream_queue = None
 
 
 def pitch_for(args: argparse.Namespace) -> float:
@@ -591,6 +722,7 @@ def model_id_for(args: argparse.Namespace) -> str:
             config=_file_hash(Path(f"{args.piper_modell}.json")),
         )
     elif args.engine == "qwen06":
+        # Der Startmodus bleibt aus der Stimmkennung, weil er nur den Ausgabezeitpunkt des gleichen PCM ändert.
         audio, text = qwen_reference(args)
         settings.update(
             talker=_file_hash(args.qwen_talker), codec=_file_hash(args.qwen_codec),
@@ -619,8 +751,7 @@ def _load_and_warm_up(args: argparse.Namespace) -> tuple[VoiceEngine | PiperEngi
     if args.engine == "qwen06":
         if pitch:
             raise ValueError("Qwen06 streamt ohne PSOLA. Für die Tonlage die Referenz wählen.")
-        buffer = "auto" if args.qwen_puffer_ms is None else f"{args.qwen_puffer_ms} ms"
-        _LOGGER.info("Lade Qwen06 (CPU, %d Threads, Startpuffer %s)", args.qwen_threads, buffer)
+        _LOGGER.info("Lade Qwen06 (CPU, %d Threads)", args.qwen_threads)
         qwen = Qwen06Engine(
             args.qwen_lib, args.qwen_talker, args.qwen_codec,
             *qwen_reference(args),
@@ -677,6 +808,8 @@ async def _serve(args: argparse.Namespace, executor: ThreadPoolExecutor) -> None
             HomiHandler, engine=engine, rate=rate, executor=executor, gpu_lock=asyncio.Lock(),
             webhook=TonStartWebhook(args.ha_webhook) if args.ha_webhook else None,
             split_first=args.ersten_satz_teilen,
+            qwen_start=args.qwen_start if args.engine == "qwen06" else "fest",
+            qwen_start_max_ms=args.qwen_start_max_ms if args.engine == "qwen06" else DEFAULT_START_MAX_MS,
             synthesis_webhook=(
                 TonStartWebhook(args.ha_synthese_webhook, ereignis="synthese_start")
                 if args.ha_synthese_webhook else None
@@ -721,7 +854,15 @@ def main() -> int:
     parser.add_argument("--qwen-ref-audio", type=Path, default=os.getenv("HOMI_QWEN_REF_AUDIO"))
     parser.add_argument("--qwen-ref-text", default=os.getenv("HOMI_QWEN_REF_TEXT"))
     parser.add_argument("--qwen-threads", type=int, default=8)
-    parser.add_argument("--qwen-puffer-ms", type=int, help="Feste Startwartezeit in ms (leer = auto)")
+    parser.add_argument(
+        "--qwen-start", choices=("adaptiv", "fest"), default=os.getenv("HOMI_QWEN_START", "adaptiv"),
+        help="Startpuffer für Qwen06 (Standard: adaptiv)",
+    )
+    parser.add_argument(
+        "--qwen-start-max-ms", type=int, default=os.getenv("HOMI_QWEN_START_MAX_MS", DEFAULT_START_MAX_MS),
+        help="Adaptive Freigabefrist ab Synthesebeginn des ersten Satzes in ms (Standard: %(default)s)",
+    )
+    parser.add_argument("--qwen-puffer-ms", type=int, help="Wartezeit in ms bei --qwen-start fest (leer = auto)")
     parser.add_argument("--piper-modell", type=Path, default=DEFAULT_PIPER_MODEL)
     parser.add_argument(
         "--piper-threads", type=int, help="CPU-Threads für Piper (leer = onnxruntime entscheidet)"
@@ -764,6 +905,10 @@ def main() -> int:
         help="Datei für die zuletzt von HA bestätigte Stimmkennung",
     )
     args = parser.parse_args()
+    if args.qwen_start not in ("adaptiv", "fest"):
+        parser.error("HOMI_QWEN_START muss adaptiv oder fest sein")
+    if args.qwen_start_max_ms < 0:
+        parser.error("--qwen-start-max-ms muss mindestens 0 sein")
     if args.seed is None:
         args.seed = 8 if args.engine == "qwen06" else 7
 

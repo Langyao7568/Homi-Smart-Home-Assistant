@@ -13,6 +13,10 @@ param(
     # Langen ersten Satz am ersten Komma teilen: erster Ton 1-2 s früher. $false = aus.
     [bool]$ErstenSatzTeilen = $true,
     [int]$QwenThreads = 8,
+    [ValidateSet('adaptiv', 'fest')]
+    [string]$QwenStart,
+    [ValidateRange(0, 2147483647)]
+    [int]$QwenStartMaxMs,
     [int]$QwenPufferMs,
     # Optional. Ohne Parameter liest der Dienst HOMI_HA_STIMMWECHSEL_WEBHOOK.
     [string]$HaStimmwechselWebhook,
@@ -43,6 +47,12 @@ if ($Engine -eq 'qwen06') {
         '--engine', 'qwen06'
         '--qwen-threads', $QwenThreads
     )
+    if ($PSBoundParameters.ContainsKey('QwenStart')) {
+        $serverArguments += @('--qwen-start', $QwenStart.ToLowerInvariant())
+    }
+    if ($PSBoundParameters.ContainsKey('QwenStartMaxMs')) {
+        $serverArguments += @('--qwen-start-max-ms', $QwenStartMaxMs)
+    }
     if ($PSBoundParameters.ContainsKey('QwenPufferMs')) {
         $serverArguments += @('--qwen-puffer-ms', $QwenPufferMs)
     }

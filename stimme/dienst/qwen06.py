@@ -5,6 +5,7 @@ from __future__ import annotations
 import ctypes as c
 import os
 import wave
+from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 
@@ -12,6 +13,7 @@ import numpy as np
 
 RATE = 24000
 DEFAULT_BUFFER_MS = 560
+DEFAULT_START_MAX_MS = 2250
 I, P, S, F, B = c.c_int, c.c_void_p, c.c_char_p, c.c_float, c.c_bool
 _Block = c.CFUNCTYPE(B, c.POINTER(F), I, P)
 
@@ -94,6 +96,66 @@ def start_delay(first_samples: int, buffer_ms: int | None) -> float:
     # Nach 80/160/320 ms liefert qwentts.cpp bis zu 640 ms je Block.
     # Liegt beim Spracheinsatz schon viel Audio vor, kann es früher losgehen.
     return min(DEFAULT_BUFFER_MS / 1000, max(0.0, 0.640 - first_samples / RATE))
+
+
+class StartBuffer:
+    """Ein Start für die gesamte Antwort, Zeiten ab Synthesebeginn des ersten Satzes."""
+
+    def __init__(self, max_ms: int = DEFAULT_START_MAX_MS) -> None:
+        self.deadline = max_ms / 1000
+        self.earliest = 0.0
+        self.rtf = 0.0
+        self._durations: list[float] = []
+        self._intervals: deque[tuple[float, float]] = deque(maxlen=4)
+        self._sentence = -1
+        self._last = self._audio = self._in_sentence = 0.0
+
+    def extend(self, sentences: list[str]) -> None:
+        # Geschätzte PCM-Dauer nach Stillenschnitt, kalibriert an 26 Sätzen.
+        self._durations.extend(0.448374 + 0.048868 * len(s) for s in sentences)
+
+    def ready(self, elapsed: float, samples: int, index: int, *, complete: bool) -> bool:
+        """Auch bei offenem Text (complete=False) zählen alle bisher bekannten Sätze."""
+        if self._sentence < 0:
+            # Spätes erstes PCM verlängert die Frist höchstens um die Auto-Wartezeit.
+            self.earliest = min(elapsed, self.deadline) + start_delay(samples, None)
+        duration = samples / RATE
+        if index == self._sentence:
+            self._intervals.append((elapsed - self._last, duration))
+        else:
+            # Das angeschnittene erste Paket zählt nicht als volles Blockintervall.
+            self._sentence, self._in_sentence = index, 0.0
+        self._in_sentence += duration
+        self._audio += duration
+        self._last = elapsed
+
+        # Bisherige Erzeugung inkl. Prefill und Schnitt stabilisiert die Blockrate.
+        self.rtf = elapsed / (self._audio + 0.55 * (index + 1))
+        if self._intervals:
+            times, lengths = zip(*self._intervals)
+            self.rtf = max(self.rtf, sum(times) / sum(lengths))
+        return elapsed >= self.release_at
+
+    @property
+    def release_at(self) -> float:
+        """Ein Folgesatz kann den Bedarf noch während der Auto-Wartezeit erhöhen."""
+        if self._enough_audio():
+            return self.earliest
+        return max(self.earliest, self.deadline)
+
+    def _enough_audio(self) -> bool:
+        index = self._sentence
+        if not self._intervals or index >= len(self._durations):
+            return False
+
+        rtf = 1.15 * self.rtf
+        following = self._durations[index + 1:]
+        remaining = max(0.0, 1.12 * self._durations[index] - self._in_sentence)
+        remaining += 1.12 * sum(following)
+        # Nächster Block (bis acht Frames), Satzwechsel und laufendes Defizit.
+        needed = rtf * (0.64 + 0.55 * len(following))
+        needed += max(0.0, rtf - 1) * max(0.0, remaining - 0.64)
+        return self._audio >= needed + 0.05
 
 
 class Qwen06Engine:

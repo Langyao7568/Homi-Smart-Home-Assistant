@@ -26,16 +26,28 @@ python -B server.py --uri tcp://localhost:10210 --engine qwen06 --qwen-threads 8
 | `--qwen-ref-audio` | `HOMI_QWEN_REF_AUDIO`, sonst `../leicht/korpus/wav/1376.wav`, mono mit 24 kHz und 16 Bit PCM |
 | `--qwen-ref-text` | `HOMI_QWEN_REF_TEXT`, sonst das Transkript zu 1376 aus `erzeugt.tsv` |
 | `--qwen-threads` | 8 CPU-Threads. Der Build aus Runde 3 liest dafür beim Laden `HOMI_THREADS`. |
-| `--qwen-puffer-ms` | Ohne Angabe automatisch bis 560 ms. Eine Zahl wählt eine feste Wartezeit ab dem ersten hörbaren Block, 0 schaltet sie aus. |
+| `--qwen-start` | `HOMI_QWEN_START`, standardmäßig `adaptiv`, alternativ `fest` |
+| `--qwen-start-max-ms` | `HOMI_QWEN_START_MAX_MS`, Frist für `adaptiv` ab Synthesebeginn des ersten Satzes, standardmäßig 2250 ms |
+| `--qwen-puffer-ms` | Nur bei `fest`. Ohne Angabe automatisch bis 560 ms. Eine Zahl wählt eine feste Wartezeit ab dem ersten hörbaren Block, 0 schaltet sie aus. |
 | `--seed` | 8 je Satz bei Qwen06, weiterhin 7 bei G3 |
 
 Argumente gehen den Umgebungsvariablen vor. Bei abweichender Referenz immer Aufnahme und wortgetreuen Text gemeinsam setzen. Die Referenz bleibt lokal. In `start.ps1` wählt `-Engine qwen06` die Engine mit denselben Umgebungsvariablen, `-QwenThreads` und optional `-QwenPufferMs`. Die zusätzliche Kommateilung ist dort für Qwen06 standardmäßig aus. Der Wrapper verwendet die vorhandenen Betriebs- und Webhook-Einstellungen. Für einen reinen Loopback-Test den direkten Aufruf oben verwenden.
 
 **Abhängigkeiten.** Getestet mit 64-Bit-Python 3.12, NumPy, regex und Wyoming. Die Bindung nutzt `ctypes` aus Python. Kein PyTorch, ROCm oder GPU-Modell für Qwen06 erforderlich. Nur den passenden [CPU-Build](../vergleich-2026-12/runde3/bau.py) für die Zielhardware einsetzen. Der lokale Build nutzt AVX-512, unveränderte Upstream-Builds kennen die Thread-Anpassung nicht. Bibliothek und GGUFs werden weder mitgeliefert noch heruntergeladen. Qwen3-TTS und die GGUFs stehen unter Apache-2.0, qwentts.cpp und ggml unter MIT. [Versionen und Herkunft](../vergleich-2026-12/runde3/LIESMICH.md#quellen-versionen-und-lizenzen).
 
-**Ablauf.** Die Engine lädt einmalig den Talker und den Codec, berechnet Sprechereinbettung und Referenzcodes und spricht „Hallo, hier ist Homi.“ vor dem Öffnen des Ports. Der Codec liefert zunächst 80, 160 und 320 ms, danach bis 640 ms Audio je Callback. Pro Satz bleiben vor dem ersten 10-ms-Fenster ab −40 dBFS RMS höchstens 30 ms erhalten. Innenpausen bleiben erhalten. Während der einmaligen Wartezeit pro Antwort rechnet der Codec weiter. Automatisch wartet der Dienst höchstens 560 ms und zieht die Länge des ersten nutzbaren Blocks von 640 ms ab, mindestens bis auf null. Danach sendet er die Blöcke direkt als Mono-PCM mit 24 kHz. Der Ton-Webhook folgt dem ersten tatsächlich gesendeten Block.
+**Ablauf.** Die Engine lädt einmalig den Talker und den Codec, berechnet Sprechereinbettung und Referenzcodes und spricht „Hallo, hier ist Homi.“ vor dem Öffnen des Ports. Der Codec liefert zunächst 80, 160 und 320 ms, danach bis 640 ms Audio je Callback. Pro Satz bleiben vor dem ersten 10-ms-Fenster ab −40 dBFS RMS höchstens 30 ms erhalten. Innenpausen bleiben erhalten. Der Dienst sendet Mono-PCM mit 24 kHz. Der Ton-Webhook folgt dem ersten tatsächlich gesendeten Block.
 
 **Tonlage.** Für Qwen06 bestimmen Referenz und Seed die Tonlage. `--pitch` ist ein Alias für `--tonhoehe`. Qwen06 akzeptiert hier nur 0, da PSOLA auf einzelnen Blöcken größere Signalsprünge an den Übergängen erzeugte. Die Angaben zur satzweisen Absenkung weiter unten gelten für G3. [Messwerte, Lastgrenzen und Hörproben](../vergleich-2026-12/stufe2/LIESMICH.md).
+
+### Startpuffer adaptiv
+
+Bei `Synthesize` und beim Wyoming-Streaming beginnt die Frist, sobald der Dienst den ersten vollständigen Satz an Qwen06 übergibt. Sie beträgt standardmäßig 2250 ms (`-QwenStartMaxMs`). Braucht das Sprachmodell nach `SynthesizeStart` zwei Sekunden für diesen Satz, stehen danach noch die vollen 2250 ms zur Verfügung. Das Log zeigt die Wartezeit bis zur ersten Audioausgabe sowohl ab Anfrageeingang als auch ab Synthesebeginn des ersten Satzes.
+
+Qwen06 erzeugt die Sätze fortlaufend und sendet das Audio in Reihenfolge. Der Dienst schätzt den nötigen Vorrat aus den Längen der bereits bekannten Sätze und den letzten vier Blockintervallen. Auch während der Synthese eintreffende vollständige Folgesätze zählen bis zur ersten Ausgabe mit. Sobald der Vorrat einschließlich Sicherheitszuschlag reicht, kann die Ausgabe schon vor `SynthesizeStop` beginnen. Spätere Sätze lösen keinen neuen Startpuffer aus.
+
+Ab dem ersten hörbaren Block gilt einmalig mindestens die bisherige automatische Wartezeit von 640 ms abzüglich der Blocklänge, begrenzt auf 0 bis 560 ms. Das gilt auch bei ausreichendem Vorrat, fertiger Antwort oder erreichter Frist. Die Wartezeit läuft parallel zur weiteren Synthese. Spätestens nach Frist plus dieser Auto-Wartezeit gibt der Dienst vorhandenes PCM frei. Trifft der erste hörbare Block erst danach ein, sendet er ihn sofort. PCM und Stimmkennung bleiben unverändert.
+
+**Rückweg** mit `-QwenStart fest` in `start.ps1` oder `--qwen-start fest` in Python. Dann gilt wieder `-QwenPufferMs` bzw. `--qwen-puffer-ms`. Ohne Angabe wartet der Dienst ab dem ersten nutzbaren Block 640 ms abzüglich dessen Länge, mindestens 0 und höchstens 560 ms.
 
 ## HA-Cache nach Engine-Wechsel
 

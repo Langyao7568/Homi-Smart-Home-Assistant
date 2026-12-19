@@ -67,6 +67,14 @@ class KennungTest(unittest.TestCase):
                     self.assertEqual(server.model_id_for(args), original)
         self.assertEqual(len(ids), 3)
 
+    def test_qwen_start_belaesst_bisherige_kennung(self):
+        # Vor Einführung des adaptiven Starts mit denselben Testdateien ermittelt.
+        for mode, limit in (("adaptiv", 2250), ("fest", 0), ("adaptiv", 700)):
+            with self.subTest(mode=mode, limit=limit):
+                self.args.qwen_start = mode
+                self.args.qwen_start_max_ms = limit
+                self.assertEqual(server.model_id_for(self.args), "qwen06-183337f563976d462849")
+
     def test_seed_und_referenztext(self):
         original = server.model_id_for(self.args)
         self.args.seed += 1
