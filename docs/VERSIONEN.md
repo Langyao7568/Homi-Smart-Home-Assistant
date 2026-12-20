@@ -14,6 +14,11 @@ Neue Versionen kommen oben dazu, sobald sie gebaut und geprüft sind.
 
 ## Tablet-App
 
+### 0.4.9 – 20.12.2026 (vorbereitet, noch nicht installiert)
+- **Homi merkt, wenn das Mikrofon nicht mehr ankommt.** Unten links erscheint im gewohnten Hinweis „Mikrofon von anderer App belegt“ (etwa bei einem Anruf), „Mikrofon von Android gesperrt“ (Datenschutzschalter) oder „Mikrofon liefert keinen Ton“ (10 s nur Nullen).
+- Ist das Mikrofon wieder frei, hört Homi von selbst weiter und zeigt kurz „Mikrofon an“. Liefert die Aufnahme 30 s lang nur Nullen, startet Homi sie einmal neu.
+- Der Grund geht als Feld `blocked` an Home Assistant und steht in der lokalen Mikrofon-Statusabfrage. HA zeigt ihn noch nicht an.
+
 ### 0.4.8 – 18.12.2026
 - **Vorschläge im Ruhebild:** Homi zeigt neben dem Gesicht eine Sprechblase mit einer Idee und den Knöpfen Ja und Nein. Neue Automatisierungen brauchen eine zweite Bestätigung.
 - **Privater Raum** lässt sich pro Tablet einstellen. Nur dort erscheinen persönliche Vorschläge wie Einkauf und Erinnerungen.
