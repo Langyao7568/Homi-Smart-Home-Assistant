@@ -3410,6 +3410,7 @@ def device_panel(room, dev):
 # ---------------------------------------------------------------- Ansichten
 WECKZEIT = "input_datetime.homi_weckzeit"
 WECKER_AKTIV = "input_boolean.homi_wecker_aktiv"
+WECKER_WIEDERHOLEN = "input_select.homi_wecker_wiederholen"  # Issue 61: Einmal/Werktags/Täglich
 TABLET_TIMER = "timer.homi_tablet_timer"  # Neu, braucht Freigabe.
 
 TIME_FORMAT_JS = r"""
@@ -3425,9 +3426,12 @@ const readMinutes = (state) => {
     return time ? Number(time[1]) * 60 + Number(time[2]) : null;
 };
 const minutes = readMinutes(states[timeEntity]?.state);
+const repeatEntity = '""" + WECKER_WIEDERHOLEN + """';
 const alarm = states[activeEntity]?.state;
+const repeat = states[repeatEntity]?.state;
+const repeatSuffix = {Werktags: ' · werktags', 'Täglich': ' · täglich'}[repeat] ?? '';
 const alarmStatus = alarm === 'off' ? 'kein Wecker' : alarm === 'on' && minutes !== null
-    ? `Wecker um ${formatClock(minutes)}` : 'Wecker nicht verfügbar';
+    ? `Wecker um ${formatClock(minutes)}${repeatSuffix}` : 'Wecker nicht verfügbar';
 """
 
 TIME_ACTION_JS = """
@@ -3611,11 +3615,19 @@ const setAlarm = (event, enable) => queueAction(event, () => {
     if (!['on', 'off'].includes(active) || (enable && readMinutes(connection.states[timeEntity]?.state) === null)) return;
     return connection.callService('input_boolean', enable ? 'turn_on' : 'turn_off', {entity_id: activeEntity});
 });
+const repeatOptions = ['Einmal', 'Werktags', 'Täglich'];
+const canRepeat = repeatOptions.includes(repeat);
+const setRepeat = (event, option) => queueAction(event, () => {
+    const connection = currentHass();
+    if (!repeatOptions.includes(connection.states[repeatEntity]?.state)) return;
+    return connection.callService('input_select', 'select_option', {entity_id: repeatEntity, option});
+});
 const editTime = (event) => openAlarmWheel(event, readPart, savePart);
 const digit = (part) => minutes === null ? '––' : twoDigits(partValue(minutes, part));
 const canSwitch = ['on', 'off'].includes(alarm);
 // Die gleiche Lit-Vorlage hält die DOM-Knoten des Rads bei HA-Aktualisierungen fest.
-const renderAlarm = this.homiRenderAlarm ??= ({digit, alarmStatus, alarm, minutes, canSwitch, editTime, setAlarm}) =>
+const renderAlarm = this.homiRenderAlarm ??= ({digit, alarmStatus, alarm, minutes, canSwitch, editTime, setAlarm,
+    repeat, canRepeat, repeatOptions, setRepeat}) =>
     html`<div class="homi-time-controls homi-alarm" @touchstart=${stopOuterAction} @touchend=${stopOuterAction}
     @touchcancel=${stopOuterAction} @mousedown=${stopOuterAction}>
     <div class="homi-time-readout">
@@ -3643,8 +3655,15 @@ const renderAlarm = this.homiRenderAlarm ??= ({digit, alarmStatus, alarm, minute
             @click=${(event) => setAlarm(event, false)}>Aus</button>
         <button type="button" aria-pressed=${alarm === 'on'} ?disabled=${!canSwitch || minutes === null}
             @click=${(event) => setAlarm(event, true)}>An</button>
-    </div></div>`;
-return renderAlarm({digit, alarmStatus, alarm, minutes, canSwitch, editTime, setAlarm});
+    </div>
+    ${canRepeat ? html`<div class="homi-time-group">
+        <span id="alarm-repeat-label">Wiederholen</span>
+        <div class="homi-time-grid three" role="group" aria-labelledby="alarm-repeat-label">
+            ${repeatOptions.map((option) => html`<button type="button" aria-pressed=${repeat === option}
+                @click=${(event) => setRepeat(event, option)}>${option}</button>`)}
+        </div></div>` : ''}</div>`;
+return renderAlarm({digit, alarmStatus, alarm, minutes, canSwitch, editTime, setAlarm,
+    repeat, canRepeat, repeatOptions, setRepeat});
 """
 
 TIMER_CONTROLS_JS = TIME_FORMAT_JS + TIME_ACTION_JS + """
@@ -3701,7 +3720,7 @@ TIME_CONTROLS_CSS = """
 .homi-time-grid { display: grid; gap: 8px; }
 .homi-time-grid.two { grid-template-columns: repeat(2, minmax(64px, 1fr)); }
 .homi-time-grid.minutes { grid-template-columns: repeat(4, minmax(64px, 1fr)); }
-.homi-time-grid.presets { grid-template-columns: repeat(3, minmax(64px, 1fr)); }
+.homi-time-grid.presets, .homi-time-grid.three { grid-template-columns: repeat(3, minmax(64px, 1fr)); }
 #controls button {
     min-width: 64px; min-height: 64px; width: 100%; box-sizing: border-box; padding: 6px;
     border: 1px solid var(--o-line); border-radius: 999px; background: var(--o-soft); color: var(--o-text);
@@ -3777,7 +3796,7 @@ def time_shortcuts():
         }
 
     alarm = shortcut("wecker", alarm_label, "mdi:alarm")
-    alarm["triggers_update"] = [WECKZEIT, WECKER_AKTIV]
+    alarm["triggers_update"] = [WECKZEIT, WECKER_AKTIV, WECKER_WIEDERHOLEN]
     return alarm, shortcut("timer", "Timer", "mdi:timer-outline")
 
 
@@ -4453,7 +4472,7 @@ def erzeuge(bestand, beschreibung=None, *, oeffentlich=False):
     views.extend([
         weather_view(assistent), face_view(assistent, devices, ruhemodus), einkauf_view(assistent),
         time_view(assistent, "Wecker", "wecker", "mdi:alarm",
-                  time_controls(ALARM_CONTROLS_JS, [WECKZEIT, WECKER_AKTIV], extra_styles=ALARM_WHEEL_CSS)),
+                  time_controls(ALARM_CONTROLS_JS, [WECKZEIT, WECKER_AKTIV, WECKER_WIEDERHOLEN], extra_styles=ALARM_WHEEL_CSS)),
         time_view(assistent, "Timer", "timer", "mdi:timer-outline", time_controls(TIMER_CONTROLS_JS, [TABLET_TIMER], countdown=True)),
     ])
     return {"title": assistent, "button_card_templates": vorlagen,

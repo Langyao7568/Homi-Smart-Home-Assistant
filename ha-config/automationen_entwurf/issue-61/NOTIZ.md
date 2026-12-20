@@ -111,3 +111,26 @@ Entwurfsdateien und können unabhängig davon aus dem Arbeitsstand entfernt werd
 Die Originalstände der Automation `homi_tablet_timer_ansagen` liegen unter
 `lokal/timer_ansagen_*.json`. Für den Rückweg nach Freigabe den passenden
 Originalstand über ihren Automations-Konfigurationsendpunkt wieder einspielen.
+
+## Wiederholen: Einmal / Werktags / Täglich (20.12.2026, eingespielt)
+
+Entscheidung des Auftraggebers: drei Stufen statt eines einfachen Schalters.
+
+- **Helfer** `input_select.homi_wecker_wiederholen` mit `Einmal`, `Werktags`, `Täglich` (Start: `Einmal`, also wie bisher).
+- **Automation „Homi: Wecker“** (live gelesen und nur an zwei Stellen ergänzt, `wiederholen.py`):
+  - zusätzliche Bedingung: bei `Werktags` nur Montag bis Freitag;
+  - das Ausschalten von `homi_wecker_aktiv` nach dem Wecken nur noch bei `Einmal` (fehlt der Helfer, gilt `Einmal`).
+- **Dashboard:** Auswahl „Wiederholen“ unter An/Aus in der Wecker-Ansicht; Status und Einstieg in der Übersicht zeigen „Wecker um HH:MM · werktags/täglich“. Vorschau: `ha-config/proben/wecker-wiederholen.html`.
+- **Tests:** `test_wiederholen.py` (18 Fälle: Patch idempotent, Wochentage, Ausschalten nur bei Einmal).
+
+### Verhalten der Sprache (unverändert)
+- „Weck mich um 6“ setzt Zeit und An, die Wiederholung bleibt, wie sie ist. Bei `Täglich` gilt die neue Zeit also auch für die Folgetage.
+- „Kein Wecker“ bzw. „ausschlafen“ auf die Gute-Nacht-Frage schaltet den Wecker ganz aus, auch einen täglichen. Danach am Tablet wieder einschalten.
+
+### Grenzen
+- Feiertage zählen bei `Werktags` als Werktag (kein Kalender verbunden).
+
+### Rückweg
+- Automation: `python wiederholen.py --rueckweg` (schreibt `lokal/homi_wecker.vor-wiederholen.json` zurück).
+- Dashboard: `ha-config/lokal/backup-dashboard-homi-vor-issue61-wiederholen.json`, Generator: `ha-config/lokal/gen_homi_orbit.vor-issue61-wiederholen.py`.
+- Der Helfer kann bleiben; ohne Automation und Karte hat er keine Wirkung.

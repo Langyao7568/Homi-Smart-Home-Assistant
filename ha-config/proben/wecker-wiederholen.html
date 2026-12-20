@@ -1,0 +1,81 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Vorschau Wecker wiederholen (Issue 61)</title>
+<style>
+body{margin:0;display:flex;flex-wrap:wrap;gap:24px;padding:24px;background:#555;font-family:'Space Grotesk',system-ui,sans-serif}
+.screen{--o-font:'Space Grotesk',system-ui,sans-serif;background:var(--o-bg);color:var(--o-text);padding:24px;border-radius:18px;width:420px}
+.sheet{background:var(--o-glass);border:1px solid var(--o-line);border-radius:24px;padding:20px;container-type:inline-size}
+h2{margin:0 0 12px;font:600 22px var(--o-font)} h2 small{color:var(--o-muted);font-size:13px}
+.kachel{margin-top:14px;background:var(--o-glass);border:1px solid var(--o-line);border-radius:18px;padding:10px 14px;width:150px;font:600 16px/1.2 var(--o-font)}
+.kachel small{color:var(--o-muted);font-weight:400;font-size:11px} .kachel b{color:var(--o-accent)}
+
+.homi-time-controls { display: grid; gap: 14px; }
+.homi-time-readout { text-align: center; padding: 2px 0 6px; }
+.homi-time-value { color: var(--o-text); font: 600 clamp(54px, 12vw, 82px)/1 var(--o-font); font-variant-numeric: tabular-nums; }
+.homi-time-readout p { margin: 6px 0 0; color: var(--o-accent); font: 700 20px/1.3 var(--o-font); }
+.homi-time-readout > span, .homi-time-group > span {
+    display: block; color: var(--o-muted); font: 500 14px/1.3 var(--o-font);
+}
+.homi-time-group > span { margin-bottom: 6px; text-align: left; }
+.homi-time-grid { display: grid; gap: 8px; }
+.homi-time-grid.two { grid-template-columns: repeat(2, minmax(64px, 1fr)); }
+.homi-time-grid.minutes { grid-template-columns: repeat(4, minmax(64px, 1fr)); }
+.homi-time-grid.presets, .homi-time-grid.three { grid-template-columns: repeat(3, minmax(64px, 1fr)); }
+#controls button {
+    min-width: 64px; min-height: 64px; width: 100%; box-sizing: border-box; padding: 6px;
+    border: 1px solid var(--o-line); border-radius: 999px; background: var(--o-soft); color: var(--o-text);
+    font: 700 19px/1.2 var(--o-font); cursor: pointer; touch-action: manipulation;
+}
+#controls button:is([aria-pressed='true'], [data-current], :active):not(:disabled) {
+    background: var(--o-accent); border-color: var(--o-accent); color: var(--o-badge);
+}
+#controls button:active:not(:disabled) { box-shadow: inset 0 0 0 2px currentColor; }
+#controls button:focus-visible { outline: 2px solid var(--o-accent); outline-offset: 2px; }
+#controls button:disabled { color: var(--o-muted); cursor: default; }
+@container (max-width: 350px) {
+    .homi-time-grid.minutes { grid-template-columns: repeat(2, minmax(64px, 1fr)); }
+}
+
+.homi-alarm-digits { display: flex; justify-content: center; align-items: center; gap: 4px; }
+#controls .homi-alarm-digits button { width: auto; min-width: 1.55em; padding: 2px 6px; font: inherit; }
+#controls .homi-alarm-digits button[aria-expanded='true'] { border-color: var(--o-accent); }
+.homi-alarm-picker { display: grid; gap: 8px; width: min(100%, 240px); margin-inline: auto; }
+.homi-alarm-picker[hidden] { display: none; }
+.homi-alarm-wheel {
+    --row-height: 64px;
+    box-sizing: border-box;
+    height: calc(3 * var(--row-height)); padding-block: var(--row-height);
+    overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-type: y mandatory;
+    scrollbar-width: none; touch-action: pan-y; user-select: none;
+    border-radius: 16px; background: var(--o-soft); box-shadow: inset 0 0 0 1px var(--o-line);
+}
+.homi-alarm-wheel::-webkit-scrollbar { display: none; }
+.homi-alarm-wheel:focus-visible { outline: 2px solid var(--o-accent); outline-offset: 2px; }
+.homi-alarm-wheel > span {
+    display: grid; place-items: center; height: var(--row-height); scroll-snap-align: center;
+    color: var(--o-muted); font: 600 26px/1 var(--o-font); font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.homi-alarm-wheel > .selected {
+    border-radius: 999px; background: var(--o-accent); color: var(--o-badge); font-size: 32px;
+}
+
+</style><section class="screen" style="--o-bg:#0f2a33;--o-glass:rgba(255,255,255,0.05);--o-line:rgba(120,200,210,0.22);--o-text:#e8f6f8;--o-muted:#96aeb9;--o-accent:#5cc6cd;--o-soft:rgba(92,198,205,0.10);--o-badge:#0f2a33;"><div class="sheet"><h2>⏰ Wecker <small>Nacht</small></h2>
+<div id="controls"><div class="homi-time-controls homi-alarm">
+<div class="homi-time-readout"><div class="homi-time-value homi-alarm-digits"><button>07</button><span>:</span><button>00</button></div><p role="status">Wecker um 07:00 · werktags</p></div>
+<div class="homi-time-grid two"><button aria-pressed="false" data-g="an">Aus</button><button aria-pressed="true" data-g="an">An</button></div>
+<div class="homi-time-group"><span>Wiederholen</span><div class="homi-time-grid three">
+<button aria-pressed="false" data-g="w">Einmal</button><button aria-pressed="true" data-g="w">Werktags</button><button aria-pressed="false" data-g="w">Täglich</button></div></div>
+</div></div></div>
+<div class="kachel"><b>⏰</b> <span class="kt">Wecker um 07:00 · werktags</span><br><small>Einstieg in der Übersicht (Schlafzimmer-Tablet)</small></div></section><section class="screen" style="--o-bg:#eaf1f4;--o-glass:rgba(255,255,255,0.82);--o-line:rgba(14,154,167,0.25);--o-text:#0d2430;--o-muted:#5a7380;--o-accent:#0aa3ae;--o-soft:rgba(10,163,174,0.08);--o-badge:#ffffff;"><div class="sheet"><h2>⏰ Wecker <small>Tag</small></h2>
+<div id="controls"><div class="homi-time-controls homi-alarm">
+<div class="homi-time-readout"><div class="homi-time-value homi-alarm-digits"><button>07</button><span>:</span><button>00</button></div><p role="status">Wecker um 07:00 · werktags</p></div>
+<div class="homi-time-grid two"><button aria-pressed="false" data-g="an">Aus</button><button aria-pressed="true" data-g="an">An</button></div>
+<div class="homi-time-group"><span>Wiederholen</span><div class="homi-time-grid three">
+<button aria-pressed="false" data-g="w">Einmal</button><button aria-pressed="true" data-g="w">Werktags</button><button aria-pressed="false" data-g="w">Täglich</button></div></div>
+</div></div></div>
+<div class="kachel"><b>⏰</b> <span class="kt">Wecker um 07:00 · werktags</span><br><small>Einstieg in der Übersicht (Schlafzimmer-Tablet)</small></div></section>
+<script>
+const text={Einmal:'',Werktags:' · werktags','Täglich':' · täglich'};
+document.querySelectorAll('.screen').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;
+b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+const an=s.querySelector('[data-g=an][aria-pressed=true]').textContent==='An';const w=s.querySelector('[data-g=w][aria-pressed=true]').textContent;
+const t=an?'Wecker um 07:00'+text[w]:'kein Wecker';s.querySelector('[role=status]').textContent=t;s.querySelector('.kt').textContent=t;}));
+</script></html>
