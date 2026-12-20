@@ -81,7 +81,7 @@ Geschätzte Ersparnis bezogen auf die Spitze der Box. Keine dieser Umstellungen 
 | # | Maßnahme | Ersparnis | Qualität | Tempo | Rückweg |
 |---|---|---:|---|---|---|
 | 1 | **Prompt-Cache der KI begrenzen** (`cache-ram` 8.192 → 2.048 MiB) | **ca. 4–6 GB** | Keine Änderung | Kommt ein Prompt wieder, der nicht mehr im Cache liegt, muss er neu eingelesen werden. Auf der CPU kostet das bei 7.500 Tokens viele Sekunden. 2 GB halten etwa einen Prompt samt Checkpoints. | Einstellung entfernen, Ollama neu starten |
-| 2 | **KV-Cache `q8_0` mit Flash-Attention** | 0,4 GB fest, dazu halbieren sich Checkpoints (0,31 → 0,16 GB) und Cache-Einträge: **ca. 1,5–2 GB** in der Spitze | Auf PC 1 gemessen ohne Verlust: 96,7 % Treffer, 0 Fehlaktionen | Leicht schneller (Median 1,36 statt 1,45 s auf PC 1) | Umgebungsvariablen entfernen, Ollama neu starten |
+| 2 | KV-Cache `q8_0` mit Flash-Attention | 0,3–0,4 GB fest; mit Cache-Grenze zusätzlich nur rund 1 GB | Ohne Verlust (96,7–97,8 % Treffer) | **Auf der CPU langsamer:** Einlesen langer Prompts 150 → 79 Tok/s, erste Antwort im Median 1,2 s später (Nachmessung PC 1, `ha-llm-test/ERGEBNIS_CPU_2026-12.md`). Auf der GPU war es leicht schneller. **Nicht empfohlen.** | Umgebungsvariablen entfernen, Ollama neu starten |
 | 3 | **Weniger Kontext-Checkpoints** (32 → 4) | bis ca. 1,2 GB (f16) bzw. 0,6 GB (mit `q8_0`) | Keine Änderung | Selten Neueinlesen, wenn eine Antwort weit hinter den Fensteranfang zurückspringt | Einstellung entfernen |
 | 4 | **HA-Prompt kürzen** (weniger freigegebene Geräte, kürzere Anweisung), danach `num_ctx` 8.192 → 4.096 | Direkt nur ca. 0,1 GB (die Fenster-Schichten hängen nicht am Kontext), aber Cache-Einträge und Checkpoints werden kleiner: **ca. 1–2 GB** in der Spitze | Je nach gekürztem Inhalt; die KI kennt weniger Geräte | **Deutlich schneller auf der CPU**, weil weniger Tokens eingelesen werden. Beseitigt auch das Risiko, dass der Prompt abgeschnitten wird. | Freigaben und Anweisung aus Sicherung zurückspielen |
 | 5 | Bild-Projektor nicht laden (eigenes Modell ohne mmproj) | 0,2–0,5 GB | Keine, Homi nutzt keine Bilder | Etwas schneller beim Laden | Altes Modell-Tag wieder eintragen |
@@ -113,10 +113,51 @@ Für die KI mit 1 + 2 + 3: Grundbedarf 8,5 GB, 4 Checkpoints mit je 0,16 GB = 0,
 ## 6. Empfehlung: drei beste Maßnahmen
 
 1. **Prompt-Cache der KI auf etwa 2 GB begrenzen.** Er spart 4–6 GB, ohne die Qualität zu ändern. Vorher messen, wie oft der Cache trifft, weil verworfene Prompts auf der CPU teuer neu eingelesen werden.
-2. **KV-Cache `q8_0` mit Flash-Attention und 4 statt 32 Checkpoints.** Das spart 1,5–2,5 GB. Ohne Verlust gemessen und leicht schneller.
+2. **4 statt 32 Kontext-Checkpoints** (zusammen mit 1 umgesetzt). Ursprünglich stand hier auch KV-Cache `q8_0`. Die CPU-Nachmessung auf PC 1 zeigt aber, dass `q8_0` dort deutlich bremst und mit Cache-Grenze nur rund 1 GB spart. Er entfällt deshalb.
 3. **Piper B statt qwen06 als Stimme der Basis-Box.** Das spart etwa 3 GB und löst zugleich das Tempoproblem von qwen06 auf Mini-PC-CPUs. Es ist eine Klangentscheidung und braucht einen Hörtest.
 
-Mit 1 und 2 allein hält die Box den Grenzwert ohne Home Assistant, mit HA wird es knapp (21–22 GB). Mit allen drei bleibt sie auch mit Home Assistant klar darunter. Unabhängig davon sollte der HA-Prompt kürzer werden (Maßnahme 4), weil er fast an den Kontext stößt.
+Mit 1 und 2 allein hält die Box den Grenzwert ohne Home Assistant (PC-1-Messung: KI-Spitze 11,3 statt 14,4 GB), mit HA wird es knapp. Mit allen drei bleibt sie auch mit Home Assistant klar darunter. Unabhängig davon sollte der HA-Prompt kürzer werden (Maßnahme 4), weil er fast an den Kontext stößt.
+
+## 7. Umsetzung auf PC 2 am 20.12.2026: Prompt-Cache-Grenze
+
+Der Nutzer hat die Maßnahmen 1 und 3 für PC 2 freigegeben. KV-Cache `q8_0` wurde bewusst nicht gesetzt.
+
+**Was geändert wurde:** Zwei Benutzer-Umgebungsvariablen auf PC 2, die Ollama an den llama-server weitergibt:
+
+```
+LLAMA_ARG_CACHE_RAM=2048
+LLAMA_ARG_CTX_CHECKPOINTS=4
+```
+
+Danach wurde Ollama über die Aufgabe „Ollama Start“ neu gestartet und gemma4:12b mit `keep_alive -1` und `num_ctx 8192` vorgeladen. Homi war 36 s ohne KI. Die Heilung war währenddessen mit `PAUSE.txt` angehalten. Die Sperrdateien `OLLAMA_BELEGT.txt` lagen nicht an.
+
+**Gesichert vorher** (im Ordner `sicherung-ollama-20261220` neben der Heilung): die Aufgabe „Ollama Start“ als XML, die Ollama-Umgebungsvariablen, die Startzeile des llama-servers und der Modellstatus.
+
+**Prüfung:**
+
+- Der llama-server meldet im Log `prompt cache is enabled, size limit: 2048 MiB` und `checkpoint 1 of 4`. Die Werte sind also übernommen. Die Startzeile ist sonst unverändert (`-c 8192`, Entwurfsmodell, `-b 1024`).
+- Eine Testfrage direkt an Ollama („Wie spät ist es?“, ohne Werkzeuge, ohne Home Assistant) wurde beantwortet. Sie dauerte 24 s, weil das Modell ohne HA-Prompt 2.523 Tokens erzeugt hat. Das Tempo von 105 Tokens/s entspricht dem Normalbetrieb.
+- Wächter, Ollama, Zuhören und Stimme sind erreichbar. Der Wächter leitet zu Ollama weiter, alle Homi-Aufgaben laufen.
+
+| PC 2 | vorher | nachher (direkt nach Neustart) |
+|---|---:|---:|
+| llama-server Private Bytes | 14,5 GB | 8,0 GB |
+| Prompt-Cache | 5,5 GB (3 Prompts), Grenze 8 GB | 0 GB, Grenze 2 GB |
+| Zugesagter Speicher gesamt | 70,8 GB | 64,7 GB |
+| Grafikspeicher llama-server | 9,7 GB | 9,5 GB |
+
+Der Cache füllt sich im Betrieb wieder, jetzt aber höchstens bis 2 GB. Ob das Tempo im Alltag gleich bleibt, zeigt erst der Betrieb über mehrere Tage. Auf PC 1 war es gleich.
+
+**Rückweg (ca. 1 Minute ohne KI):** Auf PC 2 in PowerShell:
+
+```
+[Environment]::SetEnvironmentVariable('LLAMA_ARG_CACHE_RAM', $null, 'User')
+[Environment]::SetEnvironmentVariable('LLAMA_ARG_CTX_CHECKPOINTS', $null, 'User')
+```
+
+Danach die Heilung mit `PAUSE.txt` anhalten, die Prozesse `ollama app`, `ollama` und `llama-server` beenden und `Start-ScheduledTask 'Ollama Start'` ausführen. Anschließend das Modell mit `keep_alive -1` und `num_ctx 8192` vorladen und `PAUSE.txt` wieder entfernen.
+
+Nebenwirkung: Die Variablen gelten für alle llama.cpp-Programme dieses Benutzers auf PC 2, nicht nur für Ollama.
 
 ## Was nicht gemessen wurde
 
