@@ -14,6 +14,13 @@ Neue Versionen kommen oben dazu, sobald sie gebaut und geprüft sind.
 
 ## Tablet-App
 
+### 0.4.10 – 20.12.2026 (vorbereitet, noch nicht installiert)
+- **„Am Tablet bestätigen“ reagiert zuverlässiger.** Der Knopf zeigt jetzt, dass er gedrückt ist, und verzeiht ein leichtes Abrutschen vom Rand. Klappt die Bestätigung nicht, steht der Grund darunter, etwa „Zwei Finger erkannt“, „Eine andere App liegt über Homi“ oder „Bitte mit dem Finger tippen“.
+- **Neue Seite „Für Techniker“.** Oben steht der Zustand: App-Version, Homi-Box, Weckwort, Mikrofon (auch „von anderer App belegt“) und Web-Wartung. Darunter führen sechs Aufgaben direkt an die passende Stelle der technischen Oberfläche: Stimme & Weckwort, Verbindung & Kopplung, Protokolle, Anzeige & Sensoren, Gerät & Systemzugriff und Alle Einstellungen.
+- **Web-Wartung direkt freigeben.** Auf der Techniker-Seite gibt es dafür einen großen Knopf, der weiterhin einen eigenen Fingertap braucht. Das Passwort erscheint in Viererblöcken mit Countdown. Ein QR-Code enthält nur die Adresse, nie das Passwort. Mit „Neues Passwort“ wird das alte sofort ungültig.
+- **Techniker-PIN.** Der Techniker legt sie am Tablet selbst fest (6–12 Ziffern). Die erste PIN speichert Homi erst, wenn ein Administrator sie in Home Assistant unter Einstellungen → Reparaturen erlaubt („Techniker-PIN für … erlauben“). Die Anfrage gilt 10 Minuten, nur für dieses Tablet und nur einmal; ohne Bestätigung verfällt sie, und keine PIN wird gespeichert. Ändern und Entfernen geht nur mit der bisherigen PIN. Danach fragt Homi die PIN zusätzlich zum Fingertap ab, und zwar für „Für Techniker“, für die technische Oberfläche und für die Web-Wartung. Gespeichert wird nur ein gesalzener Hash. Nach 5 Fehlversuchen sperrt Homi die Eingabe, erst 30 s, dann jeweils doppelt so lange, höchstens 1 h; das gilt auch beim Ändern und Entfernen. Wer die PIN vergessen hat, entfernt den Zugang in Home Assistant und koppelt das Tablet neu. Ohne PIN verhält sich Homi wie bisher und zeigt auf der Techniker-Seite den Hinweis, eine PIN festzulegen. Braucht HA-Integration 0.5.1.
+- **„Raum ändern“ und „Neu koppeln“** stehen jetzt direkt unter Erweitert → Verbindung statt nur als Anleitung.
+
 ### 0.4.9 – 20.12.2026 (vorbereitet, noch nicht installiert)
 - **Homi merkt, wenn das Mikrofon nicht mehr ankommt.** Unten links erscheint im gewohnten Hinweis „Mikrofon von anderer App belegt“ (etwa bei einem Anruf), „Mikrofon von Android gesperrt“ (Datenschutzschalter) oder „Mikrofon liefert keinen Ton“ (10 s nur Nullen).
 - Ist das Mikrofon wieder frei, hört Homi von selbst weiter und zeigt kurz „Mikrofon an“. Liefert die Aufnahme 30 s lang nur Nullen, startet Homi sie einmal neu.
@@ -80,6 +87,9 @@ Neue Versionen kommen oben dazu, sobald sie gebaut und geprüft sind.
 ---
 
 ## HA-Integration
+
+### 0.5.1 – 20.12.2026 (vorbereitet, noch nicht eingespielt)
+- **Techniker-PIN erlauben.** Will ein Tablet seine erste Techniker-PIN festlegen, erscheint unter Einstellungen → Reparaturen „Techniker-PIN für <Tablet> erlauben“. Erst nach Absenden darf das Tablet die PIN speichern. Die Anfrage gilt 10 Minuten, ist an das Tablet gebunden und wird nur einmal abgeholt; eine neue Anfrage ersetzt die alte. Die PIN selbst erreicht Home Assistant nie, nur eine Zufallskennung. Gehört zur Tablet-App 0.4.10.
 
 ### 0.5.0 – 18.12.2026
 - **Vorschläge im Ruhebild:** Zuhause-Tipps und Tagesplanung. Feste Regeln suchen die Ideen aus, die KI formuliert nur den Text.
