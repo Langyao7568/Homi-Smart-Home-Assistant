@@ -380,6 +380,31 @@ def hat_rueckfrage(messages: list) -> bool:
     return "?" in str(vorher[-1].get("content") or "")
 
 
+def ruhemodus_ans_ende(messages: list, marke: str = "RUHEMODUS AN") -> bool:
+    """Ruhemodus-Zeile aus der Homi-Anweisung ans Ende der Systemnachricht schieben.
+
+    Die Zeile steht im HA-Template vorne im Systemprompt. Wechselt der Ruhemodus,
+    wäre sonst der ganze Rest (Werkzeuge, Geräteliste) für den Prompt-Cache neu.
+    Ändert die Nachricht an Ort und Stelle; die Marke bleibt in der Systemnachricht.
+    """
+    for m in messages or []:
+        if not (isinstance(m, dict) and m.get("role") == "system"):
+            continue
+        inhalt = m.get("content")
+        if not isinstance(inhalt, str) or marke not in inhalt:
+            return False
+        zeilen = inhalt.split("\n")
+        i = next(k for k, z in enumerate(zeilen) if marke in z)
+        block = zeilen[i].strip()
+        vorne = zeilen[:i]
+        while vorne and not vorne[-1].strip():  # Leerzeile aus dem Template gehört zum Block
+            vorne.pop()
+        rest = "\n".join(vorne + zeilen[i + 1:]).rstrip()
+        m["content"] = f"{rest}\n\n{block}" if rest else block
+        return True
+    return False
+
+
 def ist_nacht(messages: list, regeln=STANDARD) -> bool:
     nacht = regeln.nacht
     if nacht is None:
@@ -712,6 +737,9 @@ def baue_handler(ollama: str, protokoll: Protokoll, timeout: float = 600.0, *,
             messages = anfrage.get("messages") or []
             zug = zug_auswerten(messages, regeln)
             zug["nacht"] = ist_nacht(messages, regeln)
+            if regeln.nacht and ruhemodus_ans_ende(messages, regeln.nacht["marke"]):
+                # Prompt-Cache: Tag- und Nachtvariante teilen sich jetzt fast den ganzen Prompt.
+                body = json.dumps(anfrage, ensure_ascii=False).encode("utf-8")
             letzte = messages[-1] if messages and isinstance(messages[-1], dict) else {}
             if letzte.get("role") == "user" and ist_halluzination(zug["user_text"], name, hinweis):
                 # Whisper-Erfindung: gar nicht erst an das Modell geben.

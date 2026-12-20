@@ -870,5 +870,80 @@ class EndeZuEndeTest(unittest.TestCase):
         self.assertEqual(self._text(daten)[0], w.ANTWORT_NACHT)
 
 
+class RuhemodusCacheTest(unittest.TestCase):  # Prompt-Cache, 2026-12-20
+    ANWEISUNG = ("Du bist Homi.\n- Ein angehängtes \"Ja, super\" ist keine Bestätigung einer Geräteaktion.")
+    RUHE = "RUHEMODUS AN: Es ist Schlafenszeit. Antworte in einem Satz."
+    API = ('Follow these instructions for tools from "assist" (HassTurnOn, GetLiveContext):\n'
+           "Static Context: An overview of the areas and the devices in this smart home:\n"
+           "- names: Stehlampe\n  domain: light\n  areas: Wohnzimmer\n" * 40
+           + "You are in area Wohnzimmer and all generic commands should target this area.\n\n")
+
+    def _system(self, nacht: bool) -> str:
+        # Wie HA: Template gerendert und gestrippt, dann mit "\n" an den API-Prompt gehängt.
+        anweisung = self.ANWEISUNG + (f"\n\n{self.RUHE}" if nacht else "")
+        return anweisung + "\n" + self.API
+
+    def test_tag_unveraendert(self):
+        msgs = [{"role": "system", "content": self._system(False)}, {"role": "user", "content": "Licht an"}]
+        self.assertFalse(w.ruhemodus_ans_ende(msgs))
+        self.assertEqual(msgs[0]["content"], self._system(False))
+
+    def test_ohne_systemnachricht(self):
+        msgs = [{"role": "user", "content": "RUHEMODUS AN"}]
+        self.assertFalse(w.ruhemodus_ans_ende(msgs))
+        self.assertEqual(msgs[0]["content"], "RUHEMODUS AN")
+        self.assertFalse(w.ruhemodus_ans_ende([]))
+
+    def test_nacht_ans_ende(self):
+        msgs = [{"role": "system", "content": self._system(True)}, {"role": "user", "content": "Licht aus"}]
+        self.assertTrue(w.ruhemodus_ans_ende(msgs))
+        inhalt = msgs[0]["content"]
+        self.assertEqual(inhalt.count("RUHEMODUS AN"), 1)
+        self.assertTrue(inhalt.endswith("\n\n" + self.RUHE))
+        self.assertEqual(msgs[1]["content"], "Licht aus")
+        # Die Nachtregel erkennt die Marke weiter.
+        w.jetzt_stunde = lambda: 12
+        self.assertTrue(w.ist_nacht(msgs))
+
+    def test_gemeinsamer_praefix(self):
+        tag = self._system(False)
+        msgs = [{"role": "system", "content": self._system(True)}]
+        w.ruhemodus_ans_ende(msgs)
+        nacht = msgs[0]["content"]
+        vorher = len(os.path.commonprefix([tag, self._system(True)]))
+        nachher = len(os.path.commonprefix([tag, nacht]))
+        self.assertLess(vorher, len(self.ANWEISUNG) + 2)
+        # Nur der abschließende Zeilenumbruch des API-Prompts unterscheidet sich höchstens.
+        self.assertGreaterEqual(nachher, len(tag.rstrip()))
+
+    def test_zweimal_stabil(self):
+        msgs = [{"role": "system", "content": self._system(True)}]
+        w.ruhemodus_ans_ende(msgs)
+        erst = msgs[0]["content"]
+        w.ruhemodus_ans_ende(msgs)
+        self.assertEqual(msgs[0]["content"], erst)
+
+
+class RuhemodusProxyTest(EndeZuEndeTest):  # Prompt-Cache, 2026-12-20
+    def test_body_umgestellt(self):
+        sys_nacht = "Du bist Homi.\n\nRUHEMODUS AN: leise.\nFollow these instructions.\n\n"
+        msgs = [{"role": "system", "content": sys_nacht}, {"role": "user", "content": "Ist es spät?"}]
+        FakeOllama.antwort_text = "Es ist spät."
+        self._post({"model": "gemma4", "messages": msgs, "stream": False})
+        gesendet = json.loads(FakeOllama.bodies[-1])
+        self.assertEqual(gesendet["messages"][0]["content"],
+                         "Du bist Homi.\nFollow these instructions.\n\nRUHEMODUS AN: leise.")
+        self.assertEqual(gesendet["messages"][1], msgs[1])
+        self.assertEqual(gesendet["model"], "gemma4")
+        self.assertIn("tools", gesendet)
+
+    def test_body_tag_unveraendert(self):
+        body = {"model": "gemma4", "stream": False, "messages": [
+            {"role": "system", "content": "Du bist Homi.\nFollow these instructions.\n\n"},
+            {"role": "user", "content": "Ist es spät?"}]}
+        FakeOllama.antwort_text = "Es ist spät."
+        self._post(body)
+        self.assertEqual(FakeOllama.bodies[-1], json.dumps(body).encode())
+
 if __name__ == "__main__":
     unittest.main()
