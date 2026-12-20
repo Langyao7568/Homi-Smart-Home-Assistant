@@ -36,13 +36,13 @@ class _TestErkenner:
     def __init__(self, art: str) -> None:
         self.art = art
 
-    def erkenne(self, audio: np.ndarray, sprechdauer_s: float) -> Ergebnis:
+    def erkenne(self, audio: np.ndarray, sprechdauer_s: float, prompt: str | None = None) -> Ergebnis:
         if self.art == "haengt" and len(audio) > 16000:
             time.sleep(3600)
         if self.art == "absturz" and len(audio) > 16000:
             import os
             os._exit(9)
-        return Ergebnis(text=f"{len(audio)} Samples", versuche=1)
+        return Ergebnis(text=f"{len(audio)} Samples" + (f" [{prompt}]" if prompt else ""), versuche=1)
 
 
 def _arbeiter(conn, modell: str, prompt: str, device: str, dtype: str, aufwaerm: Optional[bytes]) -> None:
@@ -71,7 +71,7 @@ def _arbeiter(conn, modell: str, prompt: str, device: str, dtype: str, aufwaerm:
         if auftrag[0] == "ende":
             return
         try:
-            erg = e.erkenne(np.frombuffer(auftrag[1], np.float32), auftrag[2])
+            erg = e.erkenne(np.frombuffer(auftrag[1], np.float32), auftrag[2], *auftrag[3:4])
             conn.send(("ok", dataclasses.asdict(erg)))
         except Exception:
             conn.send(("fehler", traceback.format_exc()))
@@ -119,12 +119,12 @@ class GpuProzess:
     def neu_starten(self) -> None:
         self.starten()
 
-    def erkenne(self, audio: np.ndarray, sprechdauer_s: float) -> Ergebnis:
+    def erkenne(self, audio: np.ndarray, sprechdauer_s: float, prompt: str | None = None) -> Ergebnis:
         with self._lock:
             if self._conn is None or self._proc is None or not self._proc.is_alive():
                 raise GpuHaenger("GPU-Prozess läuft nicht")
             try:
-                self._conn.send(("erkenne", audio.astype(np.float32).tobytes(), sprechdauer_s))
+                self._conn.send(("erkenne", audio.astype(np.float32).tobytes(), sprechdauer_s, prompt))
                 bereit = self._conn.poll(self.zeitlimit_s)
             except (EOFError, OSError) as fehler:
                 self._stoppen()

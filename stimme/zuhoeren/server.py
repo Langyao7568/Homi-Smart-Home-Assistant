@@ -38,6 +38,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from aufnahmen import Aufnahmen  # noqa: E402
+from hinweis import Hinweisquelle  # noqa: E402
 from erkenner import RATE, SPRACHE  # noqa: E402
 from schutz import Ergebnis  # noqa: E402
 
@@ -54,7 +55,7 @@ class Erkenner(Protocol):
     name: str
     geraet: str
 
-    def erkenne(self, audio: np.ndarray, sprechdauer_s: float) -> Ergebnis: ...
+    def erkenne(self, audio: np.ndarray, sprechdauer_s: float, prompt: str | None = None) -> Ergebnis: ...
 
 
 def lese_wav(pfad: Path) -> np.ndarray:
@@ -108,6 +109,10 @@ class Dienst:
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     _neustart: Optional[asyncio.Task] = None
     aufnahmen: Optional[Aufnahmen] = None
+    hinweis: Optional[Callable[[], str]] = None  # aktueller Vokabel-Hinweis (#82); None = fest im Erkenner
+
+    def _args(self, audio: np.ndarray, sprechdauer: float) -> tuple:
+        return (audio, sprechdauer) if self.hinweis is None else (audio, sprechdauer, self.hinweis())
 
     def __post_init__(self) -> None:
         if self.gpu is None:
@@ -153,7 +158,8 @@ class Dienst:
         loop = asyncio.get_running_loop()
         assert self.gpu is not None
         return await asyncio.wait_for(
-            loop.run_in_executor(self.gpu_executor, self.gpu.erkenne, audio, sprechdauer), self.zeitlimit_s + 2
+            loop.run_in_executor(self.gpu_executor, self.gpu.erkenne, *self._args(audio, sprechdauer)),
+            self.zeitlimit_s + 2,
         )
 
     async def erkenne(self, audio: np.ndarray) -> tuple[Ergebnis, str]:
@@ -181,7 +187,7 @@ class Dienst:
                     if self.fehler_in_folge >= self.max_fehler:
                         self._gpu_ausgefallen(f"{self.fehler_in_folge} Fehler in Folge")
             cpu = await self._cpu_erkenner()
-            erg = await loop.run_in_executor(self.cpu_executor, cpu.erkenne, audio, sprechdauer)
+            erg = await loop.run_in_executor(self.cpu_executor, cpu.erkenne, *self._args(audio, sprechdauer))
             return erg, "cpu"
 
     async def selbstpruefung(self, audio: np.ndarray) -> bool:
@@ -294,6 +300,9 @@ def _baue_dienst(args: argparse.Namespace) -> tuple[Dienst, np.ndarray]:
                 raise
             _LOGGER.exception("GPU nicht nutzbar, starte mit CPU-Rückfall (Neustart wird später versucht)")
     dienst = Dienst(gpu=gpu, lade_cpu=lade_cpu, sprachpruefer=vad.sprechdauer, zeitlimit_s=args.zeitlimit)
+    if args.hinweis_datei:
+        dienst.hinweis = Hinweisquelle(Path(args.hinweis_datei), PROMPT).aktuell
+        _LOGGER.info("Vokabel-Hinweis aus %s: %s", args.hinweis_datei, dienst.hinweis())
     dienst.gpu_ok = gpu is not None and gpu._proc is not None
     if lade_cpu is not None and (args.cpu_vorladen or not dienst.gpu_ok):
         dienst._cpu = lade_cpu()
@@ -353,6 +362,7 @@ def main() -> int:
     p.add_argument("--aufnahmen-ordner", help="Lokaler Ordner für WAV und JSON (Standard: aus)")
     p.add_argument("--aufnahmen-max", type=int, default=2000, help="Maximale Anzahl Aufnahmen (Standard: 2000)")
     p.add_argument("--aufnahmen-tage", type=int, default=14, help="Aufbewahrung in Tagen (Standard: 14)")
+    p.add_argument("--hinweis-datei", help="Vokabel-Hinweis aus HA (#82); fehlt die Datei, gilt der feste Hinweis")
     p.add_argument("--log-file", type=Path)
     args = p.parse_args()
     if args.aufnahmen_ordner and (args.aufnahmen_max < 1 or args.aufnahmen_tage < 1):

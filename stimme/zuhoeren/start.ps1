@@ -17,7 +17,9 @@ param(
     # Nur für lokale Testsätze. Ohne Ordner werden keine Anfragen gespeichert.
     [string]$AufnahmenOrdner = '',
     [int]$AufnahmenMax = 2000,
-    [int]$AufnahmenTage = 14
+    [int]$AufnahmenTage = 14,
+    # Vokabel-Hinweis mit Namen aus HA (#82). Fehlt die Datei, gilt der feste Hinweis; Datei löschen = Rückweg.
+    [string]$HinweisDatei = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,6 +69,9 @@ if (-not $CpuRueckfall -and -not $NurCpu) {
 }
 if ($CpuVorladen) {
     $serverArguments += '--cpu-vorladen'
+}
+if (-not [string]::IsNullOrWhiteSpace($HinweisDatei)) {
+    $serverArguments += @('--hinweis-datei', $HinweisDatei)
 }
 if (-not [string]::IsNullOrWhiteSpace($AufnahmenOrdner)) {
     $serverArguments += @(

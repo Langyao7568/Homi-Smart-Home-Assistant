@@ -59,8 +59,20 @@ def test_kompressionsrate():
 
 def test_nur_prompt_braucht_zwei_woerter():
     assert not nur_prompt("Homi.", PROMPT)
-    assert nur_prompt("Homi, Sonos", PROMPT)
+    assert nur_prompt("Homi, Saugi", PROMPT)  # Anfang des Hinweises
+    assert nur_prompt("Homi, Sonos, Dyson", PROMPT)
+    assert nur_prompt("Homi, Saugi, Saugi", PROMPT)
     assert not nur_prompt("Homi, Sonos an", PROMPT)
+
+
+GROSSER_PROMPT = "Homi, Saugi, Saros, Dyson, Sonos, Schlafzimmer, Wohnzimmer, Küche, Bürolicht, Musik."
+
+
+def test_nur_prompt_laesst_kurze_befehle_aus_hinweiswoertern_durch():
+    assert not nur_prompt("Wohnzimmer, Musik.", GROSSER_PROMPT)
+    assert not nur_prompt("Saugi Küche", GROSSER_PROMPT)
+    assert nur_prompt("Schlafzimmer, Wohnzimmer, Küche.", GROSSER_PROMPT)
+    assert nur_prompt("Homi, Saugi.", GROSSER_PROMPT)
 
 
 def test_mit_schutz_nimmt_ersten_guten_versuch():

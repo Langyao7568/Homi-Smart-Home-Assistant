@@ -41,10 +41,18 @@ def hat_wiederholung(text: str, *, min_wdh: int = MIN_WIEDERHOLUNG, max_n: int =
 
 
 def nur_prompt(text: str, prompt: str) -> bool:
-    """Wahr, wenn der Text nur aus Wörtern des Vokabel-Hinweises besteht (mind. 2 Wörter)."""
+    """Wahr, wenn der Text wie ein nachgesprochener Vokabel-Hinweis aussieht.
+
+    Alle Wörter stammen aus dem Hinweis und es sind mindestens drei, oder es sind zwei, die
+    genau den Anfang des Hinweises wiederholen ("Homi, Saugi"). Kurze echte Befehle aus
+    Hinweiswörtern wie "Wohnzimmer, Musik" bleiben so erlaubt (#82).
+    """
     w = woerter(text)
-    vokabular = set(woerter(prompt))
-    return len(w) >= 2 and bool(vokabular) and all(x in vokabular for x in w)
+    p = woerter(prompt)
+    vokabular = set(p)
+    if len(w) < 2 or not vokabular or not all(x in vokabular for x in w):
+        return False
+    return len(w) >= 3 or w == p[:len(w)]
 
 
 def pruefe(text: str, sprechdauer_s: float, prompt: str) -> Optional[str]:

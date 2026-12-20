@@ -57,13 +57,19 @@ class GpuErkenner:
             .to(device)
             .eval()
         )
-        self._prompt = prompt
-        self._prompt_text = prompt.strip()
-        self._prompt_ids = torch.tensor(self._proc.get_prompt_ids(prompt)).to(device) if prompt else None
+        self._setze_prompt(prompt)
         self.geraet = torch.cuda.get_device_name(0) if device.startswith("cuda") else device
 
-    def erkenne(self, audio: np.ndarray, sprechdauer_s: float) -> Ergebnis:
+    def _setze_prompt(self, prompt: str) -> None:
+        self._prompt = prompt
+        self._prompt_text = prompt.strip()
+        self._prompt_ids = (self._torch.tensor(self._proc.get_prompt_ids(prompt)).to(self._device)
+                            if prompt else None)
+
+    def erkenne(self, audio: np.ndarray, sprechdauer_s: float, prompt: str | None = None) -> Ergebnis:
         torch = self._torch
+        if prompt is not None and prompt != self._prompt:
+            self._setze_prompt(prompt)
         with torch.inference_mode():
             feats = self._proc(_kuerzen(audio), sampling_rate=RATE, return_tensors="pt").input_features
             feats = feats.to(self._device, self._dtype)
@@ -104,8 +110,10 @@ class CpuErkenner:
         self._prompt = prompt
         self.geraet = f"CPU {threads} Threads {compute_type}"
 
-    def erkenne(self, audio: np.ndarray, sprechdauer_s: float) -> Ergebnis:
+    def erkenne(self, audio: np.ndarray, sprechdauer_s: float, prompt: str | None = None) -> Ergebnis:
         audio = _kuerzen(audio)
+        if prompt is not None:
+            self._prompt = prompt
 
         def dekodiere(v: Versuch) -> str:
             segs, _ = self._model.transcribe(

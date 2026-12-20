@@ -18,7 +18,7 @@ Ein Wyoming-Spracherkennungsdienst für Home Assistant. Er nutzt Whisper large-v
 1. **Sprachprüfung (VAD):** Ist keine Sprache erkennbar (Stille, reines Rauschen), kommt sofort ein leerer Text zurück. Das Modell wird dann gar nicht gefragt, kann also auch nichts erfinden wie „Untertitelung des ZDF“ oder den Vokabel-Hinweis.
 2. **GPU-Erkennung mit Schutz.** Ein Ergebnis wird verworfen, wenn es
    - eine bekannte Halluzination ist (Untertitel…, „Danke fürs Zuschauen“ …),
-   - nur aus Wörtern des Vokabel-Hinweises besteht,
+   - wie ein nachgesprochener Vokabel-Hinweis aussieht: nur Hinweiswörter und mindestens drei davon, oder genau der Anfang des Hinweises („Homi, Saugi“); zwei Hinweiswörter wie „Wohnzimmer, Musik“ bleiben erlaubt,
    - eine Wortgruppe dreimal hintereinander wiederholt,
    - eine Kompressionsrate über 2,4 hat,
    - mehr als 6 Wörter pro Sekunde Sprechdauer enthält.
@@ -61,6 +61,27 @@ Nach der Antwort an HA schreibt der Dienst im Hintergrund je Anfrage `JJJJMMTT-h
 ```
 
 Das Werkzeug zeigt Anzahl, Gesamtdauer und Median der Erkennungszeit und erstellt im Aufnahmeordner eine neue `testsatz-<Nummer>.aufnahmen.csv` (UTF-8, Komma). `leer` kennzeichnet fehlenden Text, `kurz` sonst eine Audiodauer unter einer Sekunde. Nach dem Anhören den tatsächlichen Wortlaut in `richtig` eintragen. Frühere CSV-Dateien bleiben erhalten. **Nach Abschluss WAV, JSON und CSV lokal löschen.** Die Rotation erfasst keine CSV und läuft bei ausgeschaltetem Mitschnitt nicht weiter.
+
+## Namens-Hinweis aus Home Assistant (#82)
+
+Whisper verhört eigene Namen leicht („Führerlicht“ statt „Bürolicht“). Ein längerer Vokabel-Hinweis mit den Raum-, Geräte- und Szenennamen aus HA hilft dagegen. `hinweis.py` holt die für den Sprachassistenten freigegebenen Namen über die HA-WebSocket-API und schreibt höchstens 40 Wörter in eine Textdatei. Bereiche mit Licht bekommen zusätzlich „<Bereich>licht“ (Bürolicht, Küchenlicht). Mit `--ohne` bleiben Fehlhörungen draußen, die als Alias in HA stehen.
+
+```powershell
+python hinweis.py --ha-url <HA-Adresse> --datei C:\Homi\zuhoeren\hinweis.txt --ohne "Führerlicht,Warschraum"
+```
+
+Das Token kommt aus der Umgebungsvariablen `HOMI_HA_TOKEN` (Benutzer). Mit `-HinweisDatei <Pfad>` in `start.ps1` liest der Dienst die Datei bei jeder Anfrage, wenn sie sich geändert hat; ein Neustart ist nicht nötig. Fehlt die Datei oder ist sie leer, gilt wieder der feste Hinweis. **Rückweg:** Datei löschen. `hinweis-einrichten.ps1` legt die Aufgabe „Homi Zuhoeren Hinweis“ an, die die Datei bei der Anmeldung und dann stündlich neu schreibt.
+
+**Messung auf PC 1 (20.12.2026):** 22 echte Anfragen mit Namen, 36 echte Befehle, 350 synthetische Sätze mit Namen (6 Stimmen, sauber, fern, Störgeräusch) und 165 Störungen ohne Befehl.
+
+| Variante | Namen echt | Namen synthetisch | WER synthetisch | Phantome mit Namen | Median / p90 |
+|---|---|---|---|---|---|
+| heute (5 Wörter) | 10/23 | 245/518 | 85,5 % | 15 | 0,22 / 1,22 s |
+| ohne Hinweis | 10/23 | 204/518 | 91,3 % | 9 | 0,22 / 0,87 s |
+| HA-Hinweis, alte Regel | 13/23 | 296/518 | 73,5 % | 17 | 0,24 / 1,24 s |
+| **HA-Hinweis, neue Regel** | **14/23** | **310/518** | **70,7 %** | **19** | **0,23 / 1,22 s** |
+
+Bürolicht wird mit dem HA-Hinweis in allen vier echten Fällen richtig erkannt (vorher keiner). Die zusätzlichen Phantome sind fast nur „Musik“ bei echter Hintergrundmusik. Die hohe WER der synthetischen Sätze kommt von schwachen Testvoices und dem Hall; aussagekräftig ist der Vergleich zwischen den Varianten.
 
 ## Tests (PC 1)
 ```powershell
