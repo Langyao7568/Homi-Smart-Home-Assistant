@@ -28,7 +28,7 @@ QPY = Path("F:/Wuxia/neues-spiel-konzepte/audio/stimmen-lokal/.venv/Scripts/pyth
 PPY = Path("F:/piper-train/.venv/Scripts/python.exe")
 WPY = Path("F:/EZ Tech & Solutions/virtueller-prototyp/voice/.venv/Scripts/python.exe")
 ZPY = ROOT / ".venv-z/Scripts/python.exe"
-WHISPER = Path("C:/Users/Administrator/.cache/huggingface/hub") / alt.WHISPER.parent.parent.name / "snapshots" / alt.WHISPER.name
+WHISPER = (Path.home() / ".cache/huggingface/hub") / alt.WHISPER.parent.parent.name / "snapshots" / alt.WHISPER.name
 
 
 def lokal(name):
