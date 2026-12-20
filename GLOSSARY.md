@@ -42,6 +42,14 @@ _Avoid_: Edition, Tarif, Modell
 Alles Homi-Eigene eines **Zuhauses**, das Home Assistant nicht kennt: **Persönlichkeit**, Menschen und ihre **Rollen**, welche Geräte Homi steuern darf, und Homis Regeln. Geräte, ihre Namen und Räume gehören nicht dazu.
 _Avoid_: Konfiguration, Config, homi.lokal
 
+**Prototyp**:
+Die erste **Homi-Box**, Stufe Basis, die wir im **Test-Zuhause** erproben, bevor eine Homi-Box an einen **Kunden** geht.
+_Avoid_: Testgerät, Muster, Demo
+
+**Abnahmetest**:
+Der Dauertest mit festen Grenzwerten, den Homi bestehen muss, bevor der **Prototyp** in Betrieb geht.
+_Avoid_: Hardwaretest, Probelauf, Abnahme nach Gefühl
+
 **Homi-Version**:
 Ein freigegebener Stand von Homi, den sich jede **Homi-Box** selbst holt, nachdem er im **Test-Zuhause** gelaufen ist.
 _Avoid_: Release, Update, Build
@@ -73,6 +81,10 @@ _Avoid_: Bildschirmschoner, Screensaver, Startseite
 **Hinweis**:
 Eine kurze Mitteilung von Homi im **Ruhebild**, etwa dass die Wäsche fertig ist. Persönliche Hinweise erscheinen nur in **privaten Räumen**. Nur dringende Hinweise wie Wasser oder Rauch spricht Homi auch aus, auf allen Tablets und auch nachts.
 _Avoid_: Benachrichtigung, Notification, Meldung
+
+**Vorschlag**:
+Eine Idee von Homi, was im **Zuhause** getan werden könnte. Sie erscheint im **Ruhebild** zum Annehmen oder Ablehnen. Anders als ein **Hinweis** will ein Vorschlag eine Entscheidung. Angenommen führt Homi ihn mit den Rechten der **Rolle** des Tablets aus. Schlösser, Garage und Alarm kommen in Vorschlägen nicht vor. Abgelehnt kommt er 30 Tage nicht wieder. Persönliche Vorschläge erscheinen nur in **privaten Räumen**.
+_Avoid_: Tipp, Empfehlung, Hinweis
 
 **Privater Raum**:
 Ein Raum, in dem Homi persönliche **Hinweise** wie Termine zeigen darf, etwa Büro oder Schlafzimmer. Alle anderen Räume sind Gemeinschaftsräume, in denen auch **Gäste** stehen können.

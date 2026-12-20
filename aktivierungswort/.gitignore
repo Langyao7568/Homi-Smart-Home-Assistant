@@ -1,1 +1,11 @@
 /export_v6/
+/export_v7/
+/v7/daten_v7/
+/v7/STATUS.txt
+/v7/training.lock
+/export_v8/
+/v8/daten_v8/
+/v8/STATUS.txt
+/v8/training.lock
+# Automatische Transkripte bleiben lokal.
+/v8/FEHLSTARTS_v7.md

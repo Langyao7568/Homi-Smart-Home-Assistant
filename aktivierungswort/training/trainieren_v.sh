@@ -6,6 +6,11 @@ VERSION="${VERSION:?VERSION fehlt}"
 NEG_GEWICHT="${NEG_GEWICHT:-6.0}"
 SPEECH_GEWICHT="${SPEECH_GEWICHT:-10.0}"
 SCHRITTE="${SCHRITTE:-20000}"
+restore=1
+if [[ "$VERSION" == v8 ]]; then
+  FORTSETZEN=0
+  restore=0
+fi
 cd "$ARBEIT"
 if [ -e "export_$VERSION" ] || { [ -e "trained_models/hey_homi_$VERSION" ] && [ "${FORTSETZEN:-0}" != 1 ]; }; then
   echo "Version $VERSION existiert schon, Abbruch"
@@ -63,7 +68,7 @@ PY
 
 python -m microwakeword.model_train_eval \
   --training_config=training_parameters_$VERSION.yaml \
-  --train 1 --restore_checkpoint 1 \
+  --train 1 --restore_checkpoint "$restore" \
   --test_tf_nonstreaming 0 --test_tflite_nonstreaming 0 --test_tflite_nonstreaming_quantized 0 \
   --test_tflite_streaming 0 --test_tflite_streaming_quantized 1 \
   --use_weights best_weights \

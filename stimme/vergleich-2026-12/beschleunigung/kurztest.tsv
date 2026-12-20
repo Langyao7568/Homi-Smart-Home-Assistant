@@ -1,0 +1,10 @@
+variante	gruppe	signale	pcm_gleich	volltreffer	whisper	median_hz	spanne_ht
+Basis	proben	7	7	7	1.0	332.06143	11.11347
+codec	proben	7	0	7	1.0	354.81086	10.32833
+kombi2	proben	7	7	7	1.0	332.06143	11.11347
+komma	proben	7	0	7	1.0	350.92014	9.7799
+pipeline	proben	7	7	7	1.0	332.06143	11.11347
+q4	proben	7	0	7	1.0	351.14929	9.04186
+q5	proben	7	0	7	1.0	349.61714	8.27727
+q6	proben	7	0	6	0.98413	343.69643	9.21277
+ref3	proben	7	0	6	0.98413	355.296	12.2171

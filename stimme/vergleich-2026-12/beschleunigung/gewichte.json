@@ -1,0 +1,26 @@
+{
+  "codec-Q8_0.gguf": {
+    "bytes": 291150624,
+    "sha256": "1883beeed99348fc35e23dd225e9082f93f6f8c109330a33d935baa8acdbfd94"
+  },
+  "talker-F32.gguf": {
+    "bytes": 3664526336,
+    "sha256": "f6a34bfa8b2a62294300ed33de52443b8d9e8efc5dafeca1b1c22cb4684d786e"
+  },
+  "talker-Q4_K_M.gguf": {
+    "bytes": 628905056,
+    "sha256": "4b468ec7b1f62b90ef4ca316c0aa57deadfd54b2cf9651703ea753cedaf04226"
+  },
+  "talker-Q5_K_M.gguf": {
+    "bytes": 698897504,
+    "sha256": "effcfc6c7f596d36eb1a773e8aaf97760ded7876eaba68d5502c5915b3a26863"
+  },
+  "talker-Q6_K.gguf": {
+    "bytes": 773264448,
+    "sha256": "87532deefbd1347f07038c264a255048003bf7da0e9bcff86ed4e913680e2058"
+  },
+  "talker-Q8_0.gguf": {
+    "bytes": 992615488,
+    "sha256": "d54dbaf10591421fa764ed630d764efa717ae40cd959bd48c66d4eb1af226426"
+  }
+}

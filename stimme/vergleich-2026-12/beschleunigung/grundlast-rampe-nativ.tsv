@@ -1,0 +1,56 @@
+nr	reihe	sekunden	cpu	fremd	gpu	freigabe	prozesse
+35	basis-4-last-1	10.002	13.413	13.413	7.965	0	svchost.exe 9.41 | System 0.71 | cam_helper.exe 0.36 | NZXT CAM.exe 0.34 | MsMpEng.exe 0.33 | RuntimeBroker.exe 0.23
+36	basis-4-last-1	10.001	15.837	15.832	8.309	0	node.exe 3.44 | System 0.51 | NZXT CAM.exe 0.41 | MsMpEng.exe 0.39 | codex.exe 0.38 | cam_helper.exe 0.36
+37	basis-4-last-1	10.001	4.286	4.276	8.088	1	node.exe 0.48 | System 0.45 | cam_helper.exe 0.41 | NZXT CAM.exe 0.36 | MsMpEng.exe 0.30 | codex.exe 0.28
+38	basis-4-last-1	10.001	2.304	2.304	8.013	1	cam_helper.exe 0.34 | NZXT CAM.exe 0.33 | System 0.31 | L-Connect-Service.exe 0.17 | MsMpEng.exe 0.16 | chrome.exe 0.12
+39	basis-4-last-2	10.001	3.234	3.234	8.071	1	System 0.46 | cam_helper.exe 0.39 | MsMpEng.exe 0.34 | NZXT CAM.exe 0.32 | claude.exe 0.22 | L-Connect-Service.exe 0.17
+40	basis-4-last-3	10.001	1.839	1.839	8.01	1	cam_helper.exe 0.36 | NZXT CAM.exe 0.32 | System 0.23 | L-Connect-Service.exe 0.17 | svchost.exe 0.14 | chrome.exe 0.10
+41	basis-4-frei-1	10.001	2.028	2.028	8.04	1	NZXT CAM.exe 0.39 | cam_helper.exe 0.39 | System 0.27 | L-Connect-Service.exe 0.18 | chrome.exe 0.16 | svchost.exe 0.08
+42	basis-4-frei-2	10.001	1.849	1.849	8.114	1	System 0.34 | cam_helper.exe 0.33 | NZXT CAM.exe 0.31 | L-Connect-Service.exe 0.19 | chrome.exe 0.14 | WmiPrvSE.exe 0.11
+43	basis-4-frei-3	10.001	2.546	2.546	8.178	1	System 0.62 | cam_helper.exe 0.39 | NZXT CAM.exe 0.29 | chrome.exe 0.17 | L-Connect-Service.exe 0.16 | adb.exe 0.15
+44	basis-4-4k-1	10.001	2.18	2.175	8.09	1	System 0.47 | cam_helper.exe 0.36 | NZXT CAM.exe 0.26 | WmiPrvSE.exe 0.13 | chrome.exe 0.13 | L-Connect-Service.exe 0.11
+45	basis-4-4k-2	10.001	2.567	2.567	8.119	1	System 0.63 | cam_helper.exe 0.39 | NZXT CAM.exe 0.33 | chrome.exe 0.20 | L-Connect-Service.exe 0.16 | svchost.exe 0.13
+46	basis-4-4k-3	10.001	2.051	2.051	8.177	1	cam_helper.exe 0.35 | NZXT CAM.exe 0.29 | System 0.23 | chrome.exe 0.19 | L-Connect-Service.exe 0.16 | WmiPrvSE.exe 0.11
+47	basis-4-2k-smt-1	10.001	1.719	1.714	8.072	1	cam_helper.exe 0.37 | System 0.32 | NZXT CAM.exe 0.32 | L-Connect-Service.exe 0.17 | chrome.exe 0.15 | svchost.exe 0.09
+48	basis-4-2k-smt-2	10.001	2.316	2.311	8.148	1	System 0.69 | cam_helper.exe 0.37 | NZXT CAM.exe 0.29 | L-Connect-Service.exe 0.17 | svchost.exe 0.12 | chrome.exe 0.12
+49	basis-4-2k-smt-3	10.001	2.398	2.349	8.097	1	System 0.76 | cam_helper.exe 0.37 | NZXT CAM.exe 0.32 | L-Connect-Service.exe 0.20 | chrome.exe 0.12 | RiotClientServices.exe 0.10
+50	basis-8-frei-1	10.001	1.913	1.908	8.071	1	cam_helper.exe 0.38 | NZXT CAM.exe 0.32 | System 0.23 | L-Connect-Service.exe 0.19 | chrome.exe 0.17 | svchost.exe 0.09
+51	basis-8-frei-2	10.002	2.329	2.329	8.169	1	System 0.59 | cam_helper.exe 0.36 | NZXT CAM.exe 0.33 | chrome.exe 0.19 | L-Connect-Service.exe 0.11 | svchost.exe 0.08
+52	basis-8-frei-3	10.001	2.278	2.278	8.102	1	System 0.43 | cam_helper.exe 0.39 | NZXT CAM.exe 0.24 | RiotClientServices.exe 0.17 | chrome.exe 0.16 | L-Connect-Service.exe 0.14
+358	rampe-nativ-4-last-1	10.001	16.703	16.703	42.087	0	LeagueClientUxRender.exe 4.38 | LeagueClient.exe 2.08 | claude.exe 1.84 | chrome.exe 1.43 | dwm.exe 1.15 | LeagueClientUx.exe 1.01
+359	rampe-nativ-4-last-1	10.002	13.72	13.715	42.041	0	LeagueClientUxRender.exe 4.10 | LeagueClient.exe 2.02 | LeagueClientUx.exe 1.25 | dwm.exe 0.98 | System 0.90 | claude.exe 0.48
+360	rampe-nativ-4-last-1	10.002	20.873	20.868	20.196	0	LeagueClientUxRender.exe 6.34 | LeagueClient.exe 1.98 | dwm.exe 1.45 | LeagueClientUx.exe 1.42 | System 1.21 | python.exe 1.11
+361	rampe-nativ-4-last-1	10.001	23.681	23.676	34.357	0	League of Legends.exe 4.88 | MsMpEng.exe 3.76 | Discord.exe 2.50 | LeagueClient.exe 2.01 | LeagueClientUxRender.exe 1.82 | LeagueClientUx.exe 1.21
+362	rampe-nativ-4-last-1	10.001	15.295	15.285	53.759	0	League of Legends.exe 4.39 | LeagueClient.exe 2.01 | LeagueClientUx.exe 1.20 | LeagueClientUxRender.exe 1.16 | dwm.exe 1.03 | Discord.exe 0.73
+363	rampe-nativ-4-last-1	10.001	14.179	14.179	54.058	0	League of Legends.exe 2.94 | LeagueClient.exe 2.02 | LeagueClientUxRender.exe 1.86 | LeagueClientUx.exe 1.13 | vgc.exe 1.00 | Discord.exe 0.89
+364	rampe-nativ-4-last-1	10.002	23.811	23.806	53.966	0	vgc.exe 4.09 | League of Legends.exe 3.56 | LeagueClient.exe 2.01 | LeagueClientUxRender.exe 1.83 | LeagueClientUx.exe 1.30 | System 1.26
+365	rampe-nativ-4-last-1	10.001	2.68	2.675	8.249	1	System 0.55 | cam_helper.exe 0.39 | NZXT CAM.exe 0.31 | L-Connect-Service.exe 0.17 | WmiPrvSE.exe 0.11 | L-Connect 3.exe 0.08
+366	rampe-nativ-4-last-2	10.001	1.917	1.912	8.299	1	System 0.46 | cam_helper.exe 0.37 | NZXT CAM.exe 0.33 | L-Connect-Service.exe 0.13 | WmiPrvSE.exe 0.11 | RiotClientServices.exe 0.07
+367	rampe-nativ-4-last-3	10.001	1.591	1.591	8.318	1	System 0.37 | cam_helper.exe 0.37 | NZXT CAM.exe 0.28 | L-Connect-Service.exe 0.17 | svchost.exe 0.09 | WmiPrvSE.exe 0.09
+368	rampe-nativ-4-frei-1	10.001	2.265	2.26	8.332	1	cam_helper.exe 0.42 | NZXT CAM.exe 0.31 | System 0.23 | L-Connect-Service.exe 0.17 | svchost.exe 0.10 | WmiPrvSE.exe 0.09
+369	rampe-nativ-4-frei-2	10.001	1.495	1.485	8.281	1	cam_helper.exe 0.34 | NZXT CAM.exe 0.26 | svchost.exe 0.17 | L-Connect-Service.exe 0.13 | System 0.10 | WmiPrvSE.exe 0.08
+370	rampe-nativ-4-frei-3	10.001	2.434	2.429	8.354	1	cam_helper.exe 0.37 | NZXT CAM.exe 0.30 | System 0.24 | L-Connect-Service.exe 0.14 | svchost.exe 0.09 | WmiPrvSE.exe 0.09
+371	rampe-nativ-4-4k-1	10.002	1.959	1.954	8.338	1	System 0.40 | cam_helper.exe 0.39 | NZXT CAM.exe 0.29 | L-Connect-Service.exe 0.14 | WmiPrvSE.exe 0.11 | svchost.exe 0.09
+372	rampe-nativ-4-4k-2	10.001	3.045	3.04	8.208	1	System 0.47 | cam_helper.exe 0.38 | NZXT CAM.exe 0.34 | L-Connect-Service.exe 0.11 | WmiPrvSE.exe 0.09 | svchost.exe 0.08
+373	rampe-nativ-4-4k-3	10.001	1.959	1.959	8.338	1	cam_helper.exe 0.39 | System 0.37 | NZXT CAM.exe 0.28 | L-Connect-Service.exe 0.14 | WmiPrvSE.exe 0.11 | svchost.exe 0.10
+374	rampe-nativ-4-2k-smt-1	10.001	2.309	2.309	8.3	1	System 0.39 | cam_helper.exe 0.39 | NZXT CAM.exe 0.30 | L-Connect-Service.exe 0.20 | RiotClientServices.exe 0.11 | WmiPrvSE.exe 0.09
+375	rampe-nativ-4-2k-smt-2	10.002	2.091	2.082	8.377	1	cam_helper.exe 0.38 | NZXT CAM.exe 0.32 | L-Connect-Service.exe 0.21 | System 0.20 | WmiPrvSE.exe 0.11 | svchost.exe 0.10
+376	rampe-nativ-4-2k-smt-3	10.001	2.474	2.465	8.306	1	System 0.49 | cam_helper.exe 0.38 | NZXT CAM.exe 0.32 | chrome.exe 0.16 | L-Connect-Service.exe 0.12 | svchost.exe 0.10
+377	rampe-nativ-8-frei-1	10.001	2.941	2.936	8.366	1	System 0.43 | RiotClientServices.exe 0.41 | cam_helper.exe 0.34 | NZXT CAM.exe 0.27 | Riot Client.exe 0.22 | L-Connect-Service.exe 0.13
+378	rampe-nativ-8-frei-2	10.001	2.191	2.191	8.389	1	System 0.61 | cam_helper.exe 0.38 | NZXT CAM.exe 0.23 | L-Connect-Service.exe 0.12 | WmiPrvSE.exe 0.10 | RiotClientServices.exe 0.08
+379	rampe-nativ-8-frei-3	10.001	1.977	1.977	8.318	1	System 0.47 | cam_helper.exe 0.38 | NZXT CAM.exe 0.30 | L-Connect-Service.exe 0.12 | svchost.exe 0.11 | msedgewebview2.exe 0.10
+380	rampe-nativ-adaptiv-4-last-1	10.001	2.523	2.518	8.236	1	cam_helper.exe 0.39 | System 0.36 | NZXT CAM.exe 0.29 | adb.exe 0.25 | L-Connect-Service.exe 0.15 | WmiPrvSE.exe 0.10
+381	rampe-nativ-adaptiv-4-last-2	10.001	1.861	1.856	8.277	1	System 0.48 | cam_helper.exe 0.38 | NZXT CAM.exe 0.34 | L-Connect-Service.exe 0.13 | WmiPrvSE.exe 0.08 | svchost.exe 0.07
+382	rampe-nativ-adaptiv-4-last-3	10.001	1.487	1.487	8.333	1	cam_helper.exe 0.36 | NZXT CAM.exe 0.30 | L-Connect-Service.exe 0.14 | System 0.11 | WmiPrvSE.exe 0.10 | svchost.exe 0.08
+383	rampe-nativ-adaptiv-4-frei-1	10.001	2.853	2.853	8.267	1	System 0.45 | cam_helper.exe 0.39 | NZXT CAM.exe 0.31 | L-Connect-Service.exe 0.13 | chrome.exe 0.13 | WmiPrvSE.exe 0.09
+384	rampe-nativ-adaptiv-4-frei-2	10.001	2.083	2.083	8.251	1	cam_helper.exe 0.37 | System 0.31 | NZXT CAM.exe 0.26 | RiotClientServices.exe 0.25 | Riot Client.exe 0.19 | L-Connect-Service.exe 0.14
+385	rampe-nativ-adaptiv-4-frei-3	10.001	2.583	2.583	8.288	1	System 0.46 | cam_helper.exe 0.37 | NZXT CAM.exe 0.28 | L-Connect-Service.exe 0.12 | svchost.exe 0.10 | WmiPrvSE.exe 0.07
+386	rampe-nativ-adaptiv-4-4k-1	10.001	1.745	1.74	8.291	1	cam_helper.exe 0.35 | System 0.34 | NZXT CAM.exe 0.27 | L-Connect-Service.exe 0.16 | svchost.exe 0.11 | WmiPrvSE.exe 0.09
+387	rampe-nativ-adaptiv-4-4k-2	10.001	2.817	2.817	8.312	1	cam_helper.exe 0.40 | NZXT CAM.exe 0.30 | System 0.23 | L-Connect-Service.exe 0.15 | RiotClientServices.exe 0.14 | svchost.exe 0.10
+388	rampe-nativ-adaptiv-4-4k-3	10.001	2.016	2.011	8.229	1	cam_helper.exe 0.39 | NZXT CAM.exe 0.36 | System 0.20 | L-Connect-Service.exe 0.17 | Riot Client.exe 0.12 | WmiPrvSE.exe 0.12
+389	rampe-nativ-adaptiv-4-2k-smt-1	10.001	3.163	3.163	8.332	1	System 0.51 | cam_helper.exe 0.34 | NZXT CAM.exe 0.31 | L-Connect-Service.exe 0.14 | AsrPolychromeRGB.exe 0.11 | svchost.exe 0.10
+390	rampe-nativ-adaptiv-4-2k-smt-2	10.001	2.3	2.271	8.349	1	System 0.58 | cam_helper.exe 0.41 | NZXT CAM.exe 0.30 | L-Connect-Service.exe 0.13 | WmiPrvSE.exe 0.10 | svchost.exe 0.08
+391	rampe-nativ-adaptiv-4-2k-smt-3	10.002	2.598	2.593	8.291	1	System 0.64 | SDXHelper.exe 0.52 | NZXT CAM.exe 0.37 | cam_helper.exe 0.37 | L-Connect-Service.exe 0.13 | WmiPrvSE.exe 0.12
+392	rampe-nativ-adaptiv-8-frei-1	10.002	2.0	2.0	8.215	1	System 0.38 | cam_helper.exe 0.38 | NZXT CAM.exe 0.26 | L-Connect-Service.exe 0.18 | svchost.exe 0.11 | WmiPrvSE.exe 0.08
+393	rampe-nativ-adaptiv-8-frei-2	10.002	1.731	1.731	8.364	1	cam_helper.exe 0.41 | System 0.36 | NZXT CAM.exe 0.30 | L-Connect-Service.exe 0.14 | WmiPrvSE.exe 0.10 | L-Connect 3.exe 0.06
+394	rampe-nativ-adaptiv-8-frei-3	10.001	2.698	2.698	8.287	1	System 0.50 | cam_helper.exe 0.39 | NZXT CAM.exe 0.35 | L-Connect-Service.exe 0.15 | WmiPrvSE.exe 0.10 | svchost.exe 0.08

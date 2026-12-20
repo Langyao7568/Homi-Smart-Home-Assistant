@@ -1,0 +1,6 @@
+a	b	bloecke_a	bloecke_b	codes_verglichen	codes_ungleich	samples_a	samples_b	pcm_verglichen	pcm_ungleich	max_stufen
+basis	nativ	1/2/4/8/4	1/2/4/8/4	304	0	31680	31680	31680	0	0
+nativ	rampe-nativ	1/2/4/8/4	1/1/1/2/2/4/4/4	304	0	31680	31680	31680	0	0
+nativ	pool	1/2/4/8/4	1/2/4/8/4	304	0	31680	31680	31680	0	0
+pool	simd	1/2/4/8/4	1/2/4/8/1	256	253	31680	29040	29040	25102	10342
+simd	rampe	1/2/4/8/1	1/1/1/2/2/4/4/1	256	0	29040	29040	29040	6251	26

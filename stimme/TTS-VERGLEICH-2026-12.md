@@ -1,6 +1,6 @@
 # Homi-Stimme: TTS-Vergleich, Stand Dezember 2026
 
-Stand 18.12.2026, abends. **Ergebnis: Seit 18.12. spricht Homi auf PC 2 mit Qwen3-TTS 0.6B (Engine qwen06), mit Freigabe des Nutzers. Piper bleibt als Rückweg. An HA wurde nichts geändert.** Siehe den Abschnitt „Stufe 3“.
+Stand 18.12.2026, abends. **Ergebnis: Seit 18.12. spricht Homi auf PC 2 mit Qwen3-TTS 0.6B (Engine qwen06), mit Freigabe des Nutzers. Piper bleibt als Rückweg. An HA wurde nichts geändert.** Siehe den Abschnitt „Stufe 3“. **Für die Basis-Box ohne Grafikkarte reicht qwen06 nicht. Die Empfehlung dort ist Piper B, siehe „CPU allein“.**
 
 - Ausführliche Recherche mit allen Quellen (46 Modelle): [vergleich-2026-12/recherche-codex.md](vergleich-2026-12/recherche-codex.md)
 - Hörproben und Messprotokoll: [vergleich-2026-12/LIESMICH.md](vergleich-2026-12/LIESMICH.md), WAVs unter `vergleich-2026-12/proben/`
@@ -134,6 +134,41 @@ Der Nutzer hat die Umstellung ausdrücklich freigegeben. Ausgeführt hat sie Cod
   - Mehrere Tablets gleichzeitig sind ungetestet.
   - Gemessen ist bisher nur auf PC 1, unter echter Ollama-Last noch nicht.
 - **Arbeitsweg Codex auf PC 2:** Über SSH startet die Windows-Sandbox von Codex nicht. In der angemeldeten Sitzung fehlen die Adminrechte. Die Umstellung lief deshalb einmalig mit `danger-full-access` per SSH, freigegeben vom Nutzer.
+
+## CPU allein (18.12.2026, PC 1): qwen06 für die Basis-Box ohne Grafikkarte
+
+**Ergebnis: qwen06 hält die Vorgabe von etwa 1 s bis zum ersten Ton nur mit 8 Threads und ohne Nebenlast.** Mit 4 Threads oder mit paralleler CPU-Last ist sie verfehlt, und es entstehen Lücken im Stream. Auf einem Mini-PC ohne Grafikkarte ist qwen06 damit nicht abnahmefähig, Piper B dagegen schon. Die Messung lief nur auf der CPU von PC 1, ohne GPU. Belegt ist das durch die Build-Flags und die Windows-GPU-Zähler während der Messung. An PC 2 wurde nichts geändert.
+
+Gemessen wurden je Reihe die 18 Antworten aus Stufe 2 (45 kurze und 9 lange je Reihe) in 3 Wiederholungen, also 54 Anfragen je Reihe. Puffer ist auto, Referenz 1376, Seed 8. Die Nebenlast ist ein Lastprozess wie in Stufe 2, der etwa die Hälfte der CPU belegt. Für die Mini-PC-Näherung lief der Dienst per Affinität auf 4 logischen Kernen. Das waren entweder 4 verschiedene physische Kerne oder 2 Kerne mit SMT. Ich habe die Werte aus den Rohdaten selbst nachgerechnet, und sie stimmen.
+
+| Stimme | Threads | Bedingung | Ton Ø kurz | Ton Ø lang | Ton max. | ≤ 1 s | Lücken | RTF | RAM privat |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| qwen06 | 8 | frei | 0,93 s | 0,87 s | 1,07 s | 51/54 | 0 | 0,86 | 3,6 GB |
+| qwen06 | 8 | Nebenlast | 1,15 s | 1,09 s | 1,53 s | 1/54 | 137 | 1,28 | 3,6 GB |
+| qwen06 | 4 | frei | 1,14 s | 1,04 s | 1,49 s | 1/54 | 99 | 1,20 | 3,6 GB |
+| qwen06 | 4 | Nebenlast | 1,34 s | 1,21 s | 1,92 s | 0/54 | 239 | 1,51 | 3,6 GB |
+| qwen06 | 4 | 4 physische Kerne | 1,07 s | 1,00 s | 1,29 s | 5/54 | 14 | 1,03 | 3,6 GB |
+| qwen06 | 4 | 2 Kerne + SMT | 1,40 s | 1,26 s | 1,98 s | 0/54 | 243 | 1,58 | 3,6 GB |
+| Piper B | 8 | frei | 0,20 s | 0,28 s | 0,32 s | 54/54 | 0 | 0,01 | 1,0 GB |
+| Piper B | 4 | Nebenlast | 0,23 s | 0,31 s | 0,36 s | 54/54 | 0 | 0,02 | 1,0 GB |
+| Piper B | 4 | 4 physische Kerne | 0,20 s | 0,28 s | 0,30 s | 54/54 | 0 | 0,01 | 1,0 GB |
+| Piper B | 4 | 2 Kerne + SMT | 0,22 s | 0,31 s | 0,34 s | 54/54 | 0 | 0,02 | 1,2 GB |
+
+So sind die Spalten zu lesen:
+- **Ton** ist die Zeit von der Anfrage bis zum ersten hörbaren Ton.
+- **Lücken** zählt die Unterläufe bei Wiedergabe in Echtzeit über alle 54 Anfragen.
+- **RAM privat** ist der Spitzenwert der Private Bytes. Das Working Set liegt bei qwen06 bei 4,3 GB und bei Piper bei 0,3 GB.
+- **Laden:** Das Modell zu laden dauert bei qwen06 mit 8 Threads 5 s, mit 4 Threads 6–9 s. Bei Piper sind es knapp 4 s.
+
+Was das bedeutet:
+- **RTF über 1:** Bei einem RTF über 1 rechnet qwen06 langsamer, als es spricht. Ein größerer Startpuffer verhindert dann keine Lücken mehr, sondern schiebt sie nur nach hinten. Mit 4 Threads und Nebenlast ist das bei allen Varianten der Fall.
+- **Mini-PC:** Die Näherung ist eher günstig gerechnet, denn PC 1 hat einen hohen Takt, AVX-512 im Build und viel Speicherbandbreite. Ein echter Mini-PC liegt voraussichtlich bei oder unter der Zeile „2 Kerne + SMT“, die schon ohne Nebenlast bei 1,4 s und mit Lücken liegt.
+- **Abweichung zu Stufe 2:** Unter Nebenlast liegt der RTF mit 8 Threads diesmal bei 1,28, in Stufe 2 waren es 0,99. Ohne Last sind die Werte gleich. Der Lastprozess ist derselbe. Die Streuung unter Last ist also größer, als eine einzelne Reihe zeigt.
+- **PC 2:** Für den heutigen Betrieb auf PC 2 heißt das: Ohne Last trägt qwen06 mit 8 Threads. Rechnet Ollama gleichzeitig auf der CPU, drohen Lücken. PC 2 rechnet Ollama auf der Grafikkarte, deshalb ist das Risiko dort geringer. Gemessen ist es nicht.
+
+**Empfehlung für die Basis-Box ohne Grafikkarte:** Piper B mit 4 Threads. Damit bleiben gut 2 s für Zuhören und Erkennen. qwen06 bleibt Wunschstimme für Geräte mit mindestens 8 schnellen Kernen und ohne parallele CPU-Last. Ein qwen06-Einsatz auf der Box ist erst zu prüfen, wenn konkrete Mini-PC-Hardware vorliegt.
+
+Methode, alle Tabellen und Rohdaten: `vergleich-2026-12/cpu-allein/LIESMICH.md`.
 
 ## Vergleichstabelle der Kandidaten
 

@@ -86,13 +86,17 @@ def zusammenstellung(v5, v6):
     if raster.exists():
         messung["v6/messung"] = wavs(raster, rekursiv=True)
 
+    pruefe_namen(training)
+    return training, messung, mengen
+
+
+def pruefe_namen(training):
     namen = {}
     for eintrag in training:
         schluessel = eintrag.name.casefold()
         if schluessel in namen:
             raise ValueError(f"Dateinamen-Kollision für {eintrag.name}: {namen[schluessel]} und {eintrag.quelle}")
         namen[schluessel] = eintrag.quelle
-    return training, messung, mengen
 
 
 def sha256(pfad):
@@ -171,12 +175,33 @@ def erzeuge_fernfeld(training, ziel, rirs, musik):
                 news.append(x)
                 if len(news) == 300:
                     break
+    originale = {e.quelle: ziel / e.klasse / e.name for e in training if not e.fernfeld}
+    varianten = {}
     for eintrag in training:
         if eintrag.fernfeld:
-            x = lesen(ziel / eintrag.klasse / eintrag.name.removeprefix("fern_"))
+            varianten.setdefault(eintrag.quelle, []).append(eintrag)
+    for quelle, gruppe in varianten.items():
+        x = lesen(originale[quelle])
+        if len(gruppe) == 1:
+            # Unveränderte Zufallsfolge für das einzelne v6-Duplikat.
+            eintrag = gruppe[0]
             abstand = rng.choice(list(ff.ABSTAND.values()))
             hintergrund = rng.choice([None, rng.choice(fma), rng.choice(news) if news else None])
             y = ff.kette(x, rng.choice(impulse), abstand, -rng.uniform(0, 20), hintergrund, rng.uniform(3, 20), rng)
+            sf.write(ziel / eintrag.klasse / eintrag.name, y, ff.RATE, subtype="PCM_16")
+            continue
+
+        zufall = random.Random(gruppe[0].name)
+        raeume = zufall.sample(impulse, len(gruppe))
+        abstaende = list(ff.ABSTAND.values())
+        spuren = [None, fma] + ([news] if news else [])
+        zufall.shuffle(abstaende)
+        zufall.shuffle(spuren)
+        for i, (eintrag, raum) in enumerate(zip(gruppe, raeume)):
+            spur = spuren[i % len(spuren)]
+            hintergrund = zufall.choice(spur) if spur else None
+            y = ff.kette(x, raum, abstaende[i % len(abstaende)], -zufall.uniform(0, 20),
+                         hintergrund, zufall.uniform(3, 20), zufall)
             sf.write(ziel / eintrag.klasse / eintrag.name, y, ff.RATE, subtype="PCM_16")
 
 
@@ -241,20 +266,24 @@ def melde_mengen(training, messung, mengen):
     print(f"Messdateien: {sum(map(len, messung.values()))}", flush=True)
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def argumente(beschreibung):
+    parser = argparse.ArgumentParser(description=beschreibung)
     parser.add_argument("--v5-daten", type=Path, default=V5_DATEN)
     parser.add_argument("--v6-daten", type=Path, default=V6_DATEN)
     parser.add_argument("--arbeit", type=Path, default=Path("/root/hey_homi"))
     parser.add_argument("--ziel", type=Path)
     parser.add_argument("--trocken", action="store_true", default=os.environ.get("TROCKEN") == "1")
     parser.add_argument("--vorhanden", action="store_true", help="Vorbereitete WAVs und Ressourcen nur prüfen")
+    return parser
+
+
+def ausfuehren(parser, argv, plan):
     args = parser.parse_args(argv)
     if not args.trocken and args.ziel is None:
         parser.error("--ziel fehlt")
 
     try:
-        training, messung, mengen = zusammenstellung(args.v5_daten, args.v6_daten)
+        training, messung, mengen = plan(args)
         melde_mengen(training, messung, mengen)
         train_hashes, mess_hashes = pruefe_testtrennung(training, messung)
         print(f"SHA-256-Testtrennung bestanden ({len(train_hashes)} Trainingsquellen).", flush=True)
@@ -266,6 +295,10 @@ def main(argv=None):
             print("Trainings-WAVs, Fernfeld und Validierung geprüft.", flush=True)
     except (OSError, RuntimeError, ValueError) as fehler:
         parser.exit(1, f"{fehler}\n")
+
+
+def main(argv=None):
+    ausfuehren(argumente(__doc__), argv, lambda args: zusammenstellung(args.v5_daten, args.v6_daten))
 
 
 if __name__ == "__main__":

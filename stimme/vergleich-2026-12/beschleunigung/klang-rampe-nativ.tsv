@@ -1,0 +1,4 @@
+variante	gruppe	signale	pcm_gleich	volltreffer	whisper	median_hz	spanne_ht
+Basis	proben	7	7	7	1.0	332.06143	11.11347
+rampe-nativ	proben	7	7	7	1.0	332.06143	11.11347
+rampe-nativ-adaptiv	proben	7	7	7	1.0	332.06143	11.11347

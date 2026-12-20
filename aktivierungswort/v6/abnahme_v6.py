@@ -36,9 +36,9 @@ class Ergebnis:
     dauer: dict[str, Dauerergebnis]
 
 
-def wav_dateien(ordner):
+def wav_dateien(ordner, *, leer_erlaubt=False):
     dateien = sorted(ordner.glob("*.wav"))
-    if not dateien:
+    if not dateien and not (leer_erlaubt and ordner.is_dir()):
         raise ValueError(f"Keine WAV-Dateien in {ordner}")
     return dateien
 
@@ -53,7 +53,7 @@ def audio_lesen(pfad):
     return audio
 
 
-def echtes_raster(arbeit, daten_v5, daten_v6, rufe):
+def echtes_raster(arbeit, daten_v5, daten_v6, rufe, zielname="echt_fern"):
     import numpy as np
     import soundfile as sf
     from daten_training_v6 import musikaufteilung, raumaufteilung
@@ -70,8 +70,8 @@ def echtes_raster(arbeit, daten_v5, daten_v6, rufe):
         "spiel": np.concatenate([audio_lesen(pfad) for pfad in musik_test]),
     }
     messung = daten_v6 / "messung"
-    messung.mkdir(exist_ok=True)
-    ziel = messung / "echt_fern"
+    messung.mkdir(parents=True, exist_ok=True)
+    ziel = messung / zielname
     dateien = {s: {} for s in SPRECHER}
     with TemporaryDirectory(prefix=".echt_fern_", dir=messung) as temp:
         zwischenstand = Path(temp) / "raster"
@@ -134,8 +134,8 @@ def auswerten(modell, clips, raster, spuren):
     )
 
 
-def waehle_cutoff(v2, v6):
-    ref = CUTOFFS.index(REFERENZ)
+def waehle_cutoff(v2, v6, referenz=REFERENZ):
+    ref = CUTOFFS.index(referenz)
     kontrollmengen = ("nachrichten", "dinner")
     for i, cutoff in enumerate(CUTOFFS):
         if all(v6[k].pro_stunde(i) <= v2[k].pro_stunde(ref) for k in kontrollmengen):
@@ -152,6 +152,8 @@ def quote(werte, cutoff):
 
 
 def prozent(werte, cutoff):
+    if len(werte) == 0:
+        return "– (n=0)"
     return f"{quote(werte, cutoff):.1%} (n={len(werte)})"
 
 
@@ -241,26 +243,29 @@ def schreibe_atomar(pfad, text):
             temp.unlink(missing_ok=True)
 
 
-def main():
+def ausfuehren(modelle, berichtspfad, verfasse, auswahl, *, referenz, zusatz=None, raster_ziel=None, argv=None):
+    kandidat = modelle[-1]
     arbeit = Path(os.environ.get("ARBEIT", "/root/hey_homi"))
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=f"Abnahme für {', '.join(modelle)}" if zusatz else __doc__)
     parser.add_argument("--daten-v5", type=Path, default=V5 / "daten_v5" / "daten")
     parser.add_argument("--daten-v6", type=Path, default=HIER / "daten_v6")
-    for name in MODELLE:
+    if zusatz:
+        parser.add_argument("--daten-v7", type=Path, default=HIER.parent / "v7" / "daten_v7")
+    for name in modelle:
         parser.add_argument(f"--{name}", type=Path, default=arbeit / f"export_{name}" / "hey_homi.tflite")
-    parser.add_argument("--aus", type=Path, default=HIER / "ABNAHME_v6.md")
+    parser.add_argument("--aus", type=Path, default=berichtspfad)
     parser.add_argument("--cutoff-aus", type=Path, help="Gewählten Cutoff zusätzlich als Zahl speichern")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.cutoff_aus:
         if args.cutoff_aus.resolve() == args.aus.resolve():
             parser.error("--cutoff-aus und --aus benötigen verschiedene Pfade")
         args.cutoff_aus.unlink(missing_ok=True)
-    for name in MODELLE:
+    for name in modelle:
         modell = getattr(args, name)
         if not modell.is_file():
             parser.error(f"Modell {name} fehlt: {modell}")
 
-    sys.path.insert(0, str(V5))
+    sys.path[:0] = [str(V5), str(HIER)]
     from abnahme_v5 import Model, STRIDE, clipfeat
     from mmap_ninja.ragged import RaggedMmap
 
@@ -268,7 +273,10 @@ def main():
         v5 = args.daten_v5
         echt_rufe = {s: wav_dateien(args.daten_v6 / s / "echt" / "test_positiv") for s in SPRECHER}
         clips, spuren = {}, {}
-        raster = echtes_raster(arbeit, v5, args.daten_v6, echt_rufe)
+        if zusatz:
+            raster = echtes_raster(arbeit, v5, raster_ziel or args.daten_v7, echt_rufe, "echt_fern_v6")
+        else:
+            raster = echtes_raster(arbeit, v5, args.daten_v6, echt_rufe)
         for s in SPRECHER:
             quelle = args.daten_v6 / s
             clips[s] = {
@@ -278,6 +286,8 @@ def main():
                 "klon_hart": wav_dateien(quelle / "daten" / "test_hart"),
             }
             spuren[s] = dauermerkmale(wav_dateien(quelle / "echt" / "negativ"))
+        if zusatz:
+            zusatz(arbeit, v5, args.daten_v7, clips, raster)
         clips["v5"] = {"trocken": wav_dateien(v5 / "test_positiv"), "hart": wav_dateien(v5 / "test_hart")}
         raster["v5"] = {o.name: wav_dateien(o) for o in sorted((v5 / "test_fern").iterdir()) if o.is_dir()}
         if not raster["v5"]:
@@ -292,21 +302,25 @@ def main():
                     gruppe[name] = [clipfeat(pfad) for pfad in dateien]
 
         ergebnisse = {}
-        for name in MODELLE:
+        for name in modelle:
             modell = Model(str(getattr(args, name)), stride=STRIDE)
             ergebnisse[name] = auswerten(modell, clips, raster, spuren)
             print(f"{name} ausgewertet", flush=True)
-        wahl = waehle_cutoff(ergebnisse["v2"].dauer, ergebnisse["v6"].dauer)
+        wahl = auswahl(ergebnisse[referenz].dauer, ergebnisse[kandidat].dauer)
         regel_erfuellt = wahl is not None
         if not regel_erfuellt:
             wahl = RUECKFALL_CUTOFF
-        schreibe_atomar(args.aus, bericht(ergebnisse, wahl, regel_erfuellt=regel_erfuellt))
+        schreibe_atomar(args.aus, verfasse(ergebnisse, wahl, regel_erfuellt=regel_erfuellt))
         print(f"Abnahmebericht geschrieben: {args.aus}", flush=True)
         if args.cutoff_aus:
             schreibe_atomar(args.cutoff_aus, f"{wahl:.2f}\n")
-        print(f"Gewählter Cutoff: v6 {wahl:.2f}", flush=True)
+        print(f"Gewählter Cutoff: {kandidat} {wahl:.2f}", flush=True)
     except (OSError, ValueError) as fehler:
         parser.exit(1, f"Abnahme fehlgeschlagen: {fehler}\n")
+
+
+def main():
+    ausfuehren(MODELLE, HIER / "ABNAHME_v6.md", bericht, waehle_cutoff, referenz="v2")
 
 
 if __name__ == "__main__":

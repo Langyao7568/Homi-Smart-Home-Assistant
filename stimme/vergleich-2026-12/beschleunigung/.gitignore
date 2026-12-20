@@ -1,0 +1,8 @@
+/.laufzeit/
+/port/
+/bau-*/
+/modelle/
+/vergleich/
+__pycache__/
+*.wav
+*.log
