@@ -1,0 +1,4 @@
+variante	gruppe	signale	pcm_gleich	volltreffer	whisper	median_hz	spanne_ht
+Basis	proben	7	7	7	1.0	332.06143	11.11347
+q4-nativ	proben	7	0	4	0.95479	319.89671	10.15223
+q5-nativ	proben	7	0	6	0.98413	348.16114	8.81804

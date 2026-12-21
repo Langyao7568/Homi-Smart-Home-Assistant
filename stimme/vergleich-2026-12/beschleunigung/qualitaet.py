@@ -19,6 +19,7 @@ AUSWAHL = (0, 3, 6, 7, 14, 16)
 PROBEN = tuple(sorted((*AUSWAHL, 2)))  # Nur Antwort 2 löst die Kommatrennung aus.
 KLANG = ("q4", "q5", "q6", "codec", "ref3", "komma")
 KURZTEST = KLANG + ("pipeline", "kombi2")
+BOX_KLANG = ("q4-nativ", "q5-nativ")  # Aufnahmen aus der Box-Reihe, 8 Kerne, Wiederholung 1
 WHISPER_JSON = TEMP/"whisper.json"
 
 
@@ -69,13 +70,18 @@ def whisper():
         WHISPER_JSON.write_text(json.dumps(texte, ensure_ascii=False), encoding="utf8")
 
 
-def quellen(proben=False, rampe_nativ=False):
+def quellen(proben=False, rampe_nativ=False, box=False):
     from prototyp import RAMPE_NATIV
 
     # Alle unterschiedlichen Signale je Variante und Text prüfen. Dazu immer die Basis.
-    basis = TEMP/"basis-4-last-1" if rampe_nativ else ROOT.parent/"cpu-allein/.laufzeit/qwen06-4-last-1"
-    for i in (PROBEN if proben or rampe_nativ else range(18)):
+    basis = TEMP/"basis-4-last-1" if rampe_nativ or box else ROOT.parent/"cpu-allein/.laufzeit/qwen06-4-last-1"
+    for i in (PROBEN if proben or rampe_nativ or box else range(18)):
         yield "Basis", i, basis/f"satz{i:02}.wav"
+    if box:
+        for name in BOX_KLANG:
+            for i in PROBEN:
+                yield name, i, TEMP/f"{name}-8-8k-1"/f"satz{i:02}.wav"
+        return
     if proben or rampe_nativ:
         for name in (RAMPE_NATIV if rampe_nativ else KURZTEST):
             for i in PROBEN:
@@ -90,15 +96,17 @@ def quellen(proben=False, rampe_nativ=False):
             yield data["engine"], i, TEMP/file.stem/f"satz{i:02}.wav"
 
 
-def auswerten(beste, interpreter, proben=False, rampe_nativ=False):
+def auswerten(beste, interpreter, proben=False, rampe_nativ=False, box=False):
     from messen import ANTWORTEN, server
     from profil import tabelle
     from prototyp import RAMPE_NATIV
     from ruhe import warten
 
-    proben = proben or rampe_nativ
-    titel = "klang-rampe-nativ" if rampe_nativ else "kurztest"
-    if rampe_nativ:
+    proben = proben or rampe_nativ or box
+    titel = "klang-rampe-nativ" if rampe_nativ else "klang-box" if box else "kurztest"
+    if box:
+        labels = {name: f"{j}-{name.lower()}" for j, name in enumerate(("Basis", *BOX_KLANG), 1)}
+    elif rampe_nativ:
         labels = {name: f"{j}-{name.lower()}" for j, name in enumerate(("Basis", *RAMPE_NATIV), 1)}
     elif proben:
         labels = {name: name for name in KLANG}
@@ -114,7 +122,7 @@ def auswerten(beste, interpreter, proben=False, rampe_nativ=False):
     offen = {}
     basis_pcm = {}
     pcm = {}
-    for name, i, wav in quellen(proben, rampe_nativ):
+    for name, i, wav in quellen(proben, rampe_nativ, box):
         sha = hashlib.sha256(wav.read_bytes()).hexdigest()
         if sha not in pcm:
             with wave.open(str(wav), "rb") as f:
@@ -171,6 +179,8 @@ def auswerten(beste, interpreter, proben=False, rampe_nativ=False):
     ziel = ROOT/"vergleich"
     if rampe_nativ:
         ziel /= "rampe-nativ"
+    if box:
+        ziel /= "box"
     ziel.mkdir(exist_ok=True, parents=True)
     for (name, i), wav in audio.items():
         z = pegel(*lesen(wav))
@@ -186,13 +196,14 @@ if __name__ == "__main__":
     modus.add_argument("--whisper", action="store_true")
     modus.add_argument("--proben", action="store_true", help="Nur ungetaktete Hörproben, ohne Lastprüfung")
     modus.add_argument("--rampe-nativ", action="store_true", help="Native Rampen mit archivierter Basis vergleichen")
+    modus.add_argument("--box", action="store_true", help="q4/q5 nativ aus der Box-Reihe mit der Basis vergleichen")
     parser.add_argument("--beste")
     parser.add_argument("--python")
     args = parser.parse_args()
     if args.whisper:
         whisper()
     else:
-        if args.proben or args.rampe_nativ:
+        if args.proben or args.rampe_nativ or args.box:
             import psutil
             psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
-        auswerten(args.beste, args.python, args.proben, args.rampe_nativ)
+        auswerten(args.beste, args.python, args.proben, args.rampe_nativ, args.box)

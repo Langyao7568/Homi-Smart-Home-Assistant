@@ -7,6 +7,9 @@ import time
 from pathlib import Path
 from statistics import mean
 
+# Fremdlast-Grenze in Prozent; Standard 5, für Ausnahmereihen per Umgebung anheben.
+GRENZE = float(os.environ.get("HOMI_FREMD_GRENZE", "5"))
+
 import psutil
 
 ROOT = Path(__file__).resolve().parent
@@ -115,7 +118,7 @@ def warten(name):
         with (ROOT / "grundlast.jsonl").open("a", encoding="utf8") as file:
             print(json.dumps(dict(reihe=name, **result)), file=file)
         print(name, result["cpu"], result["fremd"], result["gpu"], result["top"], flush=True)
-        if result["fremd"] < 5:
+        if result["fremd"] < GRENZE:
             return result
         if time.monotonic()-start + 130 > 5400:
             raise TimeoutError("Keine Ruhe innerhalb von 90 min")

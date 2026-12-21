@@ -1,5 +1,59 @@
 # Qwen06 auf vier CPU-Threads
 
+## Box-Reihe: 8-Kern-Mini-PC ohne Grafikkarte (#77)
+
+**Ziel:** Für die Stimme bleibt im 2,5-s-Budget nach einem Gerätebefehl etwa 1 s bis zum ersten Ton, und es darf nicht stocken. Der Klang darf hörbar nicht schlechter werden.
+
+**Ergebnis:** Mit 8 Threads erfüllt basis das Ziel fast. Ohne Fremdlast kommt der erste Ton nach 0,87 s (P90), unter Last nach 1,01 s, beides ohne Stocken.
+
+- Die Quantisierung des Talkers bringt keinen früheren ersten Ton. Sie spart rund 0,6–0,7 GiB RAM, verändert aber die Stimme.
+- Der adaptive Startpuffer wartet auf 8 Kernen unter Last unnötig lange.
+
+Messung am 21.12. auf PC 1, nur auf der CPU. 18 Antworten × 3 Wiederholungen je Fall. Die Rohdaten liegen in [ergebnisse-box.tsv](ergebnisse-box.tsv), der Klang in [klang-box.tsv](klang-box.tsv) und [klang-box-sprache.tsv](klang-box-sprache.tsv). Start mit [messen_box.ps1](messen_box.ps1).
+
+**Betriebsfälle:**
+- `8k`: 8 physische Kerne, ein Thread je Kern, ohne Last.
+- `8k-last`: dieselben 8 Kerne samt SMT-Partnern, dazu 8 SHA-Threads auf denselben 16 logischen Prozessoren.
+
+| Ansatz | Erster Ton P90, 8k / 8k-last | RTF, 8k / 8k-last | Stocken (Unterläufe), 8k / 8k-last | RAM (Working Set max.) | Klang |
+|---|---:|---:|---:|---:|---|
+| **basis, 8 Threads, Startmodus fest** | **0,87 / 1,01 s** | **0,65 / 0,90** | **0 / 0** | 4,2 GiB | Referenz: Whisper 7/7, F0 332 Hz, Spanne 11,1 HT |
+| adaptiv, 8 Threads | 0,83 / 1,75 s | 0,65 / 0,93 | 0 / 0 | 4,2 GiB | bitgleich mit basis |
+| q4-nativ (Talker Q4_K_M) | 0,91 / 1,08 s | 0,57 / 0,81 | 0 / 1 | 3,5 GiB | verändert: Whisper 4/7 („Humi“, „zieht ihr“, „geeinigt“), F0 320 Hz, Spanne 10,2 HT |
+| q5-nativ (Talker Q5_K_M) | 0,91 / 1,12 s | 0,59 / 0,87 | 0 / 0 | 3,7 GiB | verändert: Whisper 6/7 („Homie“), F0 348 Hz, flachere Melodie (8,8 HT) |
+| Zum Vergleich: basis mit 4 Threads unter Last | 1,20 s | 1,20 | 88 | 4,2 GiB | Referenz |
+| q4-nativ / q5-nativ mit 4 Threads unter Last | 1,24 / 1,42 s | 1,13 / 1,28 | 36 / 227 | 3,5 / 3,7 GiB | wie oben |
+
+**Bewertung der übrigen Ansätze:**
+
+| Ansatz | Urteil |
+|---|---|
+| Threads und Kernbindung | Der größte Hebel. Mit 8 statt 4 Threads verschwinden die Unterläufe, und der RTF sinkt von 1,20 auf 0,65–0,90. |
+| Kleinere erste Blöcke (`rampe-nativ`) | Verworfen, auf dem Basis-Rechenweg ohne Gewinn (siehe unten). |
+| Vocoder/Codec separat (`pipeline`, `faltung`, Codec Q8_0) | Verworfen: mehr Unterläufe, oder der Klang ändert sich (Runde 2). |
+| Satzweise vorausrechnen | Läuft bereits im Dienst: Streaming und ein Produzent rechnen die Folgesätze voraus. |
+| Häufige Antworten zwischenspeichern | Das erledigt der vorhandene HA-TTS-Cache. Ein Treffer klingt bitgleich, und der erste Ton kommt praktisch ohne Synthesezeit. Das gilt nur für exakt wiederkehrenden Text. |
+| ONNX Runtime / OpenVINO | Nicht gemessen. Aufwand mehrere Tage, kein belegter Vorteil gegenüber ggml (Abschnitt 6 unten). |
+| torch.compile, Kernel-Fusion | Passt nicht, weil der Dienst ggml/C++ nutzt und kein PyTorch. |
+
+**Empfehlung für die Box:**
+- Talker Q8_0 und Codec F32 bleiben unverändert.
+- `--qwen-threads 8` und `--qwen-start fest`.
+- Der HA-TTS-Cache bleibt aktiv.
+
+`adaptiv` ist für den Betrieb mit 4 Threads gedacht. Bei RTF unter 1 kostet es auf 8 Kernen unter Last 0,75 s. q4 oder q5 kommen nur infrage, wenn der Speicher knapp wird, und nur nach einem Hörtest durch den Auftraggeber.
+
+**Hörproben:** Sie liegen nur lokal in `vergleich/box/`, nicht im Repo: 6 Sätze × basis/q4-nativ/q5-nativ, normalisiert auf −23 dBFS.
+
+**Grenzen:**
+- PC 1 hat mehr Takt, mehr Cache und mehr Speicherbandbreite als ein Mini-PC. Ein echtes 8-Kern-Gerät wird langsamer sein, das letzte Wort hat deshalb eine Messung auf der Box selbst.
+- Der Wert für 8k-last liegt mit 1,01 s knapp über 1 s: 47 von 54 Antworten bleiben unter 1 s ohne Lücke.
+- Die Zeiten stammen aus dem Wyoming-Loopback, ohne Netzwerk und Lautsprecher.
+
+**Fremdlast-Grenze:** Der Hintergrund-Client eines Spiels und Systemdienste hielten die fremde CPU-Last dauerhaft über 5 %. Deshalb liefen `kontrolle`, `q4-nativ`, `q5-nativ` und eine adaptiv-Wiederholung mit der Grenze 8 % (`HOMI_FREMD_GRENZE=8`). Jede JSON-Datei vermerkt die Grenze sowie die Fremdlast vorab und während des Laufs. Gemessen wurden 2,2–7,8 % vorab und 2,5–7,3 % während des Laufs.
+
+Die Kontrollreihe (`kontrolle`, basis, 8k) unter der 8-%-Regel liegt beim P90 um 2,2 % über basis bei 5 % (0,886 statt 0,867 s), beim RTF um 8,9 % (0,706 statt 0,648). Für die RTF-Werte von q4/q5 gilt deshalb ein Vorbehalt: Sie können bis etwa 9 % zu ungünstig sein. Der P90-Vergleich bleibt innerhalb von 5 %.
+
 ## rampe auf Basis-Rechenweg
 
 ### Gebaut und geprüft

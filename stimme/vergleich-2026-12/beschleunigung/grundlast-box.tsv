@@ -1,0 +1,158 @@
+nr	reihe	sekunden	cpu	fremd	gpu	freigabe	prozesse
+35	basis-4-last-1	10.002	13.413	13.413	7.965	0	svchost.exe 9.41 | System 0.71 | cam_helper.exe 0.36 | NZXT CAM.exe 0.34 | MsMpEng.exe 0.33 | RuntimeBroker.exe 0.23
+36	basis-4-last-1	10.001	15.837	15.832	8.309	0	node.exe 3.44 | System 0.51 | NZXT CAM.exe 0.41 | MsMpEng.exe 0.39 | codex.exe 0.38 | cam_helper.exe 0.36
+37	basis-4-last-1	10.001	4.286	4.276	8.088	1	node.exe 0.48 | System 0.45 | cam_helper.exe 0.41 | NZXT CAM.exe 0.36 | MsMpEng.exe 0.30 | codex.exe 0.28
+38	basis-4-last-1	10.001	2.304	2.304	8.013	1	cam_helper.exe 0.34 | NZXT CAM.exe 0.33 | System 0.31 | L-Connect-Service.exe 0.17 | MsMpEng.exe 0.16 | chrome.exe 0.12
+39	basis-4-last-2	10.001	3.234	3.234	8.071	1	System 0.46 | cam_helper.exe 0.39 | MsMpEng.exe 0.34 | NZXT CAM.exe 0.32 | claude.exe 0.22 | L-Connect-Service.exe 0.17
+40	basis-4-last-3	10.001	1.839	1.839	8.01	1	cam_helper.exe 0.36 | NZXT CAM.exe 0.32 | System 0.23 | L-Connect-Service.exe 0.17 | svchost.exe 0.14 | chrome.exe 0.10
+41	basis-4-frei-1	10.001	2.028	2.028	8.04	1	NZXT CAM.exe 0.39 | cam_helper.exe 0.39 | System 0.27 | L-Connect-Service.exe 0.18 | chrome.exe 0.16 | svchost.exe 0.08
+42	basis-4-frei-2	10.001	1.849	1.849	8.114	1	System 0.34 | cam_helper.exe 0.33 | NZXT CAM.exe 0.31 | L-Connect-Service.exe 0.19 | chrome.exe 0.14 | WmiPrvSE.exe 0.11
+43	basis-4-frei-3	10.001	2.546	2.546	8.178	1	System 0.62 | cam_helper.exe 0.39 | NZXT CAM.exe 0.29 | chrome.exe 0.17 | L-Connect-Service.exe 0.16 | adb.exe 0.15
+44	basis-4-4k-1	10.001	2.18	2.175	8.09	1	System 0.47 | cam_helper.exe 0.36 | NZXT CAM.exe 0.26 | WmiPrvSE.exe 0.13 | chrome.exe 0.13 | L-Connect-Service.exe 0.11
+45	basis-4-4k-2	10.001	2.567	2.567	8.119	1	System 0.63 | cam_helper.exe 0.39 | NZXT CAM.exe 0.33 | chrome.exe 0.20 | L-Connect-Service.exe 0.16 | svchost.exe 0.13
+46	basis-4-4k-3	10.001	2.051	2.051	8.177	1	cam_helper.exe 0.35 | NZXT CAM.exe 0.29 | System 0.23 | chrome.exe 0.19 | L-Connect-Service.exe 0.16 | WmiPrvSE.exe 0.11
+47	basis-4-2k-smt-1	10.001	1.719	1.714	8.072	1	cam_helper.exe 0.37 | System 0.32 | NZXT CAM.exe 0.32 | L-Connect-Service.exe 0.17 | chrome.exe 0.15 | svchost.exe 0.09
+48	basis-4-2k-smt-2	10.001	2.316	2.311	8.148	1	System 0.69 | cam_helper.exe 0.37 | NZXT CAM.exe 0.29 | L-Connect-Service.exe 0.17 | svchost.exe 0.12 | chrome.exe 0.12
+49	basis-4-2k-smt-3	10.001	2.398	2.349	8.097	1	System 0.76 | cam_helper.exe 0.37 | NZXT CAM.exe 0.32 | L-Connect-Service.exe 0.20 | chrome.exe 0.12 | RiotClientServices.exe 0.10
+50	basis-8-frei-1	10.001	1.913	1.908	8.071	1	cam_helper.exe 0.38 | NZXT CAM.exe 0.32 | System 0.23 | L-Connect-Service.exe 0.19 | chrome.exe 0.17 | svchost.exe 0.09
+51	basis-8-frei-2	10.002	2.329	2.329	8.169	1	System 0.59 | cam_helper.exe 0.36 | NZXT CAM.exe 0.33 | chrome.exe 0.19 | L-Connect-Service.exe 0.11 | svchost.exe 0.08
+52	basis-8-frei-3	10.001	2.278	2.278	8.102	1	System 0.43 | cam_helper.exe 0.39 | NZXT CAM.exe 0.24 | RiotClientServices.exe 0.17 | chrome.exe 0.16 | L-Connect-Service.exe 0.14
+310	adaptiv-4-last-1	10.001	2.577	2.577	8.144	1	System 0.51 | cam_helper.exe 0.39 | NZXT CAM.exe 0.30 | svchost.exe 0.15 | chrome.exe 0.14 | RiotClientServices.exe 0.14
+311	adaptiv-4-last-2	10.001	1.574	1.574	8.031	1	cam_helper.exe 0.38 | NZXT CAM.exe 0.37 | chrome.exe 0.12 | L-Connect-Service.exe 0.12 | WmiPrvSE.exe 0.09 | svchost.exe 0.08
+312	adaptiv-4-last-3	10.001	2.297	2.297	8.124	1	System 0.46 | cam_helper.exe 0.38 | NZXT CAM.exe 0.29 | chrome.exe 0.19 | L-Connect-Service.exe 0.14 | svchost.exe 0.10
+313	adaptiv-4-frei-1	10.001	1.588	1.583	8.121	1	cam_helper.exe 0.35 | NZXT CAM.exe 0.26 | chrome.exe 0.15 | L-Connect-Service.exe 0.15 | WmiPrvSE.exe 0.11 | svchost.exe 0.09
+314	adaptiv-4-frei-2	10.001	2.446	2.441	8.136	1	cam_helper.exe 0.41 | System 0.41 | NZXT CAM.exe 0.34 | chrome.exe 0.15 | svchost.exe 0.11 | L-Connect-Service.exe 0.11
+315	adaptiv-4-frei-3	10.002	1.969	1.969	8.155	1	cam_helper.exe 0.36 | System 0.35 | NZXT CAM.exe 0.28 | chrome.exe 0.16 | L-Connect-Service.exe 0.15 | WmiPrvSE.exe 0.10
+316	adaptiv-4-4k-1	10.001	5.318	5.318	8.1	0	setup.exe 2.30 | MsMpEng.exe 0.61 | System 0.47 | cam_helper.exe 0.40 | NZXT CAM.exe 0.32 | chrome.exe 0.21
+317	adaptiv-4-4k-1	10.002	2.169	2.169	8.109	1	System 0.79 | cam_helper.exe 0.34 | NZXT CAM.exe 0.30 | chrome.exe 0.13 | L-Connect-Service.exe 0.13 | svchost.exe 0.12
+318	adaptiv-4-4k-2	10.001	2.45	2.401	8.051	1	System 0.49 | cam_helper.exe 0.38 | NZXT CAM.exe 0.28 | chrome.exe 0.16 | L-Connect-Service.exe 0.15 | svchost.exe 0.11
+319	adaptiv-4-4k-3	10.001	2.567	2.562	8.041	1	System 0.45 | cam_helper.exe 0.38 | NZXT CAM.exe 0.33 | WmiPrvSE.exe 0.23 | chrome.exe 0.19 | L-Connect-Service.exe 0.13
+320	adaptiv-4-2k-smt-1	10.001	2.665	2.665	8.14	1	System 0.74 | cam_helper.exe 0.34 | NZXT CAM.exe 0.24 | chrome.exe 0.18 | L-Connect-Service.exe 0.16 | svchost.exe 0.15
+321	adaptiv-4-2k-smt-2	10.001	2.132	2.132	8.087	1	System 0.55 | cam_helper.exe 0.39 | NZXT CAM.exe 0.25 | chrome.exe 0.16 | L-Connect-Service.exe 0.13 | WmiPrvSE.exe 0.11
+322	adaptiv-4-2k-smt-3	10.002	1.973	1.973	8.14	1	System 0.50 | cam_helper.exe 0.33 | NZXT CAM.exe 0.24 | chrome.exe 0.15 | svchost.exe 0.13 | L-Connect-Service.exe 0.13
+323	adaptiv-8-frei-1	10.001	11.91	11.905	8.032	0	svchost.exe 8.88 | cam_helper.exe 0.38 | System 0.34 | RuntimeBroker.exe 0.33 | NZXT CAM.exe 0.30 | L-Connect-Service.exe 0.15
+324	adaptiv-8-frei-1	10.001	1.854	1.849	8.081	1	cam_helper.exe 0.40 | NZXT CAM.exe 0.25 | chrome.exe 0.19 | svchost.exe 0.14 | L-Connect-Service.exe 0.13 | System 0.10
+325	adaptiv-8-frei-2	10.001	1.632	1.632	8.01	1	System 0.41 | cam_helper.exe 0.36 | NZXT CAM.exe 0.34 | L-Connect-Service.exe 0.12 | chrome.exe 0.10 | svchost.exe 0.09
+326	adaptiv-8-frei-3	10.001	2.342	2.342	8.087	1	System 0.61 | cam_helper.exe 0.40 | NZXT CAM.exe 0.29 | adb.exe 0.22 | chrome.exe 0.16 | L-Connect-Service.exe 0.12
+395	basis-8-8k-1	10.001	7.392	7.387	8.315	0	LeagueClient.exe 2.31 | LeagueClientUx.exe 1.09 | LeagueClientUxRender.exe 0.84 | vgc.exe 0.60 | cam_helper.exe 0.36 | NZXT CAM.exe 0.35
+396	basis-8-8k-1	10.001	9.586	9.576	8.348	0	LeagueClient.exe 2.52 | LeagueClientUxRender.exe 1.68 | LeagueClientUx.exe 1.25 | vgc.exe 0.60 | System 0.57 | cam_helper.exe 0.37
+397	basis-8-8k-1	10.001	7.167	7.167	8.192	0	LeagueClient.exe 1.97 | LeagueClientUx.exe 1.33 | LeagueClientUxRender.exe 1.01 | vgc.exe 0.59 | System 0.51 | cam_helper.exe 0.39
+398	basis-8-8k-1	10.001	7.461	7.456	8.291	0	LeagueClient.exe 1.93 | LeagueClientUx.exe 1.90 | LeagueClientUxRender.exe 0.77 | vgc.exe 0.58 | System 0.49 | cam_helper.exe 0.41
+399	basis-8-8k-1	10.001	8.802	8.802	8.255	0	LeagueClient.exe 2.09 | LeagueClientUx.exe 1.85 | LeagueClientUxRender.exe 1.66 | vgc.exe 0.62 | System 0.35 | cam_helper.exe 0.35
+400	basis-8-8k-1	10.001	7.63	7.63	8.194	0	LeagueClient.exe 2.02 | LeagueClientUx.exe 1.46 | LeagueClientUxRender.exe 1.21 | vgc.exe 0.62 | cam_helper.exe 0.38 | NZXT CAM.exe 0.31
+401	basis-8-8k-1	10.001	8.986	8.986	8.318	0	LeagueClient.exe 2.78 | LeagueClientUx.exe 1.96 | LeagueClientUxRender.exe 1.24 | vgc.exe 0.44 | System 0.42 | cam_helper.exe 0.40
+402	basis-8-8k-1	10.001	6.991	6.943	8.316	0	LeagueClient.exe 1.96 | LeagueClientUx.exe 1.24 | LeagueClientUxRender.exe 0.98 | cam_helper.exe 0.41 | System 0.35 | NZXT CAM.exe 0.32
+403	basis-8-8k-1	10.001	7.256	7.251	8.199	0	LeagueClient.exe 2.15 | LeagueClientUxRender.exe 1.27 | LeagueClientUx.exe 0.90 | vgc.exe 0.57 | cam_helper.exe 0.40 | NZXT CAM.exe 0.28
+404	basis-8-8k-1	10.001	7.401	7.396	8.245	0	LeagueClient.exe 1.94 | LeagueClientUx.exe 1.53 | LeagueClientUxRender.exe 1.02 | System 0.71 | vgc.exe 0.58 | cam_helper.exe 0.38
+405	basis-8-8k-1	10.001	11.281	11.272	8.341	0	LeagueClientUxRender.exe 4.67 | LeagueClient.exe 2.08 | LeagueClientUx.exe 1.23 | vgc.exe 0.61 | System 0.47 | cam_helper.exe 0.36
+406	basis-8-8k-1	10.001	5.798	5.798	8.291	0	LeagueClient.exe 1.92 | LeagueClientUx.exe 0.76 | LeagueClientUxRender.exe 0.70 | vgc.exe 0.62 | cam_helper.exe 0.35 | NZXT CAM.exe 0.33
+407	basis-8-8k-1	10.001	5.966	5.966	8.297	0	LeagueClient.exe 1.88 | LeagueClientUx.exe 0.72 | System 0.70 | LeagueClientUxRender.exe 0.59 | vgc.exe 0.44 | cam_helper.exe 0.40
+408	basis-8-8k-1	10.001	7.851	7.802	8.297	0	LeagueClient.exe 1.99 | LeagueClientUx.exe 1.51 | LeagueClientUxRender.exe 1.19 | vgc.exe 0.56 | cam_helper.exe 0.41 | msedgewebview2.exe 0.34
+409	basis-8-8k-1	10.001	8.299	8.299	8.213	0	LeagueClient.exe 2.03 | LeagueClientUx.exe 1.56 | LeagueClientUxRender.exe 1.42 | vgc.exe 0.56 | cam_helper.exe 0.39 | NZXT CAM.exe 0.34
+410	basis-8-8k-1	10.002	6.977	6.977	8.213	0	LeagueClient.exe 1.93 | LeagueClientUx.exe 1.48 | LeagueClientUxRender.exe 0.76 | vgc.exe 0.74 | System 0.36 | cam_helper.exe 0.35
+411	basis-8-8k-1	10.001	5.986	5.977	8.287	0	LeagueClient.exe 1.89 | LeagueClientUx.exe 0.82 | System 0.72 | vgc.exe 0.60 | LeagueClientUxRender.exe 0.56 | cam_helper.exe 0.36
+412	basis-8-8k-1	10.001	8.509	8.504	8.322	0	LeagueClient.exe 2.77 | LeagueClientUx.exe 1.40 | System 0.96 | LeagueClientUxRender.exe 0.95 | vgc.exe 0.53 | cam_helper.exe 0.40
+413	basis-8-8k-1	10.001	9.859	9.854	8.194	0	LeagueClient.exe 2.83 | LeagueClientUx.exe 1.75 | LeagueClientUxRender.exe 1.34 | System 0.53 | vgc.exe 0.43 | cam_helper.exe 0.40
+414	basis-8-8k-1	10.001	9.407	9.402	8.263	0	LeagueClient.exe 2.23 | LeagueClientUxRender.exe 2.08 | LeagueClientUx.exe 1.10 | vgc.exe 0.60 | System 0.45 | cam_helper.exe 0.39
+415	basis-8-8k-1	10.001	6.279	6.279	8.233	0	LeagueClient.exe 1.96 | LeagueClientUxRender.exe 0.72 | LeagueClientUx.exe 0.59 | System 0.57 | vgc.exe 0.56 | cam_helper.exe 0.40
+416	basis-8-8k-1	10.001	6.195	6.195	8.182	0	LeagueClient.exe 1.94 | LeagueClientUx.exe 1.19 | LeagueClientUxRender.exe 0.84 | cam_helper.exe 0.39 | vgc.exe 0.35 | NZXT CAM.exe 0.34
+417	basis-8-8k-1	10.001	7.826	7.826	8.299	0	LeagueClient.exe 1.99 | LeagueClientUx.exe 1.90 | LeagueClientUxRender.exe 1.35 | vgc.exe 0.55 | System 0.50 | cam_helper.exe 0.38
+418	basis-8-8k-1	10.002	8.487	8.482	8.219	0	LeagueClient.exe 2.11 | LeagueClientUx.exe 1.79 | LeagueClientUxRender.exe 1.64 | vgc.exe 0.54 | cam_helper.exe 0.40 | NZXT CAM.exe 0.33
+419	basis-8-8k-1	10.002	7.229	7.224	8.292	0	LeagueClient.exe 2.51 | LeagueClientUxRender.exe 1.02 | LeagueClientUx.exe 0.87 | vgc.exe 0.58 | System 0.45 | cam_helper.exe 0.41
+420	basis-8-8k-1	10.001	10.531	10.526	8.099	0	LeagueClientUxRender.exe 2.42 | LeagueClient.exe 2.22 | LeagueClientUx.exe 1.47 | System 0.88 | cam_helper.exe 0.38 | vgc.exe 0.36
+421	basis-8-8k-1	10.001	7.705	7.705	8.338	0	LeagueClientUx.exe 1.94 | LeagueClient.exe 1.88 | LeagueClientUxRender.exe 0.85 | vgc.exe 0.80 | System 0.53 | cam_helper.exe 0.34
+422	basis-8-8k-1	10.001	6.412	6.412	8.212	0	LeagueClient.exe 2.35 | LeagueClientUxRender.exe 1.02 | LeagueClientUx.exe 0.65 | vgc.exe 0.57 | cam_helper.exe 0.36 | NZXT CAM.exe 0.30
+423	basis-8-8k-1	10.002	7.517	7.508	8.258	0	LeagueClient.exe 1.95 | LeagueClientUx.exe 1.08 | LeagueClientUxRender.exe 1.03 | System 0.76 | vgc.exe 0.60 | cam_helper.exe 0.40
+424	basis-8-8k-1	10.002	8.569	8.569	8.311	0	LeagueClientUxRender.exe 2.23 | LeagueClient.exe 2.04 | LeagueClientUx.exe 1.28 | System 0.67 | vgc.exe 0.59 | cam_helper.exe 0.41
+425	basis-8-8k-1	10.001	7.984	7.984	8.257	0	LeagueClient.exe 2.16 | LeagueClientUx.exe 1.95 | LeagueClientUxRender.exe 1.02 | vgc.exe 0.56 | System 0.44 | cam_helper.exe 0.39
+426	basis-8-8k-1	10.001	5.844	5.844	8.267	0	LeagueClient.exe 1.93 | LeagueClientUxRender.exe 0.82 | vgc.exe 0.54 | LeagueClientUx.exe 0.42 | cam_helper.exe 0.40 | System 0.37
+427	basis-8-8k-1	10.001	7.593	7.588	8.327	0	LeagueClient.exe 2.32 | LeagueClientUxRender.exe 1.26 | LeagueClientUx.exe 0.66 | vgc.exe 0.54 | cam_helper.exe 0.42 | NZXT CAM.exe 0.34
+428	basis-8-8k-1	10.001	8.091	8.086	8.328	0	LeagueClient.exe 2.50 | LeagueClientUx.exe 1.69 | LeagueClientUxRender.exe 1.08 | vgc.exe 0.59 | cam_helper.exe 0.40 | System 0.31
+429	basis-8-8k-1	10.001	7.043	7.034	8.251	0	LeagueClient.exe 2.18 | LeagueClientUxRender.exe 1.14 | LeagueClientUx.exe 1.00 | vgc.exe 0.56 | cam_helper.exe 0.41 | System 0.37
+430	basis-8-8k-1	10.001	5.981	5.981	8.216	0	LeagueClient.exe 1.87 | LeagueClientUx.exe 1.26 | LeagueClientUxRender.exe 0.58 | vgc.exe 0.55 | cam_helper.exe 0.38 | NZXT CAM.exe 0.29
+431	basis-8-8k-1	10.001	6.539	6.539	8.287	0	LeagueClient.exe 1.88 | LeagueClientUx.exe 1.62 | LeagueClientUxRender.exe 0.72 | vgc.exe 0.56 | cam_helper.exe 0.36 | System 0.35
+432	basis-8-8k-1	10.001	7.635	7.601	8.311	0	LeagueClient.exe 2.00 | LeagueClientUxRender.exe 1.28 | LeagueClientUx.exe 0.89 | vgc.exe 0.58 | cam_helper.exe 0.37 | System 0.34
+433	basis-8-8k-1	10.001	8.187	8.182	8.257	0	LeagueClient.exe 1.97 | LeagueClientUx.exe 1.22 | LeagueClientUxRender.exe 1.04 | SDXHelper.exe 0.76 | vgc.exe 0.49 | System 0.43
+434	basis-8-8k-1	10.001	8.702	8.697	8.31	0	LeagueClient.exe 2.36 | LeagueClientUxRender.exe 1.43 | System 0.71 | vgc.exe 0.61 | LeagueClientUx.exe 0.54 | cam_helper.exe 0.44
+435	basis-8-8k-1	10.001	7.092	7.092	8.196	0	LeagueClient.exe 1.89 | System 0.92 | LeagueClientUx.exe 0.91 | vgc.exe 0.80 | LeagueClientUxRender.exe 0.68 | cam_helper.exe 0.40
+436	basis-8-8k-1	10.001	7.066	7.066	8.215	0	LeagueClient.exe 1.92 | LeagueClientUxRender.exe 0.82 | upc.exe 0.62 | vgc.exe 0.59 | LeagueClientUx.exe 0.54 | MsMpEng.exe 0.38
+437	basis-8-8k-1	10.001	7.479	7.479	8.262	0	claude.exe 1.21 | chrome.exe 1.17 | MsMpEng.exe 1.08 | System 0.59 | NZXT CAM.exe 0.40 | cam_helper.exe 0.39
+438	basis-8-8k-1	10.001	3.493	3.493	8.197	1	System 0.49 | claude.exe 0.46 | msedgewebview2.exe 0.42 | cam_helper.exe 0.35 | NZXT CAM.exe 0.26 | WmiPrvSE.exe 0.18
+439	basis-8-8k-1	10.001	3.889	3.884	8.37	1	System 0.64 | msedgewebview2.exe 0.55 | chrome.exe 0.42 | cam_helper.exe 0.40 | dwm.exe 0.34 | NZXT CAM.exe 0.31
+440	basis-8-8k-1	10.001	3.076	3.076	8.154	1	cam_helper.exe 0.35 | chrome.exe 0.31 | NZXT CAM.exe 0.28 | System 0.25 | svchost.exe 0.16 | WmiPrvSE.exe 0.12
+441	basis-8-8k-2	10.001	3.061	3.056	8.246	1	chrome.exe 0.58 | System 0.44 | NZXT CAM.exe 0.41 | cam_helper.exe 0.34 | svchost.exe 0.14 | WmiPrvSE.exe 0.14
+442	basis-8-8k-3	10.001	3.65	3.645	8.195	1	System 0.93 | cam_helper.exe 0.40 | NZXT CAM.exe 0.32 | svchost.exe 0.24 | ChatGPT.exe 0.15 | WmiPrvSE.exe 0.13
+443	basis-8-8k-last-1	10.001	4.675	4.631	8.289	1	chrome.exe 1.30 | msedgewebview2.exe 0.74 | cam_helper.exe 0.41 | System 0.37 | NZXT CAM.exe 0.34 | L-Connect-Service.exe 0.14
+444	basis-8-8k-last-2	10.001	3.225	3.19	8.243	1	System 0.63 | cam_helper.exe 0.41 | NZXT CAM.exe 0.38 | chrome.exe 0.33 | L-Connect-Service.exe 0.14 | svchost.exe 0.13
+445	basis-8-8k-last-3	10.001	3.525	3.52	8.227	1	claude.exe 0.69 | cam_helper.exe 0.39 | System 0.37 | NZXT CAM.exe 0.29 | WmiPrvSE.exe 0.19 | dwm.exe 0.18
+446	adaptiv-8-8k-1	10.001	2.716	2.711	8.316	1	cam_helper.exe 0.37 | chrome.exe 0.32 | NZXT CAM.exe 0.27 | dwm.exe 0.25 | System 0.23 | svchost.exe 0.18
+447	adaptiv-8-8k-2	10.001	3.219	3.214	8.261	1	cam_helper.exe 0.41 | chrome.exe 0.40 | NZXT CAM.exe 0.31 | System 0.29 | dwm.exe 0.13 | WmiPrvSE.exe 0.13
+448	adaptiv-8-8k-3	10.001	3.898	3.883	8.524	1	chrome.exe 1.17 | System 0.59 | cam_helper.exe 0.40 | NZXT CAM.exe 0.34 | dwm.exe 0.15 | WmiPrvSE.exe 0.14
+449	adaptiv-8-8k-last-1	10.001	3.388	3.383	8.149	1	chrome.exe 0.40 | cam_helper.exe 0.35 | System 0.31 | WmiPrvSE.exe 0.31 | msedgewebview2.exe 0.29 | NZXT CAM.exe 0.28
+450	adaptiv-8-8k-last-2	10.001	4.061	4.061	8.244	1	chrome.exe 0.95 | msedgewebview2.exe 0.69 | System 0.46 | cam_helper.exe 0.36 | NZXT CAM.exe 0.27 | L-Connect-Service.exe 0.14
+451	adaptiv-8-8k-last-2	10.001	2.365	2.356	8.174	1	cam_helper.exe 0.39 | System 0.36 | chrome.exe 0.29 | NZXT CAM.exe 0.25 | L-Connect-Service.exe 0.14 | WmiPrvSE.exe 0.14
+452	adaptiv-8-8k-last-3	10.001	5.297	5.297	8.199	0	chrome.exe 1.18 | msedgewebview2.exe 0.81 | System 0.79 | cam_helper.exe 0.38 | NZXT CAM.exe 0.29 | dwm.exe 0.21
+453	adaptiv-8-8k-last-3	10.001	12.595	12.552	8.241	0	vgc.exe 5.56 | LeagueClient.exe 1.95 | LeagueClientUx.exe 1.27 | LeagueClientUxRender.exe 0.79 | cam_helper.exe 0.41 | System 0.35
+454	adaptiv-8-8k-last-3	10.002	10.792	10.787	8.384	0	vgc.exe 3.70 | LeagueClient.exe 1.91 | LeagueClientUx.exe 1.43 | LeagueClientUxRender.exe 0.60 | System 0.57 | chrome.exe 0.39
+455	adaptiv-8-8k-last-3	10.001	12.049	12.0	8.552	0	LeagueClient.exe 2.08 | LeagueClientUx.exe 1.49 | vmmemWSL 1.32 | dllhost.exe 1.31 | LeagueClientUxRender.exe 1.28 | System 1.15
+456	adaptiv-8-8k-last-3	10.002	16.278	16.273	11.224	0	chrome.exe 2.40 | LeagueClient.exe 1.97 | LeagueClientUx.exe 1.51 | vmmemWSL 1.44 | dllhost.exe 1.24 | dwm.exe 0.95
+457	adaptiv-8-8k-last-3	10.001	20.336	20.331	9.858	0	blender.exe 4.17 | LeagueClient.exe 2.02 | vmmemWSL 1.34 | dllhost.exe 1.31 | LeagueClientUx.exe 1.27 | MsMpEng.exe 1.18
+458	adaptiv-8-8k-last-3	10.001	15.345	15.34	8.617	0	LeagueClient.exe 2.11 | LeagueClientUxRender.exe 1.40 | dllhost.exe 1.38 | System 1.27 | vmmemWSL 1.22 | LeagueClientUx.exe 1.21
+459	adaptiv-8-8k-last-3	10.001	17.92	17.915	14.46	0	vmmemWSL 2.52 | dllhost.exe 2.21 | LeagueClient.exe 2.08 | claude.exe 1.59 | System 1.41 | LeagueClientUx.exe 1.29
+460	adaptiv-8-8k-last-3	10.002	36.504	36.5	10.187	0	vmmemWSL 18.41 | dllhost.exe 2.63 | LeagueClient.exe 1.99 | chrome.exe 1.74 | claude.exe 1.54 | System 1.52
+461	adaptiv-8-8k-last-3	10.001	25.918	25.913	8.38	0	vmmemWSL 8.47 | Memory Compression 4.00 | System 2.35 | LeagueClient.exe 2.03 | LeagueClientUxRender.exe 1.15 | LeagueClientUx.exe 1.15
+462	adaptiv-8-8k-last-3	10.001	19.907	19.883	9.622	0	vmmemWSL 5.08 | LeagueClient.exe 2.03 | claude.exe 1.90 | dllhost.exe 1.35 | LeagueClientUx.exe 1.23 | LeagueClientUxRender.exe 1.12
+463	adaptiv-8-8k-last-3	10.002	11.767	11.752	8.209	0	LeagueClient.exe 1.97 | dllhost.exe 1.38 | vmmemWSL 1.29 | LeagueClientUx.exe 1.17 | LeagueClientUxRender.exe 0.91 | System 0.76
+464	adaptiv-8-8k-last-3	10.001	15.139	15.129	8.97	0	LeagueClient.exe 2.05 | claude.exe 1.41 | LeagueClientUx.exe 1.28 | dllhost.exe 1.25 | vmmemWSL 1.17 | LeagueClientUxRender.exe 1.09
+465	adaptiv-8-8k-last-3	10.001	16.62	16.615	8.342	0	claude.exe 2.61 | LeagueClient.exe 2.03 | vmmemWSL 1.40 | dllhost.exe 1.25 | LeagueClientUx.exe 1.15 | msedgewebview2.exe 1.09
+466	adaptiv-8-8k-last-3	10.002	17.386	17.381	9.296	0	Memory Compression 2.50 | vmmemWSL 2.08 | LeagueClient.exe 1.96 | chrome.exe 1.40 | dllhost.exe 1.34 | System 1.28
+467	adaptiv-8-8k-last-3	10.001	11.911	11.906	8.122	0	LeagueClient.exe 2.02 | vmmemWSL 1.37 | dllhost.exe 1.36 | LeagueClientUx.exe 1.13 | LeagueClientUxRender.exe 1.01 | System 0.84
+468	adaptiv-8-8k-last-3	10.001	11.98	11.936	9.165	0	LeagueClient.exe 1.97 | dllhost.exe 1.43 | vmmemWSL 1.40 | LeagueClientUx.exe 1.20 | System 1.09 | LeagueClientUxRender.exe 0.91
+469	adaptiv-8-8k-last-3	10.002	13.287	13.257	41.962	0	LeagueClientUxRender.exe 2.32 | LeagueClient.exe 2.02 | vmmemWSL 1.56 | dllhost.exe 1.25 | LeagueClientUx.exe 1.20 | System 1.09
+470	adaptiv-8-8k-last-3	10.002	12.841	12.836	41.691	0	LeagueClientUxRender.exe 2.06 | LeagueClient.exe 1.95 | dllhost.exe 1.53 | vmmemWSL 1.21 | System 0.96 | LeagueClientUx.exe 0.87
+471	adaptiv-8-8k-last-3	10.001	13.34	13.34	41.507	0	LeagueClient.exe 1.95 | LeagueClientUxRender.exe 1.47 | dllhost.exe 1.40 | vmmemWSL 1.36 | System 1.07 | LeagueClientUx.exe 1.03
+472	adaptiv-8-8k-last-3	10.001	17.436	17.436	21.013	0	LeagueClientUxRender.exe 2.17 | LeagueClient.exe 1.99 | LeagueClientUx.exe 1.51 | dllhost.exe 1.49 | chrome.exe 1.35 | vmmemWSL 1.21
+473	adaptiv-8-8k-last-3	10.001	12.917	12.917	8.104	0	LeagueClient.exe 2.00 | LeagueClientUx.exe 1.52 | dllhost.exe 1.40 | vmmemWSL 1.28 | LeagueClientUxRender.exe 1.11 | System 0.78
+474	adaptiv-8-8k-last-3	10.001	11.882	11.882	8.111	0	LeagueClient.exe 2.02 | dllhost.exe 1.55 | LeagueClientUx.exe 1.51 | vmmemWSL 1.36 | LeagueClientUxRender.exe 0.95 | System 0.77
+475	adaptiv-8-8k-last-3	10.001	12.255	12.255	8.21	0	LeagueClient.exe 2.00 | LeagueClientUx.exe 1.54 | dllhost.exe 1.45 | vmmemWSL 1.38 | LeagueClientUxRender.exe 1.15 | System 1.01
+476	adaptiv-8-8k-last-3	10.002	8.864	8.864	11.942	0	LeagueClient.exe 2.04 | LeagueClientUx.exe 1.55 | LeagueClientUxRender.exe 1.31 | System 0.68 | vgc.exe 0.61 | cam_helper.exe 0.42
+477	adaptiv-8-8k-last-3	10.001	9.304	9.304	8.313	0	LeagueClient.exe 1.98 | LeagueClientUx.exe 1.59 | LeagueClientUxRender.exe 1.04 | claude.exe 0.60 | System 0.48 | dwm.exe 0.42
+478	adaptiv-8-8k-last-3	10.001	9.317	9.317	8.45	0	LeagueClient.exe 2.03 | LeagueClientUx.exe 1.50 | LeagueClientUxRender.exe 1.25 | msedgewebview2.exe 0.71 | vgc.exe 0.62 | cam_helper.exe 0.41
+479	adaptiv-8-8k-last-3	10.001	13.093	13.093	8.389	0	pwsh.exe 3.24 | LeagueClient.exe 1.95 | LeagueClientUx.exe 1.44 | LeagueClientUxRender.exe 1.00 | System 0.93 | vgc.exe 0.61
+480	adaptiv-8-8k-last-3	10.001	8.057	8.057	8.4	0	LeagueClient.exe 1.97 | LeagueClientUx.exe 1.38 | LeagueClientUxRender.exe 0.85 | dwm.exe 0.60 | claude.exe 0.53 | cam_helper.exe 0.41
+481	adaptiv-8-8k-last-3	10.001	12.844	12.844	9.399	0	chrome.exe 2.73 | LeagueClient.exe 2.04 | LeagueClientUx.exe 1.50 | LeagueClientUxRender.exe 1.14 | dwm.exe 0.91 | msedgewebview2.exe 0.90
+482	adaptiv-8-8k-last-3	10.002	12.593	12.593	8.829	0	LeagueClient.exe 2.02 | Memory Compression 1.76 | LeagueClientUx.exe 1.23 | chrome.exe 1.04 | LeagueClientUxRender.exe 1.04 | dwm.exe 0.81
+483	adaptiv-8-8k-last-3	10.002	9.816	9.811	8.279	0	MsMpEng.exe 1.93 | claude.exe 0.88 | System 0.79 | svchost.exe 0.61 | dwm.exe 0.58 | cam_helper.exe 0.45
+484	adaptiv-8-8k-last-3	10.002	5.612	5.607	9.042	0	chrome.exe 0.96 | claude.exe 0.81 | cam_helper.exe 0.40 | msedgewebview2.exe 0.40 | System 0.36 | dwm.exe 0.32
+485	q4-nativ-8-8k-1	10.002	3.517	3.512	8.32	1	cam_helper.exe 0.42 | System 0.37 | NZXT CAM.exe 0.30 | claude.exe 0.26 | explorer.exe 0.24 | WmiPrvSE.exe 0.20
+486	q4-nativ-8-8k-2	10.001	4.909	4.909	8.279	1	System 0.53 | cam_helper.exe 0.43 | dwm.exe 0.30 | NZXT CAM.exe 0.30 | MsMpEng.exe 0.26 | msedgewebview2.exe 0.23
+487	q4-nativ-8-8k-3	10.001	6.254	6.249	8.316	0	claude.exe 0.98 | System 0.65 | cam_helper.exe 0.44 | WmiPrvSE.exe 0.36 | powershell.exe 0.35 | NZXT CAM.exe 0.32
+488	q4-nativ-8-8k-last-1	10.002	4.596	4.596	8.366	1	System 0.76 | chrome.exe 0.69 | cam_helper.exe 0.43 | claude.exe 0.35 | NZXT CAM.exe 0.29 | WmiPrvSE.exe 0.17
+489	q4-nativ-8-8k-last-2	10.002	8.779	8.774	8.978	0	MsMpEng.exe 2.42 | chrome.exe 1.58 | System 1.05 | python.exe 0.71 | msedgewebview2.exe 0.54 | cam_helper.exe 0.39
+490	q4-nativ-8-8k-last-2	10.001	2.786	2.737	8.265	1	cam_helper.exe 0.41 | NZXT CAM.exe 0.35 | System 0.33 | WmiPrvSE.exe 0.18 | svchost.exe 0.17 | L-Connect-Service.exe 0.12
+491	q4-nativ-8-8k-last-3	10.002	2.331	2.326	8.328	1	cam_helper.exe 0.39 | System 0.32 | NZXT CAM.exe 0.27 | msedgewebview2.exe 0.21 | claude.exe 0.16 | WmiPrvSE.exe 0.16
+492	q4-nativ-8-frei-1	10.001	5.285	5.28	8.176	0	svchost.exe 1.24 | System 0.68 | msedgewebview2.exe 0.55 | cam_helper.exe 0.41 | NZXT CAM.exe 0.34 | MoUsoCoreWorker.exe 0.25
+493	q4-nativ-8-frei-1	10.001	7.833	7.833	8.297	0	MsMpEng.exe 3.42 | BackgroundDownload.exe 1.06 | System 0.73 | msedgewebview2.exe 0.46 | cam_helper.exe 0.41 | WmiPrvSE.exe 0.37
+494	q4-nativ-8-frei-2	10.001	4.103	4.098	8.09	1	System 0.61 | msedgewebview2.exe 0.55 | cam_helper.exe 0.40 | BackgroundDownload.exe 0.38 | NZXT CAM.exe 0.32 | WmiPrvSE.exe 0.20
+495	q4-nativ-8-frei-3	10.001	4.278	4.273	8.08	1	BackgroundDownload.exe 1.00 | System 0.51 | cam_helper.exe 0.42 | svchost.exe 0.39 | NZXT CAM.exe 0.21 | WmiPrvSE.exe 0.18
+496	q4-nativ-4-last-1	10.001	4.339	4.339	8.069	1	BackgroundDownload.exe 1.03 | Memory Compression 0.63 | System 0.55 | cam_helper.exe 0.36 | NZXT CAM.exe 0.28 | WmiPrvSE.exe 0.20
+497	q4-nativ-4-last-1	10.001	5.349	5.344	8.593	0	explorer.exe 0.76 | System 0.44 | MsMpEng.exe 0.44 | cam_helper.exe 0.42 | codex.exe 0.32 | NZXT CAM.exe 0.31
+498	q4-nativ-4-last-2	10.002	11.032	11.023	8.503	0	llama-server.exe 3.66 | msedgewebview2.exe 1.06 | chrome.exe 1.03 | System 1.02 | python.exe 0.56 | explorer.exe 0.48
+499	q4-nativ-4-last-2	10.002	3.067	3.062	8.246	1	cam_helper.exe 0.42 | NZXT CAM.exe 0.26 | msedgewebview2.exe 0.26 | chrome.exe 0.25 | WmiPrvSE.exe 0.14 | svchost.exe 0.12
+500	q4-nativ-4-last-3	10.001	3.437	3.432	8.114	1	claude.exe 0.56 | cam_helper.exe 0.41 | System 0.40 | NZXT CAM.exe 0.35 | chrome.exe 0.23 | WmiPrvSE.exe 0.17
+501	q5-nativ-8-8k-1	10.002	2.266	2.266	8.302	1	svchost.exe 0.42 | cam_helper.exe 0.38 | NZXT CAM.exe 0.31 | WmiPrvSE.exe 0.15 | L-Connect-Service.exe 0.13 | msedgewebview2.exe 0.13
+502	q5-nativ-8-8k-2	10.001	2.228	2.228	8.263	1	cam_helper.exe 0.41 | msedgewebview2.exe 0.36 | System 0.35 | NZXT CAM.exe 0.29 | WmiPrvSE.exe 0.15 | L-Connect-Service.exe 0.14
+503	q5-nativ-8-8k-3	10.001	3.68	3.676	8.275	1	System 0.47 | cam_helper.exe 0.42 | msedgewebview2.exe 0.37 | NZXT CAM.exe 0.30 | claude.exe 0.25 | L-Connect-Service.exe 0.18
+504	q5-nativ-8-8k-last-1	10.002	2.411	2.411	8.199	1	System 0.44 | cam_helper.exe 0.38 | NZXT CAM.exe 0.30 | L-Connect-Service.exe 0.17 | WmiPrvSE.exe 0.12 | svchost.exe 0.11
+505	q5-nativ-8-8k-last-2	10.002	2.854	2.854	8.26	1	System 0.48 | cam_helper.exe 0.40 | NZXT CAM.exe 0.30 | svchost.exe 0.27 | L-Connect-Service.exe 0.19 | WmiPrvSE.exe 0.17
+506	q5-nativ-8-8k-last-3	10.001	2.71	2.705	8.312	1	cam_helper.exe 0.37 | NZXT CAM.exe 0.33 | claude.exe 0.30 | System 0.27 | L-Connect-Service.exe 0.19 | sppsvc.exe 0.16
+507	q5-nativ-8-frei-1	10.002	4.067	4.063	8.324	1	msedgewebview2.exe 0.78 | claude.exe 0.60 | System 0.50 | cam_helper.exe 0.41 | NZXT CAM.exe 0.32 | L-Connect-Service.exe 0.18
+508	q5-nativ-8-frei-2	10.001	6.857	6.847	8.27	0	msedgewebview2.exe 1.70 | claude.exe 1.45 | explorer.exe 0.63 | System 0.46 | cam_helper.exe 0.39 | NZXT CAM.exe 0.32
+509	q5-nativ-8-frei-2	10.001	4.139	4.134	8.185	1	Memory Compression 0.56 | System 0.52 | cam_helper.exe 0.41 | NZXT CAM.exe 0.38 | svchost.exe 0.32 | claude.exe 0.21
+510	q5-nativ-8-frei-3	10.001	2.865	2.865	8.334	1	System 0.61 | cam_helper.exe 0.39 | NZXT CAM.exe 0.33 | WmiPrvSE.exe 0.16 | L-Connect-Service.exe 0.14 | claude.exe 0.13
+511	q5-nativ-4-last-1	10.001	2.359	2.359	8.267	1	System 0.74 | cam_helper.exe 0.41 | NZXT CAM.exe 0.30 | WmiPrvSE.exe 0.17 | L-Connect-Service.exe 0.12 | svchost.exe 0.10
+512	q5-nativ-4-last-2	10.002	2.613	2.598	8.164	1	System 0.73 | cam_helper.exe 0.40 | NZXT CAM.exe 0.27 | WmiPrvSE.exe 0.16 | L-Connect-Service.exe 0.14 | svchost.exe 0.12
+513	q5-nativ-4-last-3	10.001	3.306	3.282	8.201	1	System 0.49 | msedgewebview2.exe 0.45 | cam_helper.exe 0.42 | svchost.exe 0.31 | NZXT CAM.exe 0.27 | WmiPrvSE.exe 0.19
+514	kontrolle-8-8k-1	10.001	2.161	2.156	8.229	1	System 0.64 | cam_helper.exe 0.37 | NZXT CAM.exe 0.31 | WmiPrvSE.exe 0.15 | svchost.exe 0.11 | L-Connect-Service.exe 0.11
+515	kontrolle-8-8k-2	10.001	1.945	1.945	8.257	1	cam_helper.exe 0.42 | System 0.34 | NZXT CAM.exe 0.31 | msedgewebview2.exe 0.18 | WmiPrvSE.exe 0.16 | svchost.exe 0.14
+516	kontrolle-8-8k-3	10.001	4.772	4.733	7.979	1	BackgroundDownload.exe 1.05 | System 0.92 | msedgewebview2.exe 0.68 | cam_helper.exe 0.38 | NZXT CAM.exe 0.27 | WmiPrvSE.exe 0.19

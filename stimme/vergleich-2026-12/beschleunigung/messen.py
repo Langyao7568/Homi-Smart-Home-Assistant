@@ -23,8 +23,8 @@ import psutil
 
 ROOT = Path(__file__).resolve().parent
 R3 = ROOT.parent / "runde3"
-from prototyp import VARIANTEN, FEST, RAMPE_NATIV, einrichten
-from ruhe import snapshot, differenz, warten
+from prototyp import VARIANTEN, FEST, RAMPE_NATIV, BOX, einrichten
+from ruhe import snapshot, differenz, warten, GRENZE
 from dataclasses import asdict
 TEMP = ROOT / ".laufzeit"
 OUT = ROOT / "messdaten"
@@ -69,7 +69,15 @@ def kerne():
     return result
 
 
-def plan(pairs):
+def plan(pairs, box=False):
+    if box:
+        # 8-Kern-Mini-PC: acht physische Kerne ohne SMT-Partner, frei und mit
+        # acht SHA-Threads auf denselben 16 logischen Prozessoren.
+        yield 8, "8k", [pair[0] for pair in pairs[:8]]
+        yield 8, "8k-last", sum(pairs[:8], [])
+        yield 8, "frei", None
+        yield 4, "last", None
+        return
     yield 4, "last", None
     yield 4, "frei", None
     yield 4, "4k", [pair[0] for pair in pairs[:4]]
@@ -96,7 +104,19 @@ def dienst(args, affinity, ready, variante, path, threads):
     raise SystemExit(server.main())
 
 
-def last(n, ready):
+def lastprofil(mode, n, affinity):
+    """Anzahl und Bindung der SHA-Threads je Betriebsfall."""
+    if mode == "last":
+        return n // 2, None
+    if mode == "8k-last":
+        return len(affinity) // 2, affinity
+    return 0, None
+
+
+def last(n, ready, affinity=None):
+    if affinity:
+        psutil.Process().cpu_affinity(affinity)
+
     def rechnen():
         block = bytes(1024 * 1024)
         while True:
@@ -243,7 +263,8 @@ async def serie(engine, threads, mode, affinity, wdh, pairs, name, grundlast):
             async with AsyncClient.from_uri(uri, read_timeout=90) as client:
                 for i, t in enumerate(FEST):
                     await anfrage(client, p, t, path / f"fest{i}.wav")
-        with nebenlast(n//2 if mode == "last" else 0) as load:
+        last_n, last_affinitaet = lastprofil(mode, n, affinity)
+        with nebenlast(last_n, last_affinitaet) as load:
             rows = []
             async with AsyncClient.from_uri(uri, read_timeout=90) as client:
                 anfang = snapshot()
@@ -258,12 +279,12 @@ async def serie(engine, threads, mode, affinity, wdh, pairs, name, grundlast):
                           flush=True)
                 load_pct = (cpu(load)-c)/(perf_counter()-start)*100/n if load else 0
                 waehrend = differenz(anfang, snapshot(), eigene)
-                data = dict(grundlast=grundlast, waehrend=waehrend, variante=asdict(v), engine=engine, threads=threads, modus=mode, wiederholung=wdh,
+                data = dict(grenze=GRENZE, grundlast=grundlast, waehrend=waehrend, variante=asdict(v), engine=engine, threads=threads, modus=mode, wiederholung=wdh,
                             ziel_ms=v.ziel_ms,
                             logisch=n, kerne=pairs, affinitaet=actual,
                             laden_s=bereit-laden, dienststart_s=bereit-start_dienst,
                             bereit_ws_bytes=after.rss, bereit_privat_bytes=after.private,
-                            last_threads=n//2 if load else 0, last_prozent=load_pct,
+                            last_threads=last_n, last_prozent=load_pct,
                             system_prozent=psutil.cpu_percent(), messungen=rows)
             assert p.cpu_affinity() == actual
     assert not p.is_running() and (load is None or not load.is_running())
@@ -275,12 +296,12 @@ async def serie(engine, threads, mode, affinity, wdh, pairs, name, grundlast):
 
 
 @contextmanager
-def nebenlast(n):
+def nebenlast(n, affinity=None):
     if not n:
         yield None
         return
     ready = mp.Event()
-    with prozess(last, n, ready) as p:
+    with prozess(last, n, ready, affinity) as p:
         if not ready.wait(30):
             raise TimeoutError("Nebenlast")
         time.sleep(2)
@@ -300,7 +321,7 @@ def messen(engine, threads, mode, affinity, wdh, pairs, vorprobe=False):
         data = asyncio.run(serie(engine, threads, mode, affinity, wdh, pairs, name, grundlast))
         fremd = data["waehrend"]["fremd"]
         print("Fremde CPU", fremd, flush=True)
-        if fremd < 5:
+        if fremd < GRENZE:
             with file.open("x", encoding="utf8") as out:
                 json.dump(data, out, indent=2)
             return
@@ -328,14 +349,19 @@ def auswahl(argv=None):
     gruppe = parser.add_mutually_exclusive_group()
     gruppe.add_argument("--alle", action="store_true", help="Alle Varianten einschließlich der Basis")
     gruppe.add_argument("--rampe-nativ", action="store_true", help="Nur Basis und beide nativen Rampen")
+    gruppe.add_argument("--box", action="store_true", help="Box-Reihe: 8-Kern-Fälle für Basis, adaptiv, q4/q5 nativ")
     parser.add_argument("--sichtung", action="store_true", help="Einmal 18 Antworten, 4 Threads, mit Last")
     args = parser.parse_args(argv)
-    if (args.alle or args.rampe_nativ) == bool(args.varianten) or set(args.varianten).difference(VARIANTEN):
-        parser.error("--alle, --rampe-nativ oder gültige Varianten angeben")
+    if (args.alle or args.rampe_nativ or args.box) == bool(args.varianten) or set(args.varianten).difference(VARIANTEN):
+        parser.error("--alle, --rampe-nativ, --box oder gültige Varianten angeben")
     if args.alle:
         args.varianten = list(VARIANTEN)
     if args.rampe_nativ:
         args.varianten = list(RAMPENVERGLEICH)
+    if args.box:
+        args.varianten = list(BOX)
+        if GRENZE != 5:
+            args.varianten.append("kontrolle")
     return args
 
 
@@ -349,8 +375,10 @@ if __name__ == "__main__":
             raise FileNotFoundError(f"Unvollständiger Build oder Gewichte für {engine}")
     try:
         for engine in args.varianten:
-            for config in plan(pairs):
+            for config in plan(pairs, args.box):
                 if args.sichtung and config[1] != "last":
+                    continue
+                if engine == "kontrolle" and config[1] != "8k":
                     continue
                 for wdh in range(1, 2 if args.sichtung else 4):
                     messen(engine, *config, wdh, pairs, args.sichtung)

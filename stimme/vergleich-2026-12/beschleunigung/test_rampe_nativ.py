@@ -57,6 +57,8 @@ class RampeNativ(unittest.TestCase):
         # durch Testdaten ersetzen. Keine Ausgabe in die Ergebnistabellen.
         with patch("builtins.print"):
             basis = auswerten.lesen(True, ("basis",))
+        # Nur die fünf Fälle der Rampenreihe; die Box-Reihe ergänzt weitere.
+        basis = {k: v for k, v in basis.items() if (k[1], k[2]) in {(t, m) for t, m, _ in plan(kerne())}}
         self.assertEqual(len(basis), 5)
         configs = dict(basis)
         for (engine, t, m, sichtung), runs in basis.items():

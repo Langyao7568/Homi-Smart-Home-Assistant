@@ -66,9 +66,15 @@ VARIANTEN = {
     "pipeline": Variante("nativ", pipeline=True),
     "faltung": Variante("nativ", faltung=True),
     "kombi2": Variante("nativ", pipeline=True, faltung=True, adaptiv=True),
+    # Box-Reihe: Talker-Quantisierung allein, auf dem unveränderten Basis-Rechenweg.
+    "q4-nativ": Variante("basis", pool=False, talker="Q4_K_M"),
+    "q5-nativ": Variante("basis", pool=False, talker="Q5_K_M"),
+    # Wie basis; nur 8k, als Kontrolle unter angehobener Fremdlast-Grenze.
+    "kontrolle": Variante("basis", pool=False),
 }
 
 RAMPE_NATIV = ("rampe-nativ", "rampe-nativ-adaptiv")
+BOX = ("basis", "adaptiv", "q4-nativ", "q5-nativ")
 
 FEST = ("Hallo, ich bin Homi! Wie kann ich dir helfen?", "Erledigt.", "Licht ist an.",
         "Das Licht im Wohnzimmer ist jetzt aus.", "Die Tür ist zu.", "Die Tür ist zu?",

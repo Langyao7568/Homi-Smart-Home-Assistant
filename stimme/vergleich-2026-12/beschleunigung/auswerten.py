@@ -11,7 +11,10 @@ from statistics import mean, median
 
 ROOT = Path(__file__).resolve().parent
 GRUPPEN = {"gesamt": range(18), "kurz": range(15), "lang": range(15, 18)}
-MODI = {"frei": "frei", "last": "Last", "4k": "4 Kerne", "2k-smt": "2 + SMT"}
+MODI = {"frei": "frei", "last": "Last", "4k": "4 Kerne", "2k-smt": "2 + SMT",
+        "8k": "8 Kerne", "8k-last": "8 Kerne + Last"}
+AFFINITAET = {"4k": [0, 2, 4, 6], "2k-smt": [0, 1, 2, 3], "8k": list(range(0, 16, 2)), "8k-last": list(range(16))}
+LAST_THREADS = {"last": 16, "8k-last": 8}
 
 
 def pruefe_antwort(row, wav=None):
@@ -59,12 +62,14 @@ def lesen(wav, varianten=()):
         assert d["variante"] == asdict(VARIANTEN[engine])
         assert file.stem.endswith(f"{engine}-{threads}-{mode}-{w}")
         assert d["logisch"] == 32 and d["kerne"] == [[i, i+1] for i in range(0, 32, 2)]
-        assert d["affinitaet"] == {"4k": [0, 2, 4, 6], "2k-smt": [0, 1, 2, 3]}.get(mode, list(range(32)))
-        assert d["last_threads"] == (16 if mode == "last" else 0)
-        assert (d["last_prozent"] > 0) == (mode == "last")
+        assert d["affinitaet"] == AFFINITAET.get(mode, list(range(32)))
+        assert d["last_threads"] == LAST_THREADS.get(mode, 0)
+        assert (d["last_prozent"] > 0) == (mode in LAST_THREADS)
         assert 0 < d["laden_s"] <= d["dienststart_s"]
         assert min(d["bereit_ws_bytes"], d["bereit_privat_bytes"]) > 0
-        assert d["grundlast"]["fremd"] < 5 and d["grundlast"]["dauer_s"] >= 10
+        grenze = d.get("grenze", 5)
+        assert 5 <= grenze <= 8
+        assert d["grundlast"]["fremd"] < grenze and d["grundlast"]["dauer_s"] >= 10
         assert len(d["grundlast"]["proben"]) == 10
         assert all(x["zaehler"] > 0 or x["max_prozent"] is None for x in d["grundlast"]["proben"])
         assert [x["satz"] for x in d["messungen"]] == list(range(18))
@@ -72,10 +77,10 @@ def lesen(wav, varianten=()):
             pruefe_antwort(x, ROOT / ".laufzeit" / file.stem / f"satz{x['satz']:02}.wav" if wav else None)
         assert any(p.get("cpu_bestaetigt") for p in d["profil"])
         if file.stem.startswith("belastet-"):
-            assert d["waehrend"]["fremd"] >= 5
+            assert d["waehrend"]["fremd"] >= grenze
             print(file.stem, "ausgeschlossen")
             continue
-        assert d["waehrend"]["fremd"] < 5
+        assert d["waehrend"]["fremd"] < grenze
         sichtung = file.stem.startswith("sichtung-")
         configs.setdefault((engine, threads, mode, sichtung), []).append(d)
         print(file.stem, "OK")
@@ -138,15 +143,17 @@ def belastung(varianten=(), zusatz=""):
     tabelle("grundlast"+zusatz, result)
 
 
-def ergebnis(configs, beste, alle=False, rampe_nativ=False):
+def ergebnis(configs, beste, alle=False, rampe_nativ=False, box=False):
     from messen import plan, kerne, RAMPENVERGLEICH
-    from prototyp import VARIANTEN
+    from prototyp import VARIANTEN, BOX
     from profil import tabelle as schreibe
     pflicht = VARIANTEN if alle else [beste] if beste else []
     if rampe_nativ:
         pflicht = RAMPENVERGLEICH
+    if box:
+        pflicht = BOX
     for name in pflicht:
-        for t, m, _ in plan(kerne()):
+        for t, m, _ in plan(kerne(), box):
             assert len(configs[name,t,m,False]) == 3
     rows, profile = [], []
     for (name,t,m,sichtung), runs in configs.items():
@@ -181,8 +188,9 @@ def ergebnis(configs, beste, alle=False, rampe_nativ=False):
             if group == "gesamt":
                 print(name,t,m,*(round(row[k],3) for k in ("ton_p90_ms","rtf","unterlaeufe","grundlast_fremd")))
     if rows:
-        tabelle(rows, "-rampe-nativ" if rampe_nativ else "")
-        schreibe("profil-rampe-nativ" if rampe_nativ else "profil-neu", profile)
+        zusatz = "-rampe-nativ" if rampe_nativ else "-box" if box else ""
+        tabelle(rows, zusatz)
+        schreibe("profil"+zusatz if zusatz else "profil-neu", profile)
 
 
 if __name__ == "__main__":
@@ -194,7 +202,10 @@ if __name__ == "__main__":
     gruppe.add_argument("--beste")
     gruppe.add_argument("--alle", action="store_true", help="Vollständige Reihen für alle Varianten verlangen")
     gruppe.add_argument("--rampe-nativ", action="store_true", help="Basis und beide nativen Rampen separat auswerten")
+    gruppe.add_argument("--box", action="store_true", help="Box-Reihe mit 8-Kern-Fällen separat auswerten")
     args = parser.parse_args()
-    varianten = RAMPENVERGLEICH if args.rampe_nativ else ()
-    belastung(varianten, "-rampe-nativ" if args.rampe_nativ else "")
-    ergebnis(lesen(args.wav, varianten), args.beste, args.alle, args.rampe_nativ)
+    from prototyp import BOX
+    varianten = RAMPENVERGLEICH if args.rampe_nativ else (*BOX, "kontrolle") if args.box else ()
+    zusatz = "-rampe-nativ" if args.rampe_nativ else "-box" if args.box else ""
+    belastung(varianten, zusatz)
+    ergebnis(lesen(args.wav, varianten), args.beste, args.alle, args.rampe_nativ, args.box)

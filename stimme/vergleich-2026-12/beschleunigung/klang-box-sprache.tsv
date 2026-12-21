@@ -1,0 +1,22 @@
+variante	satz	median_hz	spanne_ht	whisper	pcm_gleich	soll	erkannt	sha256
+Basis	0	393.229	11.2447	1.0	1	Hallo, ich bin Homi! Wie kann ich dir helfen?	Hallo, ich bin Homi. Wie kann ich dir helfen?	f6ead37d8c43dd799ac8da4fc7776b1631a9b63946d8ccc8552acd38a8f7f89a
+Basis	2	299.213	7.4873	1.0	1	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	Draußen sind es gerade minus zwei Grad. Zieh dir lieber eine warme Jacke an.	fe5ce09fb7fa17d3a9c3751e482f76c5f5489484c991ec156f66940d6ba7e427
+Basis	3	315.648	8.2914	1.0	1	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	81e167b1b94098268d158965060bedbf3c7db2eced5bd0febc883593ef41f357
+Basis	6	331.524	14.5092	1.0	1	Die Tür ist zu?	Die Tür ist zu?	818210ebfcb39f51eccb6c7689d6e72848dec5d031e2eb83e87a532ac1366b3d
+Basis	7	345.786	8.859	1.0	1	Soll ich das Licht im Flur wirklich ausschalten?	Soll ich das Licht im Flur wirklich ausschalten?	791aed4a7660a2a4aca8c441594a393478723b44d43cb474c644ee1e5b82194f
+Basis	14	319.323	18.7081	1.0	1	Wirklich?	Wirklich?	18c6c83ae6516335256c378e0cad15eae4896254c93df03b7af046860be8f281
+Basis	16	319.707	8.6946	1.0	1	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	fd461211aa56ea622e16af2557b86da0845d084aa9f1438986415bc1ae5f26f9
+q4-nativ	0	364.684	10.6527	0.888889	0	Hallo, ich bin Homi! Wie kann ich dir helfen?	Hallo, ich bin Humi. Wie kann ich dir helfen?	c62ebb6c578fbf1b9ba3e359a258f8b152e28761b4f315023dad08e8e3ecec00
+q4-nativ	2	286.886	8.531	0.857143	0	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	Draußen sind es gerade minus zwei Grad, zieht ihr lieber eine warme Jacke an.	02916c40bb78a05988d02bb502d878bca99ad57402f1c706478aab5988becff9
+q4-nativ	3	270.506	6.6358	1.0	0	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	cf39bca4bac2b6837627809a3933dc27bc67dd2fc7d8735a02e94ae6256c5d9d
+q4-nativ	6	436.484	8.0621	1.0	0	Die Tür ist zu?	Die Tür ist zu.	50716f51bf699531f604362902df7779cfd13a3fe301187a5c6eb412481b102d
+q4-nativ	7	300.859	15.1565	1.0	0	Soll ich das Licht im Flur wirklich ausschalten?	Soll ich das Licht im Flur wirklich ausschalten?	cd9b34fecfd24ec02f62a1293e4ec99539666de6f5c1a56dc2805e6c0d0e9d74
+q4-nativ	14	278.615	12.6113	1.0	0	Wirklich?	Wirklich?	21ff6dc566eeb53547faff575cfb6e3257752414ad6afe0c644932322bdcc989
+q4-nativ	16	301.243	9.4162	0.9375	0	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	Der Staubsauger hat die Küche und den Flur schon geeinigt. Jetzt fährt er zurück zur Ladestation.	986b1dec4bf715377d2e5b2bcc1c9d56bfa19eb96e7eb622c01c48cd7700902a
+q5-nativ	0	348.793	13.9093	0.888889	0	Hallo, ich bin Homi! Wie kann ich dir helfen?	Hallo, ich bin Homie. Wie kann ich dir helfen?	dc9a65726d2115672f15b74163cc4e1d36bfc38d1cf57d05b6abc8156aeba6b5
+q5-nativ	2	351.851	5.3518	1.0	0	Draußen sind es gerade minus zwei Grad, zieh dir lieber eine warme Jacke an.	Draußen sind es gerade minus zwei Grad. Zieh dir lieber eine warme Jacke an.	35d8c5431423127d95fc8efadf986c2294fd56735e799ca76c57121c7c4f787a
+q5-nativ	3	298.198	7.9881	1.0	0	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	Okay, ich habe den Staubsauger gestartet. Er fängt in der Küche an und braucht etwa eine halbe Stunde.	58ee25e8096ee76732323808e9ff5fe6b91b620e5b21affed98cfa769c47be96
+q5-nativ	6	344.878	8.2854	1.0	0	Die Tür ist zu?	Die Tür ist zu?	e1e897d6a14dba4606824e1c133f5c8d403b2884ae658a88dced7366490da11e
+q5-nativ	7	330.235	6.0222	1.0	0	Soll ich das Licht im Flur wirklich ausschalten?	Soll ich das Licht im Flur wirklich ausschalten?	faa75ef05c07b9a626cf822043c3eb1b20dec997ab38e58d5513f6193f4366f9
+q5-nativ	14	464.519	14.4289	1.0	0	Wirklich?	Wirklich?	52725a85668d5c1e2c30f531be7000ed363df055683e60381bd72e79e81414da
+q5-nativ	16	298.654	5.7406	1.0	0	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	Der Staubsauger hat die Küche und den Flur schon gereinigt. Jetzt fährt er zurück zur Ladestation.	b57e2bd71d3f23e4adca692b60929b1cbd3929d92645ad66fe337fa017acc983
